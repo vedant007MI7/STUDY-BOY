@@ -101,7 +101,7 @@
       var d = document.createElement('div'); d.className = 'nc'; d.style.background = n.color || COLORS[0]; d.setAttribute('data-id', n.id);
       d.innerHTML = (n.quote ? '<blockquote>' + esc(n.quote) + '</blockquote>' : '') + (n.text ? '<div class="nt">' + esc(n.text) + '</div>' : '') + (n.has_img ? '<img loading="lazy" src="/api/notes/' + n.id + '/img?v=' + n.updated + '" alt="screenshot">' : '') + '<div class="nm"><span>' + ago(n.updated) + '</span><span><button class="ned1" title="Edit">✎</button><button class="ndel" title="Delete">🗑</button></span></div>';
       d.querySelector('.ned1').onclick = function () { openEditor(n); };
-      d.querySelector('.ndel').onclick = function () { if (confirm('Delete this note?')) del(n.id); };
+      d.querySelector('.ndel').onclick = function () { twoStep(this, function () { del(n.id); }); };
       var im = d.querySelector('img'); if (im) im.onclick = function () { LB.innerHTML = '<img src="' + im.src + '">'; LB.classList.remove('hidden'); };
       nl.appendChild(d);
     });
@@ -142,6 +142,12 @@
     if (e.newImg !== undefined) body.img = e.newImg; else if (e.hadImg && !e.img) body.img = null;
     var id = e.id || uid(); err('Saving…');
     api('PUT', '/api/notes/' + id, body).then(function () { editor = null; return load(); }).then(ping).catch(function () { err('Save failed. Check your connection and try again.'); });
+  }
+  // in-page confirm (no browser popup, so full screen is never exited)
+  function twoStep(btn, fn) {
+    if (btn.getAttribute('data-arm')) { clearTimeout(btn._t); fn(); return; }
+    var old = btn.innerHTML; btn.setAttribute('data-arm', '1'); btn.innerHTML = 'SURE?'; btn.style.cssText += ';background:#c0392b;color:#fff;font-weight:bold';
+    btn._t = setTimeout(function () { btn.removeAttribute('data-arm'); btn.innerHTML = old; btn.style.background = ''; btn.style.color = ''; btn.style.fontWeight = ''; }, 3000);
   }
   function del(id) { api('DELETE', '/api/notes/' + id).then(load).then(ping).catch(function () {}); }
 
@@ -263,7 +269,7 @@
     [].forEach.call(LIST.querySelectorAll('.nrw'), function (r) {
       var id = r.getAttribute('data-id'), n = notes.filter(function (x) { return x.id === id; })[0];
       r.querySelector('.ngo').onclick = function () { goTo(n); };
-      r.querySelector('.nrd').onclick = function () { if (confirm('Delete this note?')) del(id); };
+      r.querySelector('.nrd').onclick = function () { twoStep(this, function () { del(id); }); };
     });
   }
   function goTo(n) {
