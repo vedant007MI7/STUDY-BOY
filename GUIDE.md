@@ -1,6 +1,6 @@
 # RETRO ARCADE: click-by-click guide
 
-Goal: one URL that opens a retro console. Five games (your five apps) open **inside the screen**, and your progress saves to a database automatically from any device.
+Goal: one URL that opens a retro console. Eight games (your five apps plus ALGO TREE, OOPS and DEVOPS) open **inside the screen**, and your progress saves to a database automatically from any device.
 
 Do **Part A first** (runs on your PC, 10 minutes). Do **Part B** when you want the live URL (30 minutes, free).
 
@@ -100,3 +100,35 @@ Every app has a small panel button at the top-left (same icon as Claude's sideba
 - **Left column → 📝 NOTES tab** (next to 📚 TOPICS): every note from all games, grouped by game → section → topic. Click a note to jump to its screen (it opens the right game for you). Use the search box, or switch to THIS GAME.
 - Notes are stored in your database, so they appear on every device. They are included in the SAVE FILES backup.
 - On the CODE ARENA problem pages there is no left column, so use the floating 📝 there; the NOTES tab shows on its topic list page.
+
+
+---
+
+## ALGO TREE (the 6th game)
+
+Open ALGO TREE from the console (press **5**). It answers: "which algorithm does this problem need?"
+
+1. **Walk the tree.** Start at the big green START HERE bubble and click the card that matches the main thing in your problem (Array, String, Graph, "What does the question ask for?", "Use the constraints"...). Keep clicking the clue that matches until you reach a coloured pill: that is the algorithm. Click a card to go deeper, use the crumbs at the top to go back.
+2. **Or search.** Paste the problem statement (or just its name) in the box on the start page and press FIND THE ALGORITHM. You get the best matching algorithms, the path in the tree, and (if the title is in your bank) which sub-topic it is filed under.
+3. **On an algorithm page** you get: when to use it, the core idea, complexity, what to watch out for, a JavaScript template (for the common ones), every way to reach it in the tree, and the real problems from your 3,161-problem bank for that topic. Click a problem to open it in CODE ARENA (it opens next to ALGO TREE in split screen).
+4. **MARK AS LEARNED** on an algorithm page ticks it off; the bar in the left column counts your progress and syncs across devices like everything else.
+
+### Editing or extending the tree later
+
+The tree is generated from text files in `tools/algotree/`:
+
+- `tree.txt`: the branches. One line per node, indented with two spaces per level: `Label | example words => algorithm-id, algorithm-id`
+- `leaves1.txt`, `leaves2.txt`, `leaves3.txt`: the algorithms (`id|Name|bank sub-topics|use when|core idea|time|watch out`)
+- `code.txt`: JavaScript templates (`@@algorithm-id` then the code)
+
+After editing, run `python tools/algotree/build.py` once (it rewrites `apps/algotree.html`), then commit and push as usual. Or just send me the additions and I will do it.
+
+## OOPS (7th game)
+Object-oriented concepts from A to Z: 81 topics in 12 sections (foundations, four pillars, class mechanics, relationships, SOLID, JavaScript OOP, design patterns, LLD, smells, concurrency, language comparison, interview bank), runnable JS examples, interview questions, quiz, flashcards, A to Z index and glossary. To edit: change the text files in `tools/oops/` (`c1.txt` ... `c5.txt`, `glossary.txt`) and run `python tools/oops/build.py`, which regenerates `apps/oops.html`. Restart the server after rebuilding. Topic format: `=S Section`, `=T id | Title | summary | keywords`, body text, `:code js ... :end`, `:iq question` + answer, `:mcq question` with `-`/`+` options, `:trap`.
+
+### OOPS content files (updated)
+`tools/oops/c*.txt` define topics (`=S Section`, `=T id | Title | summary | keywords`). Later files (`d1.txt` ...) can append to an existing topic with `=A topic-id` followed by extra `:code cpp` / `:code cs` blocks (each ends with `:end`), `:mcq` and `:iq` entries, and can add new topics to an existing section by repeating its `=S` name. Language tab keys: `js`, `cpp`, `cs`. Only JavaScript has a RUN button. After editing run `python tools/oops/build.py` and restart the server.
+
+## DEVOPS (8th game)
+Tracks: Backend and APIs, C# and .NET, SQL Server and SSMS, Azure services, Docker, Kubernetes, CI/CD + IaC + Git, Linux/networking/SRE. Each topic has a description, optional example code, interview questions with a SHOW ANSWER button and a quick check; quiz and flashcards work for all tracks or per track.
+Content lives in tools/devops/g1..g7.txt (same DSL as OOPS). Edit, then `cd tools/devops && python3 build.py` and restart the server.
