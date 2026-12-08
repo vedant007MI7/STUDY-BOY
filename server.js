@@ -31,6 +31,7 @@ async function initStore() {
     await Q(`CREATE TABLE IF NOT EXISTS state(app TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at BIGINT NOT NULL)`);
     await Q(`CREATE TABLE IF NOT EXISTS history(id BIGSERIAL PRIMARY KEY, app TEXT NOT NULL, data TEXT NOT NULL, saved_at BIGINT NOT NULL)`);
     await Q(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL)`);
+    await Q(`CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, app TEXT NOT NULL, route TEXT NOT NULL, section TEXT, topic TEXT, text TEXT, quote TEXT, color TEXT, img TEXT, created BIGINT, updated BIGINT)`);
     const row = (r) => r && { data: r.data, updated_at: Number(r.updated_at) };
     store = {
       kind: 'Postgres',
@@ -44,6 +45,10 @@ async function initStore() {
       hGet: async (app, at) => (await Q('SELECT data FROM history WHERE app=$1 AND saved_at=$2', [app, at]))[0],
       metaGet: async (k) => (await Q('SELECT v FROM meta WHERE k=$1', [k]))[0],
       metaPut: (k, v) => Q('INSERT INTO meta(k,v) VALUES($1,$2) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v', [k, v]),
+      notesList: async () => (await Q("SELECT id,app,route,section,topic,text,quote,color,created,updated,(img IS NOT NULL AND img<>'') AS has_img FROM notes ORDER BY updated DESC")).map((r) => ({ ...r, created: Number(r.created), updated: Number(r.updated), has_img: !!r.has_img })),
+      noteGet: async (id) => (await Q('SELECT * FROM notes WHERE id=$1', [id]))[0],
+      notePut: (n) => Q('INSERT INTO notes(id,app,route,section,topic,text,quote,color,img,created,updated) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(id) DO UPDATE SET app=EXCLUDED.app,route=EXCLUDED.route,section=EXCLUDED.section,topic=EXCLUDED.topic,text=EXCLUDED.text,quote=EXCLUDED.quote,color=EXCLUDED.color,img=EXCLUDED.img,updated=EXCLUDED.updated', [n.id, n.app, n.route, n.section, n.topic, n.text, n.quote, n.color, n.img, n.created, n.updated]),
+      noteDel: (id) => Q('DELETE FROM notes WHERE id=$1', [id]),
       close: () => pool.end(),
     };
   } else {
@@ -55,8 +60,12 @@ CREATE TABLE IF NOT EXISTS state(app TEXT PRIMARY KEY, data TEXT NOT NULL, updat
 CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT NOT NULL, data TEXT NOT NULL, saved_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS history_app ON history(app, saved_at);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, app TEXT NOT NULL, route TEXT NOT NULL, section TEXT, topic TEXT, text TEXT, quote TEXT, color TEXT, img TEXT, created INTEGER, updated INTEGER);
 `);
     const p = (t) => db.prepare(t);
+    const nl = p("SELECT id,app,route,section,topic,text,quote,color,created,updated,(img IS NOT NULL AND img<>'') AS has_img FROM notes ORDER BY updated DESC"), ng = p('SELECT * FROM notes WHERE id=?'),
+      np = p('INSERT INTO notes(id,app,route,section,topic,text,quote,color,img,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET app=excluded.app,route=excluded.route,section=excluded.section,topic=excluded.topic,text=excluded.text,quote=excluded.quote,color=excluded.color,img=excluded.img,updated=excluded.updated'),
+      nd = p('DELETE FROM notes WHERE id=?');
     const g = p('SELECT data, updated_at FROM state WHERE app=?'), all = p('SELECT app, updated_at, length(data) AS bytes, data FROM state'),
       put = p('INSERT INTO state(app,data,updated_at) VALUES(?,?,?) ON CONFLICT(app) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at'),
       hl = p('SELECT saved_at FROM history WHERE app=? ORDER BY saved_at DESC LIMIT 1'), ha = p('INSERT INTO history(app,data,saved_at) VALUES(?,?,?)'),
@@ -68,6 +77,8 @@ CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
       get: async (app) => g.get(app), all: async () => all.all(), put: async (a, d, t) => put.run(a, d, t),
       hLast: async (a) => hl.get(a), hAdd: async (a, d, t) => ha.run(a, d, t), hPrune: async (a) => hp.run(a, a),
       hList: async (a) => hli.all(a), hGet: async (a, t) => hg.get(a, t), metaGet: async (k) => mg.get(k), metaPut: async (k, v) => mp.run(k, v),
+      notesList: async () => nl.all().map((r) => ({ ...r, has_img: !!r.has_img })), noteGet: async (id) => ng.get(id),
+      notePut: async (n) => np.run(n.id, n.app, n.route, n.section, n.topic, n.text, n.quote, n.color, n.img, n.created, n.updated), noteDel: async (id) => nd.run(id),
       close: () => db.close(),
     };
   }
@@ -83,7 +94,7 @@ const APPS = {
   sdlab:     { file: 'sdlab.html',     name: 'SYSTEM DESIGN' },
 };
 const SHIM = fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8');
-const RETRO = '<style id="arcade-retro">' + fs.readFileSync(path.join(__dirname, 'retro.css'), 'utf8') + '</style><script>' + fs.readFileSync(path.join(__dirname, 'retro.js'), 'utf8') + '</script>';
+const RETRO = '<style id="arcade-retro">' + fs.readFileSync(path.join(__dirname, 'retro.css'), 'utf8') + '</style><script>' + fs.readFileSync(path.join(__dirname, 'retro.js'), 'utf8') + '</script><script>' + fs.readFileSync(path.join(__dirname, 'notes.js'), 'utf8') + '</script>';
 const pages = {};
 for (const [id, a] of Object.entries(APPS)) {
   const html = fs.readFileSync(path.join(__dirname, 'apps', a.file), 'utf8');
@@ -161,6 +172,31 @@ async function handle(req, res) {
       return send(res, 401, { error: 'login required' });
     }
 
+    {
+      const nm = p.match(/^\/api\/notes(?:\/([\w-]{4,60}))?(?:\/(img))?$/);
+      if (nm) {
+        const nid = nm[1];
+        if (!nid && req.method === 'GET') return send(res, 200, { notes: await store.notesList() });
+        if (nid && nm[2] === 'img' && req.method === 'GET') {
+          const r = await store.noteGet(nid); const m2 = r && r.img && String(r.img).match(/^data:(image\/[\w+.-]+);base64,(.*)$/s);
+          if (!m2) return send(res, 404, { error: 'no image' });
+          return send(res, 200, Buffer.from(m2[2], 'base64'), m2[1], { 'Cache-Control': 'private, max-age=86400' });
+        }
+        if (nid && !nm[2] && req.method === 'DELETE') { await store.noteDel(nid); return send(res, 200, { ok: true }); }
+        if (nid && !nm[2] && (req.method === 'PUT' || req.method === 'POST')) {
+          const b = JSON.parse(await readBody(req, 6 * 1024 * 1024)); const old = await store.noteGet(nid); const now = Date.now();
+          const cut = (v, n) => String(v == null ? '' : v).slice(0, n);
+          if (!APPS[b.app]) return send(res, 400, { error: 'bad app' });
+          let img = b.img === undefined ? (old ? old.img : null) : b.img;
+          if (img && !/^data:image\/(jpeg|png|webp|gif);base64,/.test(img)) img = null;
+          if (img && img.length > 4 * 1024 * 1024) return send(res, 413, { error: 'image too large' });
+          const color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#fff3a8';
+          await store.notePut({ id: nid, app: b.app, route: cut(b.route, 400) || '#/', section: cut(b.section, 200), topic: cut(b.topic, 300), text: cut(b.text, 20000), quote: cut(b.quote, 20000), color, img: img || null, created: old ? Number(old.created) : now, updated: now });
+          return send(res, 200, { ok: true, id: nid, updated: now });
+        }
+        return send(res, 405, { error: 'method not allowed' });
+      }
+    }
     if (req.method === 'GET' && p === '/api/summary') {
       const out = {};
       for (const id of Object.keys(APPS)) out[id] = { ts: 0, bytes: 0, keys: 0 };
@@ -185,11 +221,13 @@ async function handle(req, res) {
     if (req.method === 'GET' && p === '/api/export') {
       const out = {};
       for (const r of await store.all()) out[r.app] = { ts: r.updated_at, data: JSON.parse(r.data) };
-      return send(res, 200, JSON.stringify({ exportedAt: Date.now(), apps: out }, null, 1), 'application/json', { 'Content-Disposition': 'attachment; filename="arcade-backup.json"' });
+      const notes = []; for (const n of await store.notesList()) { const f = await store.noteGet(n.id); notes.push({ ...n, img: f ? f.img : null }); }
+      return send(res, 200, JSON.stringify({ exportedAt: Date.now(), apps: out, notes }, null, 1), 'application/json', { 'Content-Disposition': 'attachment; filename="arcade-backup.json"' });
     }
     if (req.method === 'POST' && p === '/api/import') {
       const b = JSON.parse(await readBody(req, 64 * 1024 * 1024)); let n = 0;
       for (const [app, v] of Object.entries(b.apps || {})) if (APPS[app] && v && typeof v.data === 'object') { await putState(app, v.data); n++; }
+      for (const nt of b.notes || []) if (nt && APPS[nt.app] && /^[\w-]{4,60}$/.test(nt.id || '')) { await store.notePut({ id: nt.id, app: nt.app, route: String(nt.route || '#/').slice(0, 400), section: nt.section || '', topic: nt.topic || '', text: nt.text || '', quote: nt.quote || '', color: nt.color || '#fff3a8', img: nt.img || null, created: nt.created || Date.now(), updated: nt.updated || Date.now() }); n++; }
       return send(res, 200, { imported: n });
     }
     if (req.method === 'GET' && (m = p.match(/^\/app\/([a-z]+)$/)) && pages[m[1]]) {

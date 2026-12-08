@@ -90,3 +90,12 @@ The corner pill in each game shows **● SAVED** when the database has your late
 
 ## Hide / show the left column
 Every app has a small panel button at the top-left (same icon as Claude's sidebar button). Click it, or press **Ctrl+B**, to hide the left topic column and give the content the full width. Click again to bring it back. It remembers your choice on each device. On narrow screens (phones, or a narrow split-screen pane) the app's own ☰ menu is used instead.
+
+## Notes (on every screen)
+- **📝 button** (bottom-right of every game, above the SAVED pill): opens a floating note card for the screen you are on. Press **＋** to write a note.
+- **Select any text** on the page and press **📝 NOTE THIS**, or press **📋 SELECTION** in the editor, to keep it as a quote.
+- **📸 SNAP** takes a screenshot of the current screen (works everywhere). **🖥 SCREEN** takes an exact capture of the browser tab (PC browsers, asks permission). **🖼 IMAGE** adds a picture file, and you can paste an image with Ctrl+V.
+- Notes belong to the exact topic/problem/algorithm you were on. Whenever you come back to that screen, its notes pop up again. **—** minimizes them to the small 📝 button, and you can drag the card by its yellow title bar.
+- **Left column → 📝 NOTES tab** (next to 📚 TOPICS): every note from all games, grouped by game → section → topic. Click a note to jump to its screen (it opens the right game for you). Use the search box, or switch to THIS GAME.
+- Notes are stored in your database, so they appear on every device. They are included in the SAVE FILES backup.
+- On the CODE ARENA problem pages there is no left column, so use the floating 📝 there; the NOTES tab shows on its topic list page.

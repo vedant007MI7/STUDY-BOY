@@ -239,10 +239,10 @@ function wireDv(dv){dv.addEventListener('pointerdown',e=>{e.preventDefault();con
   const mv=ev=>{let d=(vert?ev.clientY:ev.clientX)-x0;d=Math.max(-(sa-110),Math.min(sb-110,d));A.style.flex=(sa+d)+' 1 0';B.style.flex=(sb-d)+' 1 0'};
   const up=()=>{dv.classList.remove('drag');dv.removeEventListener('pointermove',mv);dv.removeEventListener('pointerup',up);dv.removeEventListener('pointercancel',up)};
   dv.addEventListener('pointermove',mv);dv.addEventListener('pointerup',up);dv.addEventListener('pointercancel',up)})}
-function addPane(id,origin0){const g=GAMES.find(x=>x.id===id);if(!g||panes.some(p=>p.id===id)||panes.length>=MAXP())return null;
+function addPane(id,origin0,route){const g=GAMES.find(x=>x.id===id);if(!g||panes.some(p=>p.id===id)||panes.length>=MAXP())return null;
  const el=document.createElement('div');el.className='pane new';el.style.setProperty('--pc',g.c[0]);if(origin0)el.style.transformOrigin=origin0;
- el.innerHTML=`<div class="ph"><b>${g.t}</b><button class="add" title="Add another screen">＋</button><button class="rl" title="Reload">↻</button><button class="x" title="Close this screen">✕</button></div><iframe title="${g.t}" allow="clipboard-read; clipboard-write"></iframe>`;
- const fr=el.querySelector('iframe');fr.src='/app/'+id;const p={id,g,el,fr,dv:null};
+ el.innerHTML=`<div class="ph"><b>${g.t}</b><button class="add" title="Add another screen">＋</button><button class="rl" title="Reload">↻</button><button class="x" title="Close this screen">✕</button></div><iframe title="${g.t}" allow="clipboard-read; clipboard-write; display-capture"></iframe>`;
+ const fr=el.querySelector('iframe');fr.src='/app/'+id+(route||'');const p={id,g,el,fr,dv:null};
  el.querySelector('.x').onclick=()=>closePane(p);el.querySelector('.rl').onclick=()=>{try{fr.contentWindow.location.reload()}catch(e){}};el.querySelector('.add').onclick=()=>openPicker();
  el.addEventListener('animationend',()=>el.classList.remove('new'));
  panes.forEach(x=>x.el.style.flex='');
@@ -276,7 +276,12 @@ function openPicker(){if(!me||!me.ok||busy)return;const open=new Set(idsNow()),r
  $('#picker').classList.remove('hidden')}
 function closePicker(quiet){const el=$('#picker');if(!el.classList.contains('hidden')){el.classList.add('hidden');if(!quiet)sBack()}}
 $('#pkx').onclick=()=>closePicker();$('#bSplit').onclick=()=>openPicker();$('#pbAdd').onclick=()=>openPicker();$('#hAdd').onclick=()=>openPicker();
-addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.arcade==='exit'){const p=panes.find(x=>x.fr.contentWindow===e.source);if(p)closePane(p);else closeAll()}});
+function swapPane(p,id,route){const g=GAMES.find(x=>x.id===id);if(!g)return;p.id=id;p.g=g;p.el.style.setProperty('--pc',g.c[0]);p.el.querySelector('.ph b').textContent=g.t;p.fr.src='/app/'+id+(route||'');refreshStage();setHash(false)}
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.arcade==='exit'){const p=panes.find(x=>x.fr.contentWindow===e.source);if(p)closePane(p);else closeAll()}
+ else if(e.data.arcade==='open'){const id=e.data.app,route=e.data.route||'';const ex=panes.find(x=>x.id===id);
+  if(ex){try{ex.fr.contentWindow.postMessage({arcade:'nav',route},location.origin)}catch(_){}ex.el.classList.remove('new');void ex.el.offsetWidth;ex.el.classList.add('new')}
+  else if(panes.length<MAXP()){addPane(id,'50% 50%',route);setHash(false)}
+  else{const src=panes.find(x=>x.fr.contentWindow===e.source);if(src)swapPane(src,id,route)}}});
 addEventListener('popstate',()=>{const m=location.hash.match(/^#\/play\/([\w,]+)/);if(m){if(!panes.length&&!busy)openGames(m[1].split(','),true)}else if(panes.length||busy)closeAll(true)});
 $('#pbExit').onclick=()=>closeAll();$('#pbReload').onclick=()=>panes.forEach(p=>{try{p.fr.contentWindow.location.reload()}catch(e){}});
 function key(k){if(!$('#picker').classList.contains('hidden')){if(k==='b')closePicker();return}if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(panes.length||busy){if(k==='b')closeAll();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
