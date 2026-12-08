@@ -56,3 +56,20 @@
   function start() { if (!hook()) { var t = setInterval(function () { if (hook()) clearInterval(t); }, 300); setTimeout(function () { clearInterval(t); }, 8000); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* ---- collapsible left column (button top-left, like Claude's sidebar toggle) ---- */
+(function () {
+  var app = (window.__ARCADE && window.__ARCADE.app) || '', KEY = 'arcade-sbc';
+  var raw = window.__arcadeRaw || { get: function () { return null; }, set: function () {} };
+  var root = document.documentElement; root.setAttribute('data-arc-app', app);
+  function set(v) { root.classList.toggle('sbc', v); raw.set(KEY, v ? '1' : '0'); var b = document.getElementById('arc-sb'); if (b) { b.setAttribute('aria-pressed', v ? 'true' : 'false'); b.title = (v ? 'Show' : 'Hide') + ' left column (Ctrl+B)'; } try { window.dispatchEvent(new Event('resize')); } catch (e) {} }
+  function mk() {
+    if (document.getElementById('arc-sb') || !document.body) return;
+    var b = document.createElement('button'); b.id = 'arc-sb'; b.type = 'button'; b.setAttribute('aria-label', 'Toggle left column');
+    b.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20"><rect x="2" y="3.5" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4.4" y="5.7" width="3.6" height="8.6" rx="1" fill="currentColor"/></svg>';
+    b.onclick = function () { set(!root.classList.contains('sbc')); };
+    document.body.appendChild(b); set(raw.get(KEY) === '1');
+  }
+  document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); set(!root.classList.contains('sbc')); } });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
+})();

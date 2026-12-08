@@ -80,3 +80,13 @@ The corner pill in each game shows **● SAVED** when the database has your late
 | Render says build failed | Open Logs and send me the last 20 lines |
 | Phone can't open the local address | Same Wi-Fi? Allow Node in the Windows firewall prompt |
 | Progress missing on a new device | Pill must say ● SAVED on the first device; check you used the same URL |
+
+---
+## Split screen (open several games at once)
+- Menu: press **⧉ SPLIT SCREEN** (or the **S** key), tick 2-4 games, press **OPEN**.
+- Inside a game: **⧉ ADD SCREEN** (under the screen) or the **＋** in a screen's title bar adds another one side by side.
+- Close any single screen with its **✕** (or its ⏏ MENU pill). Closing the last one goes back to the menu.
+- Drag the thin bar between screens to resize them. On a phone the screens stack top and bottom (max 2).
+
+## Hide / show the left column
+Every app has a small panel button at the top-left (same icon as Claude's sidebar button). Click it, or press **Ctrl+B**, to hide the left topic column and give the content the full width. Click again to bring it back. It remembers your choice on each device. On narrow screens (phones, or a narrow split-screen pane) the app's own ☰ menu is used instead.

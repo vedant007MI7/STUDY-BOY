@@ -112,5 +112,6 @@
   applyDisp(dcfg());
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.arcade === 'disp') applyDisp(e.data.cfg || {}); });
   if (fr) document.addEventListener('pointerdown', function () { try { parent.postMessage({ arcade: 'click' }, '*'); } catch (e) {} }, true);
+  window.__arcadeRaw = { get: function (k) { try { return og.get.call(real, k); } catch (e) { return null; } }, set: function (k, v) { try { og.set.call(real, k, v); } catch (e) {} } };
   window.__arcadeSync = { flush: push, status: function () { return status; }, data: function () { return M; } };
 })();

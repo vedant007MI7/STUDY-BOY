@@ -128,6 +128,33 @@ body.immersive.playing .screen{padding:0;overflow:hidden}
 body.immersive .screen:before{display:none}
 body.immersive #menu{min-height:100%;display:flex;flex-direction:column;justify-content:center}
 body.immersive #menu.hidden{display:none!important}
+
+/* ---- split screen ---- */
+#stage{position:absolute;inset:0;display:none;flex-direction:row;background:#2b2833;z-index:1}
+#stage.on{display:flex}
+.pane{position:relative;flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:#f4efe1;overflow:hidden}
+.pane.new{animation:zin .55s cubic-bezier(.2,.9,.25,1) both}
+.pane.closing{animation:zout .4s cubic-bezier(.6,0,.9,.4) both;pointer-events:none}
+.pane iframe{flex:1;min-height:0;width:100%;border:0;background:#f4efe1}
+.ph{display:none;flex:none;align-items:center;gap:6px;padding:3px 6px;background:var(--pc,#2b2833);color:#fff;font:900 11px/1.2 ui-monospace,Menlo,monospace;letter-spacing:1px;border-bottom:2px solid #2b2833}
+#stage.multi .ph{display:flex}
+.ph b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:1px 1px 0 #0006}
+.ph button{font:900 11px/1.2 ui-monospace,Menlo,monospace;background:#fffaf0;color:#2b2833;border:2px solid #2b2833;padding:1px 7px;cursor:pointer;border-radius:2px}
+.ph button.x{background:#d23a56;color:#fff}.ph button:hover{filter:brightness(1.1)}
+#stage:not(.canadd) .ph .add{display:none}
+.dv{flex:0 0 9px;background:#2b2833;cursor:col-resize;position:relative;touch-action:none;z-index:2}
+.dv:after{content:"";position:absolute;left:2px;top:50%;width:5px;height:40px;margin-top:-20px;background:#fffaf0;opacity:.8;border-radius:2px}
+.dv:hover,.dv.drag{background:#d23a56}
+@media(max-width:700px){#stage{flex-direction:column}.dv{flex-basis:11px;cursor:row-resize}.dv:after{left:50%;top:3px;width:40px;height:5px;margin:0 0 0 -20px}}
+#picker .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:14px 0}
+#picker .pk button{position:relative;background:#fffaf0;border:3px solid #2b2833;box-shadow:3px 3px 0 #2b2833;padding:10px 6px;cursor:pointer;color:#2b2833;font:900 11px inherit;letter-spacing:1px;border-radius:3px}
+#picker .pk button svg{width:44px;height:44px;display:block;margin:0 auto 6px;shape-rendering:crispEdges}
+#picker .pk button.on{background:#fff0c2;border-color:#d23a56;box-shadow:3px 3px 0 #d23a56}
+#picker .pk button.on:after{content:"✔";position:absolute;right:6px;top:3px;color:#d23a56}
+#picker .pk button.open{opacity:.55;cursor:not-allowed;background:#e8e2cf}
+#picker .pk button.open:after{content:"OPEN";position:absolute;right:5px;top:4px;font-size:9px;color:#127a43}
+#picker .go{font:900 13px inherit;background:#d23a56;color:#fff;border:3px solid #2b2833;box-shadow:3px 3px 0 #2b2833;padding:10px 18px;cursor:pointer;letter-spacing:2px;border-radius:2px}
+#picker .go:disabled{background:#bbb;cursor:not-allowed}
 </style><style id="dispcss"></style></head><body>
 <div class="console">
   <div class="brand"><span><i class="led" id="led"></i>POWER</span><b>STUDY-BOY 64-BIT</b><span class="stripes"><i style="background:#d23a56"></i><i style="background:#e0a21b"></i><i style="background:#3a8ad2"></i></span></div>
@@ -144,18 +171,19 @@ body.immersive #menu.hidden{display:none!important}
       <h1>SELECT GAME</h1>
       <div class="sub">1-PLAYER · <span class="blink">PRESS A TO START</span></div>
       <div class="grid" id="grid"></div>
-      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-5 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY</div>
-      <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bDisp">⚙ DISPLAY</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
+      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-5 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
+      <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bSplit">⧉ SPLIT SCREEN</button> <button id="bDisp">⚙ DISPLAY</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
     </div>
-    <iframe id="game" title="game" allow="clipboard-read; clipboard-write"></iframe>
+    <div id="stage"></div>
     <div class="loadmsg" id="loadmsg"><div id="lmt">LOADING…</div><i></i></div>
+    <div class="panel hidden" id="picker"><button class="x" id="pkx">✕ B</button><div id="pkbody"></div></div>
     <div class="panel hidden" id="panel"><button class="x" id="px">✕ B</button><div id="pbody"></div></div>
   </div></div>
   <div class="controls">
     <div class="dpad"><button class="u" data-k="up">▲</button><button class="l" data-k="left">◀</button><button class="r" data-k="right">▶</button><button class="d" data-k="down">▼</button></div>
     <div class="mid"><button class="pill" id="sel">SELECT</button><button class="pill" id="sta">START</button></div>
     <div class="ab"><button class="b" data-k="b">B</button><button class="a" data-k="a">A</button></div>
-    <div class="playbar"><button class="ex" id="pbExit">◀ B · EXIT TO MENU</button><span class="nm" id="pbName"></span><button class="rl" id="pbReload">↻ RELOAD</button><button class="rl" id="pbDisp" style="background:#2f6fb5">⚙ DISPLAY</button></div>
+    <div class="playbar"><button class="ex" id="pbExit">◀ B · EXIT TO MENU</button><span class="nm" id="pbName"></span><button class="rl" id="pbAdd" style="background:#1d8a52">⧉ ADD SCREEN</button><button class="rl" id="pbReload">↻ RELOAD</button><button class="rl" id="pbDisp" style="background:#2f6fb5">⚙ DISPLAY</button></div>
   </div>
   <div class="vents"><i></i><i></i><i></i><i></i></div>
 </div>
@@ -169,7 +197,7 @@ body.immersive #menu.hidden{display:none!important}
   <button class="rs" id="dReset"><span>↺ RESET ALL</span></button>
   <small>Full screen also hides the console body. On iPhone/iPad use Share → Add to Home Screen for full screen. Settings are remembered on this device.</small>
 </div>
-<div id="hud"><button id="hDisp">⚙</button><button id="hExit" class="hidden">◀ MENU</button></div>
+<div id="hud"><button id="hDisp">⚙</button><button id="hAdd" class="hidden">⧉</button><button id="hExit" class="hidden">◀ MENU</button></div>
 <script>
 const GAMES=[
  {id:'jslab',t:'JS LAB',d:'JavaScript deep-dive & drills',c:['#e0a21b','#b87c00'],
@@ -198,24 +226,60 @@ function move(k){const pos=[[0,0],[2,0],[4,0],[1,1],[3,1]];const[p,r]=[pos[sel][
  if(k==='up'){n=r===1?(sel===3?0:2):sel;if(r===0)n=sel}
  if(k==='down'){n=r===0?(sel<=1?3:4):sel}
  if(n!==sel){sel=n;sMove();hi()}}
-let busy=false,cur=null;
-const game=$('#game');
+let busy=false,pushed=false,panes=[];
+const stage=$('#stage');
+const MAXP=()=>innerWidth<700?2:4;
 function origin(i){const sc=$('#screen').getBoundingClientRect(),cs=document.querySelectorAll('.card')[i];if(!cs)return'50% 50%';const r=cs.getBoundingClientRect();return((r.left+r.width/2-sc.left)/sc.width*100)+'% '+((r.top+r.height/2-sc.top)/sc.height*100)+'%'}
-function play(i=sel,fromHash){if(busy||cur||!me||!me.ok)return;busy=true;sel=i;const g=GAMES[i];
- const go=()=>{game.style.transformOrigin=origin(i);document.body.classList.add('playing');$('#pbName').textContent=g.t;
-  setTimeout(()=>{$('#menu').classList.add('hidden');$('#loadmsg').style.display='flex';$('#lmt').textContent='LOADING '+g.t+'…';
-   game.classList.remove('on','off');game.onload=()=>{if(!game.src||game.src==='about:blank')return;$('#loadmsg').style.display='none';game.classList.add('on');busy=false;cur=g.id;sOk()};game.src='/app/'+g.id;
-   setTimeout(()=>{if(busy&&cur===null&&$('#loadmsg').style.display==='flex'){game.onload&&game.onload()}},9000)},fromHash?0:560)};
- if(fromHash){$('#menu').classList.add('hidden');go();return}
- sOk();const c=document.querySelectorAll('.card')[i];c.style.animation='bl .12s steps(2) 4';setTimeout(go,520);
- if(location.hash!=='#/play/'+g.id)history.pushState(null,'','#/play/'+g.id)}
-function leave(fromPop){if(!cur&&!busy)return;sBack();const g=GAMES.findIndex(x=>x.id===cur);game.style.transformOrigin=origin(g<0?sel:g);game.classList.remove('on');game.classList.add('off');
- setTimeout(()=>{game.classList.remove('off');game.onload=null;game.src='about:blank';$('#loadmsg').style.display='none';document.body.classList.remove('playing');$('#menu').classList.remove('hidden');cur=null;busy=false;load();
-  if(!fromPop&&location.hash.startsWith('#/play/'))history.back()},460)}
-addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.arcade==='exit')leave()});
-addEventListener('popstate',()=>{const m=location.hash.match(/^#\/play\/(\w+)/);if(m){const i=GAMES.findIndex(x=>x.id===m[1]);if(i>=0&&!cur)play(i,true)}else if(cur||busy)leave(true)});
-$('#pbExit').onclick=()=>leave();$('#pbReload').onclick=()=>{if(cur){game.contentWindow.location.reload()}};
-function key(k){if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(cur||busy){if(k==='b')leave();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
+const idsNow=()=>panes.map(p=>p.id);
+function setHash(push){const h=panes.length?'#/play/'+idsNow().join(','):'';if(location.hash===h||(!h&&!location.hash))return;if(push){history.pushState(null,'',location.pathname+h);pushed=true}else history.replaceState(null,'',location.pathname+h)}
+function refreshStage(){stage.classList.toggle('multi',panes.length>1);stage.classList.toggle('canadd',panes.length<MAXP());$('#pbName').textContent=panes.map(p=>p.g.t).join(' + ');$('#pbAdd').style.display=panes.length<MAXP()?'':'none';$('#hAdd').classList.toggle('hidden',panes.length>=MAXP()||!panes.length);syncBtns()}
+function wireDv(dv){dv.addEventListener('pointerdown',e=>{e.preventDefault();const A=dv.previousElementSibling,B=dv.nextElementSibling;if(!A||!B)return;const vert=getComputedStyle(stage).flexDirection==='column';
+  const sz=panes.map(p=>{const r=p.el.getBoundingClientRect();return vert?r.height:r.width});panes.forEach((p,k)=>{p.el.style.flex=sz[k]+' 1 0'});
+  const ra=A.getBoundingClientRect(),rb=B.getBoundingClientRect(),sa=vert?ra.height:ra.width,sb=vert?rb.height:rb.width,x0=vert?e.clientY:e.clientX;dv.setPointerCapture(e.pointerId);dv.classList.add('drag');
+  const mv=ev=>{let d=(vert?ev.clientY:ev.clientX)-x0;d=Math.max(-(sa-110),Math.min(sb-110,d));A.style.flex=(sa+d)+' 1 0';B.style.flex=(sb-d)+' 1 0'};
+  const up=()=>{dv.classList.remove('drag');dv.removeEventListener('pointermove',mv);dv.removeEventListener('pointerup',up);dv.removeEventListener('pointercancel',up)};
+  dv.addEventListener('pointermove',mv);dv.addEventListener('pointerup',up);dv.addEventListener('pointercancel',up)})}
+function addPane(id,origin0){const g=GAMES.find(x=>x.id===id);if(!g||panes.some(p=>p.id===id)||panes.length>=MAXP())return null;
+ const el=document.createElement('div');el.className='pane new';el.style.setProperty('--pc',g.c[0]);if(origin0)el.style.transformOrigin=origin0;
+ el.innerHTML=`<div class="ph"><b>${g.t}</b><button class="add" title="Add another screen">＋</button><button class="rl" title="Reload">↻</button><button class="x" title="Close this screen">✕</button></div><iframe title="${g.t}" allow="clipboard-read; clipboard-write"></iframe>`;
+ const fr=el.querySelector('iframe');fr.src='/app/'+id;const p={id,g,el,fr,dv:null};
+ el.querySelector('.x').onclick=()=>closePane(p);el.querySelector('.rl').onclick=()=>{try{fr.contentWindow.location.reload()}catch(e){}};el.querySelector('.add').onclick=()=>openPicker();
+ el.addEventListener('animationend',()=>el.classList.remove('new'));
+ panes.forEach(x=>x.el.style.flex='');
+ if(panes.length){const dv=document.createElement('div');dv.className='dv';wireDv(dv);stage.appendChild(dv);p.dv=dv}
+ stage.appendChild(el);panes.push(p);refreshStage();return p}
+function openGames(ids,fromHash,cardIdx){if(busy||panes.length||!me||!me.ok)return;ids=ids.filter(id=>GAMES.some(g=>g.id===id)).slice(0,MAXP());if(!ids.length)return;busy=true;
+ const go=()=>{document.body.classList.add('playing');
+  setTimeout(()=>{$('#menu').classList.add('hidden');$('#loadmsg').style.display='flex';$('#lmt').textContent='LOADING…';stage.classList.add('on');
+   ids.forEach((id,k)=>addPane(id,k===0&&cardIdx!==undefined&&!fromHash?origin(cardIdx):'50% 50%'));
+   let n=0;const fin=()=>{if(!busy)return;$('#loadmsg').style.display='none';busy=false;sOk()};
+   panes.forEach(p=>p.fr.addEventListener('load',()=>{if(++n>=panes.length)fin()},{once:true}));setTimeout(fin,9000)},fromHash?0:560)};
+ if(fromHash){$('#menu').classList.add('hidden');pushed=false;go();return}
+ sOk();const c=document.querySelectorAll('.card')[cardIdx];if(c)c.style.animation='bl .12s steps(2) 4';
+ history.pushState(null,'','#/play/'+ids.join(','));pushed=true;setTimeout(go,520)}
+function play(i=sel,fromHash){sel=i;openGames([GAMES[i].id],fromHash,i)}
+function closePane(p){if(p.closing)return;if(panes.length===1){closeAll();return}p.closing=true;sBack();p.el.classList.remove('new');p.el.style.transformOrigin='50% 50%';p.el.classList.add('closing');
+ setTimeout(()=>{const i=panes.indexOf(p);panes.splice(i,1);p.fr.src='about:blank';p.el.remove();if(p.dv)p.dv.remove();else if(panes[0]&&panes[0].dv){panes[0].dv.remove();panes[0].dv=null}refreshStage();setHash(false);if($('#picker').classList.contains('hidden')===false)openPicker()},400)}
+function closeAll(fromPop){if(!panes.length&&!busy)return;sBack();closePicker();panes.forEach((p,k)=>{p.el.classList.remove('new');if(panes.length===1){const gi=GAMES.findIndex(x=>x.id===p.id);p.el.style.transformOrigin=origin(gi<0?sel:gi)}else p.el.style.transformOrigin='50% 50%';p.el.classList.add('closing')});
+ setTimeout(()=>{panes.forEach(p=>{p.fr.src='about:blank'});stage.innerHTML='';panes=[];stage.classList.remove('on','multi');$('#loadmsg').style.display='none';document.body.classList.remove('playing');$('#menu').classList.remove('hidden');busy=false;load();
+  if(!fromPop&&location.hash.startsWith('#/play/')){if(pushed){pushed=false;history.back()}else history.replaceState(null,'',location.pathname)}},460)}
+/* picker: choose several games for split screen */
+let pk=new Set();
+function openPicker(){if(!me||!me.ok||busy)return;const open=new Set(idsNow()),room=MAXP()-panes.length;if(panes.length&&room<=0){toast('SCREEN FULL: CLOSE ONE FIRST');return}
+ pk=new Set([...pk].filter(id=>!open.has(id)));const body=$('#pkbody');
+ body.innerHTML=`<h2>⧉ SPLIT SCREEN</h2><p>${panes.length?`Add up to <b>${room}</b> more side by side.`:`Pick up to <b>${MAXP()}</b> games to open side by side.`} Drag the bar between screens to resize, and close any screen with its ✕.</p><div class="pk"></div><div class="row"><button class="go" id="pkgo"></button></div>`;
+ const grid=body.querySelector('.pk');
+ GAMES.forEach(g=>{const b=document.createElement('button');const isOpen=open.has(g.id);b.className=isOpen?'open':(pk.has(g.id)?'on':'');b.innerHTML=px(g)+g.t;
+  b.onclick=()=>{if(isOpen)return;if(pk.has(g.id))pk.delete(g.id);else if(pk.size<room||!panes.length&&pk.size<MAXP())pk.add(g.id);else{sErr();return}sMove();openPicker()};grid.appendChild(b)});
+ const go=$('#pkgo');go.textContent=pk.size?`OPEN ${pk.size} SCREEN${pk.size>1?'S':''}`:'PICK GAMES';go.disabled=!pk.size;
+ go.onclick=()=>{const ids=GAMES.map(g=>g.id).filter(id=>pk.has(id));pk=new Set();closePicker(true);if(panes.length){ids.forEach(id=>addPane(id));setHash(false);sOk()}else openGames(ids,false,GAMES.findIndex(g=>g.id===ids[0]))};
+ $('#picker').classList.remove('hidden')}
+function closePicker(quiet){const el=$('#picker');if(!el.classList.contains('hidden')){el.classList.add('hidden');if(!quiet)sBack()}}
+$('#pkx').onclick=()=>closePicker();$('#bSplit').onclick=()=>openPicker();$('#pbAdd').onclick=()=>openPicker();$('#hAdd').onclick=()=>openPicker();
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.arcade==='exit'){const p=panes.find(x=>x.fr.contentWindow===e.source);if(p)closePane(p);else closeAll()}});
+addEventListener('popstate',()=>{const m=location.hash.match(/^#\/play\/([\w,]+)/);if(m){if(!panes.length&&!busy)openGames(m[1].split(','),true)}else if(panes.length||busy)closeAll(true)});
+$('#pbExit').onclick=()=>closeAll();$('#pbReload').onclick=()=>panes.forEach(p=>{try{p.fr.contentWindow.location.reload()}catch(e){}});
+function key(k){if(!$('#picker').classList.contains('hidden')){if(k==='b')closePicker();return}if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(panes.length||busy){if(k==='b')closeAll();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')login();return}
  const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',' ':'a',Escape:'b',Backspace:'b',z:'b',x:'a'}[e.key];
  if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='5'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
@@ -225,7 +289,7 @@ function toggleMute(){muted=!muted;localStorage.setItem('arc-mute',muted?'1':'0'
 $('#bSnd').onclick=toggleMute;
 const DK='arcade-disp',D0={size:100,bold:0,bright:100};let cfg={...D0};try{cfg={...D0,...JSON.parse(localStorage.getItem(DK)||'{}')}}catch(e){}
 const BN=['NORMAL','SEMI-BOLD','BOLD','EXTRA BOLD'],BW=[0,600,700,800];
-function sendDisp(){try{game.contentWindow.postMessage({arcade:'disp',cfg},location.origin)}catch(e){}}
+function sendDisp(){panes.forEach(p=>{try{p.fr.contentWindow.postMessage({arcade:'disp',cfg},location.origin)}catch(e){}})}
 function applyHub(){let css=`.console{filter:brightness(${cfg.bright/100})}#menu,.login,.panel{zoom:${cfg.size/100}}`;
  if(cfg.bold){css+=`#menu *,.login *,.panel *{font-weight:${BW[cfg.bold]}!important}`+(cfg.bold>=3?`#menu *{-webkit-text-stroke:.3px currentColor}`:'')}
  $('#dispcss').textContent=css;$('#dSize').value=cfg.size;$('#dBold').value=cfg.bold;$('#dBr').value=cfg.bright;
@@ -242,10 +306,10 @@ function syncBtns(){const im=document.body.classList.contains('immersive');$('#d
 function setImm(v){document.body.classList.toggle('immersive',v);syncBtns()}
 function toggleFull(){const d=document,e=d.documentElement;if(isFs()||(linked&&document.body.classList.contains('immersive'))){if(isFs())(d.exitFullscreen||d.webkitExitFullscreen).call(d);linked=false;setImm(false)}else{setImm(true);const f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){linked=true;try{const r=f.call(e);r&&r.catch&&r.catch(()=>{linked=false;syncBtns()})}catch(x){linked=false}}else toast('FULL SCREEN NOT SUPPORTED HERE. USE SHARE → ADD TO HOME SCREEN')}syncBtns()}
 $('#dFull').onclick=toggleFull;$('#dFrame').onclick=()=>{linked=false;setImm(!document.body.classList.contains('immersive'))};
-$('#hExit').onclick=()=>leave();
+$('#hExit').onclick=()=>closeAll();
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!isFs()&&linked){linked=false;setImm(false)}syncBtns()}));
 new MutationObserver(syncBtns).observe(document.body,{attributes:true,attributeFilter:['class']});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){toggleFull()}else if(e.key==='d'||e.key==='D'){dispOpen()}else if(e.key==='Escape'&&!$('#disp').classList.contains('hidden')){dispOpen(false)}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){toggleFull()}else if(e.key==='d'||e.key==='D'){dispOpen()}else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey){openPicker()}else if(e.key==='Escape'&&!$('#disp').classList.contains('hidden')){dispOpen(false)}});
 applyHub();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 $('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';
@@ -263,5 +327,5 @@ $('#bSave').onclick=async()=>{await load();openP(`<h2>SAVE FILES</h2><p>Everythi
  <p id="rmsg"></p>`+GAMES.map(g=>`<p>${g.t}: ${ago((summary[g.id]||{}).ts)} · ${((summary[g.id]||{}).bytes/1024|0)||0} KB</p>`).join(''));
  $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('/api/import',{method:'POST',body:await f.text()});$('#rmsg').textContent=r.ok?'RESTORED. REFRESH A GAME TO SEE IT.':'RESTORE FAILED';load()}};
 if(window.top!==window){top.location.href='/'}
-render();boot().then(()=>{const m=location.hash.match(/^#\/play\/(\w+)/);if(m&&me&&me.ok){const i=GAMES.findIndex(x=>x.id===m[1]);if(i>=0)setTimeout(()=>play(i,true),1700)}});
+render();boot().then(()=>{const m=location.hash.match(/^#\/play\/([\w,]+)/);if(m&&me&&me.ok)setTimeout(()=>openGames(m[1].split(','),true),1700)});
 </script></body></html>
