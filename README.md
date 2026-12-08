@@ -3,7 +3,7 @@
 **Start with GUIDE.md** (click-by-click, local + live).
 
 
-One retro game-console menu. Eight games = your five apps plus ALGO TREE, OOPS and DEVOPS:
+One retro game-console menu. Nine games = your five apps plus ALGO TREE, OOPS, DEVOPS and CS CORE:
 
 | Button | Opens |
 |---|---|

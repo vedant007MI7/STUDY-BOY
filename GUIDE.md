@@ -1,6 +1,6 @@
 # RETRO ARCADE: click-by-click guide
 
-Goal: one URL that opens a retro console. Eight games (your five apps plus ALGO TREE, OOPS and DEVOPS) open **inside the screen**, and your progress saves to a database automatically from any device.
+Goal: one URL that opens a retro console. Nine games (your five apps plus ALGO TREE, OOPS, DEVOPS and CS CORE) open **inside the screen**, and your progress saves to a database automatically from any device.
 
 Do **Part A first** (runs on your PC, 10 minutes). Do **Part B** when you want the live URL (30 minutes, free).
 
@@ -132,3 +132,6 @@ Object-oriented concepts from A to Z: 81 topics in 12 sections (foundations, fou
 ## DEVOPS (8th game)
 Tracks: Backend and APIs, C# and .NET, SQL Server and SSMS, Azure services, Docker, Kubernetes, CI/CD + IaC + Git, Linux/networking/SRE. Each topic has a description, optional example code, interview questions with a SHOW ANSWER button and a quick check; quiz and flashcards work for all tracks or per track.
 Content lives in tools/devops/g1..g7.txt (same DSL as OOPS). Edit, then `cd tools/devops && python3 build.py` and restart the server.
+
+## CS CORE (9th game)
+Tracks: Operating Systems, Computer Networks, DBMS Theory, Computer Organization, Programming Fundamentals, Software Engineering and Security. Same format as DEVOPS (topic description, interview questions with SHOW ANSWER, quick check, per-track quiz and flashcards). Content: tools/cscore/g1..g5.txt; rebuild with `cd tools/cscore && python3 build.py`, restart the server.

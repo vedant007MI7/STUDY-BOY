@@ -94,6 +94,7 @@ const APPS = {
   algotree:  { file: 'algotree.html',  name: 'ALGO TREE' },
   oops:      { file: 'oops.html',      name: 'OOPS' },
   devops:    { file: 'devops.html',    name: 'DEVOPS' },
+  cscore:    { file: 'cscore.html',    name: 'CS CORE' },
   sdlab:     { file: 'sdlab.html',     name: 'SYSTEM DESIGN' },
 };
 const SHIM = fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8');

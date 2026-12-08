@@ -1,0 +1,297 @@
+=A os-intro
+:mcq A system call is used by a program to...
+- Compile itself
++ Request a service from the kernel
+- Change CPU frequency
+- Skip the scheduler
+
+=A os-process
+:mcq Which call creates a new process in Unix?
+- exec()
++ fork()
+- wait()
+- pipe()
+:mcq A finished process whose parent has not collected its status is a...
+- Orphan
++ Zombie
+- Daemon
+- Thread
+
+=A os-threads
+:mcq Threads of the same process share...
+- Stack
+- Registers
++ Heap and open files
+- Program counter
+
+=A os-scheduling
+:mcq Which scheduling algorithm can cause the convoy effect?
++ FCFS
+- Round Robin
+- SRTF
+- MLFQ
+:mcq Aging is used to prevent...
+- Deadlock
++ Starvation
+- Thrashing
+- Fragmentation
+
+=A os-sync
+:mcq A race condition occurs when...
+- A process is too fast
++ Outcome depends on unsynchronised timing of shared access
+- Two processes have the same pid
+- A thread terminates
+
+=A os-mutex-sem
+:mcq Which has ownership semantics?
++ Mutex
+- Counting semaphore
+- Both
+- Neither
+
+=A os-deadlock
+:mcq Banker's algorithm is a deadlock...
+- Prevention by never granting locks
++ Avoidance technique
+- Detection only
+- Recovery only
+:mcq Breaking circular wait is commonly done by...
+- Allowing preemption
++ Ordering resources
+- Using more RAM
+- Killing all processes
+
+=A os-memory-basics
+:mcq Wasted space inside an allocated partition is...
++ Internal fragmentation
+- External fragmentation
+- Thrashing
+- Swapping
+
+=A os-vm
+:mcq Thrashing is caused by...
+- Too few processes
++ Excessive paging due to insufficient frames
+- Large caches
+- Fast disks
+
+=A os-page-replace
+:mcq Which page replacement is optimal but not implementable?
+- LRU
+- FIFO
++ OPT (Belady optimal)
+- Clock
+
+=A os-disk
+:mcq Which disk algorithm services requests in one direction and jumps back?
+- SSTF
+- SCAN
++ C-SCAN
+- FCFS
+
+=A os-fs
+:mcq A directory entry maps a file name to...
+- Data blocks directly
++ An inode number
+- A process
+- A socket
+
+=A cn-osi
+:mcq TCP works at which OSI layer?
+- Network
++ Transport
+- Session
+- Data link
+:mcq Which layer deals with MAC addresses?
+- Network
+- Transport
++ Data link
+- Application
+
+=A cn-devices
+:mcq A switch forwards frames using...
+- IP addresses
++ MAC addresses
+- Port numbers
+- DNS names
+
+=A cn-ip
+:mcq 192.168.1.0/26 has how many usable hosts?
+- 64
++ 62
+- 30
+- 126
+:mcq Which is a private IP range?
+- 8.8.8.0/24
++ 10.0.0.0/8
+- 172.32.0.0/12
+- 11.0.0.0/8
+
+=A cn-routing
+:mcq OSPF is a...
+- Distance vector protocol
++ Link-state protocol
+- Exterior path vector protocol
+- Transport protocol
+
+=A cn-tcp
+:mcq How many segments are in the TCP connection setup?
+- 2
++ 3
+- 4
+- 5
+
+=A cn-dns
+:mcq Which DNS record maps a name to an IPv4 address?
++ A
+- MX
+- CNAME
+- PTR
+
+=A cn-https-tls
+:mcq TLS uses asymmetric crypto mainly to...
+- Encrypt all data
++ Authenticate and agree on a session key
+- Compress data
+- Route packets
+
+=A cn-http
+:mcq Which HTTP method is idempotent?
+- POST
++ PUT
+- None
+- CONNECT only
+
+=A db-intro
+:mcq Which SQL family does GRANT belong to?
+- DDL
+- DML
++ DCL
+- TCL
+
+=A db-keys
+:mcq A foreign key enforces...
+- Entity integrity
++ Referential integrity
+- Domain integrity only
+- Nothing
+
+=A db-normal
+:mcq A table with a transitive dependency violates...
+- 1NF
+- 2NF
++ 3NF
+- None
+
+=A db-index
+:mcq Leaves of a B+ tree are...
+- Unlinked
++ Linked for range scans
+- Empty
+- Hashed
+
+=A db-transactions
+:mcq Durability is mainly ensured by...
+- Locks
++ Logging (WAL) and recovery
+- Indexes
+- Normalisation
+
+=A db-isolation
+:mcq Which level prevents non-repeatable reads but may allow phantoms (standard)?
+- Read Uncommitted
+- Read Committed
++ Repeatable Read
+- Serializable
+
+=A db-locking
+:mcq Under 2PL, after releasing a lock a transaction...
+- May acquire more locks
++ Cannot acquire new locks
+- Must abort
+- Must wait
+
+=A db-nosql
+:mcq Which NoSQL type suits relationship traversal?
+- Key-value
+- Document
+- Wide column
++ Graph
+
+=A db-cap
+:mcq In CAP, P stands for...
++ Partition tolerance
+- Performance
+- Persistence
+- Parallelism
+
+=A co-number
+:mcq 8-bit two's complement 11111111 equals...
+- 255
++ -1
+- -127
+- 0
+
+=A co-cpu
+:mcq Which register holds the address of the next instruction?
++ Program counter
+- Instruction register
+- Accumulator
+- Stack pointer
+
+=A co-pipeline
+:mcq A data hazard can often be reduced by...
+- Larger disk
++ Forwarding
+- More cache lines
+- Fewer registers
+
+=A pf-memory
+:mcq Which memory region grows downward typically?
+- Heap
++ Stack
+- Text
+- BSS
+
+=A pf-bigo
+:mcq Binary search time complexity?
+- O(n)
++ O(log n)
+- O(n log n)
+- O(1)
+
+=A pf-ds-impl
+:mcq Resizing a hash table when load factor is high is called...
+- Chaining
++ Rehashing
+- Probing
+- Sharding
+
+=A se-sdlc
+:mcq Which Scrum event reviews how the team worked?
+- Planning
+- Review
++ Retrospective
+- Daily scrum
+
+=A se-testing
+:mcq For input range 1 to 100, boundary values include...
+- 50 only
++ 0, 1, 100, 101
+- 25, 75
+- 10, 90
+
+=A se-security-crypto
+:mcq Base64 is a form of...
+- Encryption
+- Hashing
++ Encoding
+- Signing
+
+=A se-web-security
+:mcq Parameterised queries mainly prevent...
++ SQL injection
+- XSS
+- CSRF
+- DDoS

@@ -1,0 +1,245 @@
+=S Computer Networks
+=T cn-intro | Networks, types and topologies | LAN, WAN, topologies, switching | network, lan, wan, man, pan, topology, bus, star, ring, mesh, circuit switching, packet switching, bandwidth, latency, throughput, jitter, packet loss
+A network connects devices to share data. By scale: **PAN, LAN, MAN, WAN**. **Topologies**: bus, star (most common), ring, mesh, tree. **Circuit switching** reserves a path (telephone); **packet switching** splits data into packets routed independently (internet), efficient but variable delay. Metrics: **bandwidth** (capacity), **throughput** (actual rate), **latency** (delay), **jitter** (delay variation), **packet loss**.
+:iq Bandwidth vs latency vs throughput?
+Bandwidth: maximum data rate of a link. Latency: time for data to travel. Throughput: the rate actually achieved, limited by the slowest link, loss and protocol overhead.
+:iq Circuit vs packet switching?
+Circuit: dedicated path, constant delay, wasteful when idle. Packet: shared links, statistical multiplexing, better utilisation but queuing delay and possible loss.
+:iq Why is star topology popular?
+Easy to add/remove devices and a cable fault affects one node; the downside is the central switch as a single point of failure.
+
+=T cn-osi | OSI and TCP/IP models | Layers and what each does | osi model, tcp ip model, physical, data link, network, transport, session, presentation, application, encapsulation, pdu, frame, packet, segment, header
+**OSI (7)**: Physical (bits), Data Link (frames, MAC), Network (packets, IP, routing), Transport (segments, TCP/UDP, ports), Session, Presentation (encoding, encryption, compression), Application (HTTP, DNS, SMTP). **TCP/IP (4)**: Link, Internet, Transport, Application. Data is **encapsulated** going down (each layer adds a header) and de-encapsulated going up. PDUs: bits, frame, packet, segment/datagram, data.
+:iq Name the OSI layers and one protocol each.
+Physical (Ethernet signalling), Data link (Ethernet, ARP), Network (IP, ICMP), Transport (TCP, UDP), Session (RPC, NetBIOS), Presentation (TLS, JPEG), Application (HTTP, DNS, FTP).
+:iq OSI vs TCP/IP?
+OSI is a 7-layer reference model; TCP/IP is the practical 4-layer stack in use (session and presentation functions fold into the application layer).
+:iq What is encapsulation?
+Each layer wraps the data from above with its own header (and sometimes trailer) as it moves down the stack.
+:mcq A router operates at which layer?
+- Data link
++ Network
+- Transport
+- Physical
+
+=T cn-devices | Network devices | Hub, switch, router, gateway | hub, switch, bridge, router, repeater, gateway, access point, firewall, modem, collision domain, broadcast domain, nic, load balancer
+**Hub** (layer 1, repeats to all ports, one collision domain). **Switch** (layer 2, learns MAC addresses, forwards frames only to the right port, each port its own collision domain). **Router** (layer 3, forwards packets between networks using IP, separates broadcast domains). **Gateway** joins different protocols. **Firewall** filters traffic; **load balancer** spreads requests.
+:iq Hub vs switch vs router?
+Hub broadcasts everything; switch forwards by MAC within a LAN; router forwards by IP between networks.
+:iq Collision domain vs broadcast domain?
+A collision domain is where simultaneous transmissions collide (each switch port is its own); a broadcast domain is the set of devices that receive each other's broadcasts (bounded by routers/VLANs).
+
+=T cn-datalink | Data link layer: framing, errors, MAC | Reliable transfer on one link | frame, framing, mac address, error detection, crc, parity, checksum, hamming code, stop and wait, go back n, selective repeat, sliding window, flow control, csma cd, csma ca, ethernet, aloha
+**MAC address** (48-bit hardware address). **Error detection**: parity, **checksum**, **CRC**; correction with **Hamming codes**. **Flow control** with **sliding window**: **Stop-and-Wait** (one frame at a time), **Go-Back-N** (resend from the lost frame), **Selective Repeat** (resend only the lost). **Medium access**: **CSMA/CD** (Ethernet: listen, collide, back off), **CSMA/CA** (Wi-Fi: avoid collisions), ALOHA.
+:iq Go-Back-N vs Selective Repeat?
+GBN resends the lost frame and all after it (simple receiver, wasteful); SR resends only the lost frame (receiver must buffer out-of-order frames).
+:iq How does CSMA/CD work?
+Listen before sending; if the medium is free, send and keep listening; on collision, send a jam signal and retry after a random exponential back-off.
+:iq What is a CRC?
+A polynomial-division based checksum appended to frames to detect burst errors with high probability.
+:iq Window size for max efficiency?
+Sender window about 1 + 2a frames where a = propagation time / transmission time, so the pipe stays full.
+
+=T cn-arp-vlan | ARP, VLANs and switching details | Mapping IP to MAC | arp, rarp, mac table, cam table, vlan, trunk, 802.1q, spanning tree, stp, broadcast storm, switch learning, port security
+**ARP** broadcasts "who has IP x?" and the owner replies with its MAC; the result is cached. Switches **learn** source MACs into a table and flood unknown destinations. **VLANs** split one physical switch into separate broadcast domains (tagged with **802.1Q** over trunk links). **STP** prevents switching loops and broadcast storms.
+:iq What does ARP do?
+Resolves an IPv4 address to a MAC address on the local network using a broadcast request and unicast reply.
+:iq Why use VLANs?
+Segmentation for security and performance, smaller broadcast domains, logical grouping regardless of physical location.
+:iq Why Spanning Tree Protocol?
+Redundant links create loops that cause broadcast storms; STP blocks some ports to leave a loop-free tree and unblocks them on failure.
+
+=T cn-ip | IP addressing, subnetting and CIDR | IPv4 maths | ipv4, ip address, class a b c, subnet mask, cidr, subnetting, vlsm, network address, broadcast address, private ip, rfc 1918, loopback, apipa, default gateway, supernetting
+IPv4 = 32 bits. **CIDR** `a.b.c.d/n`: n network bits; hosts = 2^(32-n) - 2. Private ranges: **10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16**; loopback 127.0.0.1. **Subnetting** borrows host bits to create smaller networks; **VLSM** uses different mask lengths. Same network if (IP AND mask) is equal.
+:code
+192.168.10.0/26  -> mask 255.255.255.192
+ block size = 64; subnets: .0 .64 .128 .192
+ usable hosts per subnet = 2^6 - 2 = 62
+ first subnet: network .0, hosts .1-.62, broadcast .63
+:end
+:iq How many hosts in a /27?
+2^5 = 32 addresses, 30 usable.
+:iq What is the default gateway?
+The router address a host sends traffic to when the destination is outside its own subnet.
+:iq Private vs public IP?
+Private ranges are not routable on the internet and are reused by many networks; NAT translates them to a public address.
+:iq Split 192.168.1.0/24 into 4 equal subnets.
+Borrow 2 bits: /26 subnets .0, .64, .128, .192, each with 62 hosts.
+:mcq Number of usable hosts in a /24?
+- 256
++ 254
+- 255
+- 252
+
+=T cn-ipv6-nat | IPv6, NAT and DHCP | Address exhaustion and assignment | ipv6, 128 bit, nat, pat, port forwarding, dhcp, dora, lease, dhcp relay, slaac, dual stack, ipv6 header, anycast, multicast
+**IPv6**: 128-bit addresses (hex, e.g. 2001:db8::1), no broadcast, built-in autoconfiguration (**SLAAC**), simpler header. **NAT/PAT** maps many private addresses to one public address using ports (breaks end-to-end addressing). **DHCP** hands out IP/mask/gateway/DNS using **DORA**: Discover, Offer, Request, Acknowledge, with leases.
+:iq Why IPv6?
+IPv4 has about 4.3 billion addresses and is exhausted; IPv6 offers vastly more, simplifies routing and removes the need for NAT.
+:iq How does NAT/PAT work?
+The router rewrites the source IP (and port) of outgoing packets to its public address and keeps a table to map replies back to the right internal host.
+:iq What is DORA?
+DHCP Discover (client broadcast), Offer (server proposes), Request (client accepts), Acknowledge (server confirms the lease).
+
+=T cn-routing | Routing and routing protocols | How packets find a path | routing table, static routing, dynamic routing, distance vector, link state, rip, ospf, bgp, bellman ford, dijkstra, count to infinity, autonomous system, hop count, igp, egp, longest prefix match
+**Routers** forward using a **routing table** with **longest-prefix match**. **Static** (manual) vs **dynamic** routing. **Distance vector** (RIP; Bellman-Ford; shares tables with neighbours; slow convergence, **count-to-infinity**; fixed by split horizon). **Link state** (OSPF; every router floods link info and runs **Dijkstra**; fast convergence). **BGP** is the path-vector protocol between autonomous systems (the internet's routing glue).
+:iq Distance vector vs link state?
+DV: routers know only neighbours' distances, exchange whole tables, converge slowly (RIP). LS: every router builds a full topology map and runs Dijkstra (OSPF), converging faster at higher CPU/memory cost.
+:iq What is longest prefix match?
+When several routes match a destination, the one with the most specific (longest) mask wins.
+:iq What is BGP?
+The exterior gateway protocol exchanging reachability between autonomous systems based on paths and policies.
+:iq Count-to-infinity?
+In distance-vector, a failed route's cost slowly increases as neighbours keep advertising stale paths to each other; mitigated by split horizon, poison reverse and hop limits.
+
+=T cn-icmp | ICMP, ping and traceroute | Diagnostics | icmp, ping, echo request, echo reply, traceroute, ttl, time exceeded, destination unreachable, mtu, fragmentation, path mtu discovery
+**ICMP** carries error and diagnostic messages. **ping** sends echo request/reply to test reachability and RTT. **traceroute** sends packets with increasing **TTL**; each router that decrements TTL to 0 returns "time exceeded", revealing the path. **TTL** prevents infinite loops. **MTU** is the largest frame payload; larger packets are fragmented or dropped (Path MTU discovery).
+:iq How does traceroute work?
+Send probes with TTL 1, 2, 3...; each hop that drops the packet replies with ICMP time exceeded, which reveals its address.
+:iq Why TTL?
+Each router decrements it; at 0 the packet is discarded so routing loops cannot circulate packets forever.
+
+=T cn-transport | Transport layer: ports, TCP vs UDP | End-to-end delivery | port, socket, multiplexing, tcp, udp, reliable, connectionless, segment, datagram, well known ports, 80, 443, 22, 53, process to process
+The transport layer delivers between **processes** using **ports** (a socket = IP + port). **TCP**: connection-oriented, reliable, ordered, flow and congestion control, byte stream (HTTP, SSH, SMTP). **UDP**: connectionless, no guarantees, low overhead, message boundaries (DNS, streaming, gaming, QUIC builds on it).
+:iq TCP vs UDP?
+TCP gives reliable ordered delivery with handshake, retransmission and congestion control; UDP is fast and lightweight but unreliable and unordered.
+:iq Common port numbers?
+HTTP 80, HTTPS 443, SSH 22, FTP 21, SMTP 25, DNS 53, DHCP 67/68, RDP 3389, SQL Server 1433, MySQL 3306, PostgreSQL 5432.
+:iq When use UDP?
+Latency-sensitive or loss-tolerant traffic (voice/video, games, DNS queries) or when the application implements its own reliability.
+:mcq DNS queries usually use...
+- TCP only
++ UDP (TCP for large responses)
+- ICMP
+- ARP
+
+=T cn-tcp | TCP in depth: handshake, teardown, state machine | SYN, ACK, FIN | three way handshake, syn, syn ack, fin, rst, four way termination, time wait, tcp state, sequence number, acknowledgment number, syn flood, half open, tcp header, close wait
+**3-way handshake**: SYN, SYN-ACK, ACK (agree on initial sequence numbers). **Teardown**: FIN/ACK in each direction (4 steps); the closer enters **TIME_WAIT** (about 2xMSL) so late packets expire. **RST** aborts. **SYN flood** attack fills the half-open queue (defence: SYN cookies). The header has ports, sequence/ack numbers, flags, window size, checksum.
+:iq Explain the three-way handshake.
+Client sends SYN (seq=x); server replies SYN-ACK (seq=y, ack=x+1); client sends ACK (ack=y+1). Both sides now have synchronised sequence numbers.
+:iq Why TIME_WAIT?
+To make sure the final ACK is received (retransmit if lost) and delayed duplicate segments from the old connection die out.
+:iq Why four steps to close?
+Each direction is closed independently (half-close), so each side sends its own FIN and ACK.
+:iq What is a SYN flood and a mitigation?
+Many SYNs without completing the handshake exhaust the server's backlog; SYN cookies avoid storing state until the final ACK.
+
+=T cn-tcp-control | TCP reliability, flow and congestion control | Window, slow start, AIMD | retransmission, rto, rtt, fast retransmit, duplicate ack, sliding window, receive window, flow control, congestion control, slow start, congestion avoidance, aimd, cwnd, ssthresh, fast recovery, tahoe, reno, cubic, nagle, delayed ack, selective ack
+**Reliability**: sequence numbers, ACKs, retransmission on timeout (RTO from RTT) or **3 duplicate ACKs** (fast retransmit). **Flow control**: the receiver advertises its window (rwnd) so the sender does not overflow it. **Congestion control** protects the network: **slow start** (cwnd doubles each RTT until ssthresh), **congestion avoidance** (+1 MSS per RTT), on loss ssthresh = cwnd/2 (**AIMD**); Reno uses fast recovery, Tahoe restarts slow start; modern: CUBIC, BBR.
+:iq Flow control vs congestion control?
+Flow control prevents the sender from overwhelming the receiver (rwnd); congestion control prevents overwhelming the network (cwnd). Send window = min(rwnd, cwnd).
+:iq Explain slow start and AIMD.
+cwnd starts small and doubles every RTT (exponential) until ssthresh, then grows additively; on loss it is cut multiplicatively (halved).
+:iq What triggers fast retransmit?
+Three duplicate ACKs imply a segment was lost while later ones arrived, so the sender retransmits immediately without waiting for the timeout.
+:mcq Congestion window grows exponentially during...
++ Slow start
+- Congestion avoidance
+- Fast recovery
+- Time wait
+
+=T cn-udp-quic | UDP, QUIC and when TCP is not enough | Modern transports | udp header, quic, http 3, 0 rtt, head of line blocking, multiplexing, sctp, tcp fast open, webrtc
+UDP header is only 8 bytes (ports, length, checksum). **Head-of-line blocking**: one lost TCP segment stalls later data. **QUIC** (on UDP, used by **HTTP/3**) has encrypted transport, multiple independent streams, 0-RTT/1-RTT setup and connection migration across networks.
+:iq Why HTTP/3 uses QUIC over UDP?
+To avoid TCP head-of-line blocking across streams, speed up connection setup with built-in TLS 1.3, and allow connection migration; reliability is implemented in QUIC itself.
+:iq What is head-of-line blocking?
+A lost or delayed packet at the front of an ordered stream blocks delivery of data behind it, even if that data has arrived.
+
+=T cn-dns | DNS: how names become addresses | Resolvers, records, caching | dns, resolver, recursive, iterative, root server, tld, authoritative, a record, aaaa, cname, mx, ns, txt, soa, ptr, ttl, dns caching, dnssec, dns over https, split horizon, zone
+Hierarchical, distributed database: **root** > **TLD (.com)** > **authoritative** servers. A **recursive resolver** (ISP/8.8.8.8) walks the tree on your behalf and **caches** answers for the record **TTL**. Records: **A/AAAA** (IP), **CNAME** (alias), **MX** (mail), **NS**, **TXT** (SPF/verification), **PTR** (reverse), **SOA**. Usually UDP port 53 (TCP for large/zone transfers). **DNSSEC** signs records; DoH/DoT encrypt queries.
+:iq How does DNS resolution work?
+Client asks its resolver; resolver checks cache, else asks a root server (gets TLD servers), then the TLD server (gets the authoritative server), then the authoritative server gives the IP; the resolver caches and returns it.
+:iq A vs CNAME vs MX?
+A maps a name to an IPv4 address; CNAME aliases a name to another name; MX names the mail servers for a domain.
+:iq Why does a DNS change take time to take effect?
+Resolvers cache answers until the TTL expires; lower the TTL before planned changes.
+:iq Recursive vs iterative query?
+Recursive: the server does all the work and returns the final answer. Iterative: the server returns a referral and the client continues the lookup.
+
+=T cn-http | HTTP: methods, status codes, headers, versions | The web's protocol | http, get, post, put, patch, delete, head, options, status code, 200, 301, 302, 304, 400, 401, 403, 404, 429, 500, 502, 503, cookie, header, http 1.1, http 2, http 3, keep alive, stateless, idempotent, safe, content negotiation, caching, etag
+HTTP is a **stateless** request/response protocol over TCP (or QUIC). **Methods**: GET (safe, idempotent), POST, PUT (idempotent replace), PATCH, DELETE (idempotent). Status classes: **1xx** info, **2xx** success, **3xx** redirect, **4xx** client error, **5xx** server error. **HTTP/1.1** keep-alive, **HTTP/2** multiplexing, header compression, **HTTP/3** over QUIC. **Cookies** add state. Caching headers: **Cache-Control, ETag, Last-Modified**.
+:iq GET vs POST?
+GET retrieves data, is safe and idempotent, has parameters in the URL and can be cached; POST sends data in the body to create or process something and is not idempotent.
+:iq 401 vs 403?
+401: not authenticated (missing or invalid credentials). 403: authenticated but not allowed.
+:iq 301 vs 302?
+301 permanent redirect (clients and search engines cache it); 302 temporary.
+:iq HTTP/1.1 vs HTTP/2?
+HTTP/2 multiplexes many requests over one connection, compresses headers (HPACK) and supports server push; HTTP/1.1 needs multiple connections and suffers head-of-line blocking per connection.
+:iq How do cookies keep state?
+Server sends Set-Cookie; the browser returns it on later requests; used for sessions, with flags Secure, HttpOnly and SameSite.
+:mcq Which status code means Not Found?
+- 401
+- 403
++ 404
+- 500
+
+=T cn-https-tls | HTTPS, TLS and certificates | Encryption on the wire | https, tls, ssl, handshake, certificate, ca, chain of trust, public key, private key, symmetric, asymmetric, diffie hellman, session key, hsts, mtls, certificate pinning, sni, tls 1.3
+**TLS** gives confidentiality, integrity and authentication. Handshake: client hello (versions, ciphers) > server hello + **certificate** > client verifies the certificate chain to a trusted **CA** > key exchange (ephemeral **Diffie-Hellman**) > both derive a **symmetric session key** > encrypted data. Asymmetric crypto sets up the key; symmetric crypto (AES) is used for bulk data. **HSTS** forces HTTPS; **mTLS** authenticates the client too; **SNI** lets one IP host many certificates. TLS 1.3 is faster (1 round trip) and removes weak ciphers.
+:iq Why both asymmetric and symmetric encryption?
+Asymmetric solves key exchange/authentication but is slow; symmetric is fast for bulk data, so TLS uses asymmetric to agree on a session key then symmetric for traffic.
+:iq How does the browser trust a certificate?
+It validates the chain from the server's certificate through intermediates to a root CA in its trust store, checks the domain name, validity dates and revocation status.
+:iq What is mTLS?
+Mutual TLS: both client and server present certificates, commonly used between microservices.
+:iq What does HSTS do?
+Tells browsers to use HTTPS only for the domain, preventing downgrade and stripping attacks.
+
+=T cn-email-ftp | Email and file transfer protocols | SMTP, IMAP, POP3, FTP | smtp, pop3, imap, mime, spf, dkim, dmarc, ftp, sftp, ftps, active mode, passive mode, ssh, scp, telnet, tftp
+**SMTP** sends/relays mail (port 25/587); **POP3** downloads and usually removes mail; **IMAP** syncs mail on the server across devices. **SPF, DKIM, DMARC** fight spoofing. **FTP** (control 21, data 20; active vs passive mode; plaintext) vs **SFTP** (over SSH) and **FTPS** (FTP with TLS). **SSH** is the secure remote shell (22) replacing Telnet.
+:iq POP3 vs IMAP?
+POP3 downloads messages to one device; IMAP keeps mail on the server and synchronises state across devices.
+:iq SPF vs DKIM vs DMARC?
+SPF lists servers allowed to send for the domain; DKIM signs messages with a domain key; DMARC sets policy and reporting based on SPF/DKIM alignment.
+:iq SFTP vs FTPS?
+SFTP runs over SSH (single port); FTPS is FTP wrapped in TLS (multiple ports, firewall unfriendly).
+
+=T cn-sockets | Socket programming and client-server | How apps use the network | socket, bind, listen, accept, connect, send, recv, client server, peer to peer, blocking, non blocking, select, epoll, event loop, port, file descriptor, c10k
+Server: `socket` > `bind` > `listen` > `accept`; client: `socket` > `connect`; both `send/recv` then `close`. To handle many clients: thread per connection, thread pool, or **I/O multiplexing** (`select/poll/epoll`) with an event loop (Node.js, Nginx), solving the **C10K** problem.
+:code
+Server (TCP):  socket() -> bind(port) -> listen() -> accept() -> recv()/send() -> close()
+Client (TCP):  socket() -> connect(ip, port) -> send()/recv() -> close()
+:end
+:iq Blocking vs non-blocking I/O?
+Blocking calls wait until the operation completes; non-blocking returns immediately and you check readiness (select/epoll) or use callbacks.
+:iq Why epoll over select?
+select/poll scan all descriptors each call (O(n)); epoll reports only ready descriptors and scales to many thousands of connections.
+:iq Client-server vs peer-to-peer?
+Client-server: central servers provide services. P2P: peers act as both client and server (BitTorrent).
+
+=T cn-proxy-lb-cdn | Proxies, load balancers, CDN and web architecture | Things between client and server | forward proxy, reverse proxy, load balancer, round robin, least connections, ip hash, sticky session, health check, cdn, edge, api gateway, nginx, layer 4, layer 7, websocket, long polling, sse
+**Forward proxy** acts for clients (filtering, anonymity); **reverse proxy** acts for servers (TLS termination, caching, routing; Nginx). **Load balancing** algorithms: round robin, least connections, IP hash; L4 (TCP) vs L7 (HTTP aware) with health checks and sticky sessions. **CDN** caches content at edge locations near users. Real-time: **WebSocket** (full duplex), **SSE**, long polling.
+:iq Forward vs reverse proxy?
+Forward proxy sits in front of clients and represents them to the internet; reverse proxy sits in front of servers and represents them to clients.
+:iq L4 vs L7 load balancing?
+L4 balances by IP/port without inspecting content (fast); L7 understands HTTP and can route by path, host or headers and terminate TLS.
+:iq What is a CDN and why use it?
+A network of edge servers caching static (and some dynamic) content close to users, reducing latency and origin load.
+:iq WebSocket vs HTTP polling?
+WebSocket keeps one persistent full-duplex connection after an HTTP upgrade; polling repeatedly asks the server, wasting requests and adding delay.
+
+=T cn-security | Network security | Attacks and defences | firewall, packet filter, stateful firewall, ids, ips, vpn, ipsec, ssl vpn, ddos, mitm, arp spoofing, dns spoofing, sql injection, xss, csrf, port scan, zero trust, dmz, nat firewall, waf, tor
+**Firewalls** (stateless packet filter, **stateful**, application/WAF). **IDS** detects, **IPS** blocks. **VPN** (IPsec, WireGuard, SSL VPN) builds an encrypted tunnel. Attacks: **DDoS**, **MITM**, ARP/DNS spoofing, port scanning, SYN flood; web: **XSS, CSRF, SQL injection**. Defences: TLS, segmentation (**DMZ**), least privilege, rate limiting, patching, zero trust.
+:iq Stateless vs stateful firewall?
+Stateless judges each packet alone by rules; stateful tracks connections so reply traffic is allowed automatically.
+:iq What is a man-in-the-middle attack and defence?
+An attacker intercepts/alters traffic between two parties; defend with TLS and certificate validation, HSTS, and secure ARP/DNS.
+:iq XSS vs CSRF?
+XSS injects script that runs in the victim's browser; CSRF tricks an authenticated browser into sending an unwanted request; defend with output encoding/CSP and CSRF tokens/SameSite cookies.
+:iq How mitigate DDoS?
+Absorb/scatter with CDN and anycast, rate limiting, WAF, scrubbing services, autoscaling and SYN cookies.
+
+=T cn-wireless | Wireless, Wi-Fi and mobile basics | WLAN | wifi, 802.11, ssid, wpa2, wpa3, access point, csma ca, hidden terminal, rts cts, 2.4 ghz, 5 ghz, bluetooth, cellular, 4g, 5g, handover
+**Wi-Fi (802.11)** uses **CSMA/CA** (cannot detect collisions while transmitting) and optional **RTS/CTS** to handle the **hidden terminal problem**. 2.4 GHz: longer range, more interference; 5/6 GHz: faster, shorter range. Security: **WPA2/WPA3** (avoid WEP). Cellular networks hand over between towers (4G LTE, 5G).
+:iq Why CSMA/CA in Wi-Fi instead of CSMA/CD?
+A wireless radio cannot listen while it transmits, so collisions cannot be detected; Wi-Fi avoids them with random back-off and acknowledgements.
+:iq What is the hidden terminal problem?
+Two stations both reach the access point but cannot hear each other, so they collide at the AP; RTS/CTS reserves the channel.
+
+=T cn-scenarios | Networking scenario questions | What happens when... | what happens when you type url, browser, dns, tcp, tls, http, rendering, ping works but website doesnt, latency, packet loss, mtu, 502, troubleshooting network
+**Type a URL**: browser cache/HSTS check > DNS lookup > TCP handshake (ARP/gateway for local delivery) > TLS handshake > HTTP request > server/load balancer/app/DB > response > browser parses HTML, fetches assets, renders. **Troubleshooting ladder**: link/IP (`ipconfig`/`ip a`) > gateway ping > DNS (`nslookup`) > remote ping/traceroute > port test (`telnet`/`nc`) > `curl -v` > firewall/proxy.
+:iq What happens when you type google.com and press Enter?
+Browser checks caches, DNS resolves the IP, TCP connects (3-way handshake), TLS handshake secures it, HTTP request is sent (possibly via CDN/load balancer), the server responds, the browser renders and loads further resources.
+:iq Ping works but the website does not open. Why?
+DNS may be fine but port 80/443 blocked, the web service down, TLS/certificate error, proxy/firewall rules, or the app crashing; test with curl -v and a port check.
+:iq Internet is slow: how diagnose?
+Check local Wi-Fi, bandwidth saturation, DNS latency, packet loss/RTT with ping/traceroute/mtr, then the specific server or ISP path.

@@ -1,0 +1,246 @@
+=S DBMS Theory
+=T db-intro | DBMS basics and architecture | Why a DBMS, three-schema architecture | dbms, file system vs dbms, data independence, schema, instance, three schema architecture, physical independence, logical independence, dba, data model, ddl, dml, dcl, tcl
+A **DBMS** stores, retrieves and protects data, adding what file systems lack: less redundancy, integrity, concurrency control, recovery, security, data independence. **Three-schema architecture**: physical (storage), logical (tables), external (views). **Data independence**: change a lower level without changing the one above. SQL families: **DDL** (CREATE/ALTER/DROP), **DML** (SELECT/INSERT/UPDATE/DELETE), **DCL** (GRANT/REVOKE), **TCL** (COMMIT/ROLLBACK).
+:iq File system vs DBMS?
+A DBMS provides structured storage with integrity constraints, concurrency control, crash recovery, security and query languages; file systems leave these to each application.
+:iq Logical vs physical data independence?
+Logical: change the logical schema without rewriting applications/views. Physical: change storage/indexes without changing the logical schema.
+:iq DDL, DML, DCL, TCL?
+Definition (structure), manipulation (data), control (permissions), transaction control (commit/rollback/savepoint).
+
+=T db-er | ER model and database design | Entities, relationships, cardinality | er diagram, entity, attribute, weak entity, relationship, cardinality, one to many, many to many, composite attribute, multivalued, derived, generalization, specialization, aggregation, participation, junction table
+**Entities** (things), **attributes** (properties: simple, composite, multivalued, derived), **relationships** with **cardinality** (1:1, 1:N, M:N) and participation (total/partial). A **weak entity** depends on an owner for identity. Mapping to tables: 1:N puts a foreign key on the N side; **M:N needs a junction table**; multivalued attributes become a separate table. **Generalisation/specialisation** models inheritance.
+:iq How do you implement a many-to-many relationship?
+With a junction (associative) table holding foreign keys to both sides, often with its own attributes (e.g. enrollment date).
+:iq Weak entity?
+An entity without its own sufficient key; identified through a foreign key to an owner entity plus a partial key (e.g. dependents of an employee).
+:iq Where does the foreign key go in a 1:N relationship?
+On the N side, referencing the 1 side.
+
+=T db-keys | Keys and integrity constraints | Super, candidate, primary, foreign | super key, candidate key, primary key, alternate key, composite key, foreign key, surrogate key, natural key, entity integrity, referential integrity, domain constraint, unique, not null, check, on delete cascade
+**Super key**: any attribute set that uniquely identifies rows. **Candidate key**: a minimal super key. **Primary key**: chosen candidate (unique, not null). **Alternate key**: the other candidates. **Foreign key**: references a key of another table. **Surrogate** (generated id) vs **natural** key. Integrity: **entity** (PK not null), **referential** (FK must match or be null), **domain** (valid values). `ON DELETE CASCADE/SET NULL/RESTRICT`.
+:iq Super key vs candidate key?
+A super key may contain extra attributes; a candidate key is a minimal super key (remove any attribute and uniqueness is lost).
+:iq What if a foreign key references a deleted row?
+Depends on the action: RESTRICT/NO ACTION blocks the delete, CASCADE deletes children, SET NULL clears the reference.
+:iq Surrogate vs natural key?
+Natural keys carry business meaning but can change; surrogate keys are meaningless stable ids, simpler to join and index.
+:mcq A minimal set of attributes that uniquely identifies a row is a...
+- Super key
++ Candidate key
+- Foreign key
+- Composite attribute
+
+=T db-algebra | Relational model and relational algebra | Operators behind SQL | relation, tuple, attribute, schema, selection, projection, union, intersection, difference, cartesian product, join, natural join, theta join, division, rename, relational calculus, outer join
+Relations are sets of tuples. **Operators**: **selection (sigma)** filters rows, **projection (pi)** picks columns, **union/intersection/difference** (need compatible schemas), **Cartesian product**, **join** (product + selection; natural join on common attributes), **division** ("for all" queries), **rename**. SQL is built on these; optimisers rewrite expressions (push selections down).
+:iq Selection vs projection?
+Selection chooses rows by a predicate; projection chooses columns (and removes duplicates in pure algebra).
+:iq What does relational division express?
+Queries of the form "find entities related to all of ..." such as students who took all required courses.
+:iq Why push selections before joins?
+Filtering early shrinks intermediate results and reduces join cost.
+
+=T db-sql-core | SQL essentials interviewers expect | Joins, grouping, subqueries | select, where, group by, having, order by, distinct, join, subquery, correlated subquery, exists, in, union, case, null, like, aggregate, count, window function, view, sql order of execution
+**Logical order of execution**: FROM/JOIN > WHERE > GROUP BY > HAVING > SELECT > DISTINCT > ORDER BY > LIMIT. **NULL** is unknown: `= NULL` never true, use `IS NULL`; aggregates ignore NULLs (except COUNT(*)). **Correlated subquery** references the outer row (re-evaluated per row). `EXISTS` is often better than `IN` for large sets. Joins: INNER, LEFT, RIGHT, FULL, CROSS, SELF.
+:code sql
+-- second highest salary
+SELECT MAX(salary) FROM emp WHERE salary < (SELECT MAX(salary) FROM emp);
+-- departments with more than 5 employees
+SELECT dept_id, COUNT(*) c FROM emp GROUP BY dept_id HAVING COUNT(*) > 5;
+:end
+:iq WHERE vs HAVING?
+WHERE filters rows before grouping; HAVING filters groups after aggregation.
+:iq Why does WHERE col = NULL return nothing?
+NULL means unknown; comparisons with NULL yield unknown, not true. Use IS NULL.
+:iq IN vs EXISTS?
+EXISTS stops at the first match and handles NULLs safely (NOT EXISTS vs NOT IN); IN compares a value to a list and NOT IN fails when the list has NULL.
+:iq DELETE vs TRUNCATE vs DROP?
+DELETE removes selected rows (logged, can roll back, triggers fire); TRUNCATE removes all rows quickly and resets identity; DROP removes the table itself.
+:iq Primary key vs unique constraint?
+PK: one per table, no nulls; unique: many per table, nulls allowed (details vary by DBMS).
+:mcq Which clause filters groups?
+- WHERE
++ HAVING
+- ORDER BY
+- LIMIT
+
+=T db-fd | Functional dependencies and closure | The maths of normalisation | functional dependency, armstrong axioms, closure, attribute closure, canonical cover, minimal cover, candidate key finding, trivial dependency, transitive dependency, partial dependency, multivalued dependency
+**FD** X -> Y: if two rows agree on X they agree on Y. **Armstrong's axioms**: reflexivity, augmentation, transitivity. **Attribute closure X+** = all attributes determined by X; X is a **key** if X+ is all attributes. **Canonical (minimal) cover** removes redundant FDs and attributes.
+:code
+R(A,B,C,D), F = {A->B, B->C, C->D}
+A+ = {A,B,C,D}  => A is a candidate key
+B+ = {B,C,D}    => not a key
+:end
+:iq How do you find candidate keys?
+Compute attribute closures; attributes never on a right side must be in every key; test combinations until the closure covers all attributes and the set is minimal.
+:iq What is a transitive dependency?
+A -> B and B -> C (B not a key) so A -> C indirectly; it violates 3NF.
+:iq Partial dependency?
+A non-key attribute depends on only part of a composite key (violates 2NF).
+
+=T db-normal | Normalization: 1NF to BCNF, 4NF, 5NF | Remove redundancy and anomalies | normalization, 1nf, 2nf, 3nf, bcnf, 4nf, 5nf, insertion anomaly, update anomaly, deletion anomaly, lossless join, dependency preserving, decomposition, denormalization
+Anomalies: **insertion, update, deletion**. **1NF**: atomic values, no repeating groups. **2NF**: 1NF + no partial dependency. **3NF**: 2NF + no transitive dependency (for X->A either X is a superkey or A is a prime attribute). **BCNF**: for every FD, X is a superkey. **4NF** removes multivalued dependencies; **5NF** join dependencies. A good decomposition is **lossless** and ideally **dependency preserving** (BCNF may lose dependency preservation, 3NF always can keep it).
+:iq 3NF vs BCNF?
+BCNF is stricter: every determinant must be a superkey. 3NF allows a non-superkey determinant if the dependent attribute is part of a key.
+:iq What is a lossless decomposition?
+Splitting a table so that joining the parts reproduces exactly the original rows, with no spurious tuples.
+:iq When denormalise?
+For read-heavy workloads where joins are costly, trading redundancy and update complexity for speed (reporting tables, caching).
+:iq Find the highest normal form: R(A,B,C), A->B, B->C, key A.
+B->C where B is not a key and C is not prime: transitive dependency, so it is in 2NF but not 3NF.
+:mcq Removing partial dependencies yields...
+- 1NF
++ 2NF
+- 3NF
+- BCNF
+
+=T db-storage | Storage, pages and file organisation | How data sits on disk | page, block, heap file, sorted file, hashed file, row store, column store, slotted page, buffer pool, buffer manager, clustered, record format, fixed length, variable length, blocking factor
+Data lives in fixed-size **pages/blocks** (e.g. 8 KB) managed by the **buffer pool** (cache with replacement policies). **Heap files** (unordered), **sorted**, **hashed**. Slotted-page layout supports variable-length rows. **Row stores** (OLTP) keep a whole row together; **column stores** (OLAP) keep each column together for fast scans and compression.
+:iq Row store vs column store?
+Row stores are best for transactional workloads touching whole rows; column stores are best for analytics scanning a few columns over many rows with strong compression.
+:iq What is the buffer pool?
+A memory cache of disk pages; reads check it first and dirty pages are flushed later, cutting disk I/O.
+:iq Blocking factor?
+Number of records per block = floor(block size / record size); used in cost calculations.
+
+=T db-index | Indexing: dense, sparse, B-tree, B+ tree | Make lookups fast | index, primary index, secondary index, clustered index, non clustered, dense index, sparse index, multilevel index, b tree, b+ tree, order, fanout, leaf node, hash index, covering index, bitmap index, composite index, selectivity
+An **index** is a separate sorted structure mapping keys to rows. **Dense** (entry per record) vs **sparse** (per block). **B+ tree**: balanced, high fanout (so height is tiny: 3 to 4 levels for millions of rows), internal nodes hold only keys, **leaves hold all data pointers and are linked** (great for range scans). **B-tree** stores data in internal nodes too. **Hash index**: O(1) equality only, no ranges. **Clustered** (rows stored in key order, one per table) vs **non-clustered** (pointers). Costs: extra writes and space.
+:code
+B+ tree with order (max keys per node) 100: height 3 can index about 100^3 = 1,000,000 keys.
+Lookup cost = height page reads (internal levels) + 1 leaf/data read.
+:end
+:iq Why B+ tree for databases?
+High fanout keeps the tree shallow (few disk reads), leaves are linked for efficient range and ordered scans, and all searches take the same number of steps.
+:iq B-tree vs B+ tree?
+B+ stores records only in leaves (internal nodes are pure routing) with linked leaves; B-tree stores keys and records in all nodes.
+:iq When is an index not used?
+Small tables, low-selectivity columns, functions applied to the column, leading wildcard LIKE '%x', type mismatches, or when the optimiser prefers a scan.
+:iq Clustered vs non-clustered?
+Clustered orders the table itself by the key (one per table); non-clustered is a separate structure with pointers, many allowed.
+:mcq Best index structure for range queries?
+- Hash index
++ B+ tree
+- Bitmap only
+- None
+
+=T db-hashing | Hashing in databases | Static, extendible, linear | static hashing, bucket, overflow chain, extendible hashing, linear hashing, global depth, local depth, directory, collision, hash join
+**Static hashing**: fixed buckets (overflow chains degrade performance). **Extendible hashing**: a directory with **global depth**; a bucket splits using more hash bits (**local depth**) and the directory doubles only when needed. **Linear hashing** grows one bucket at a time with no directory. Hashing is great for equality, useless for ranges.
+:iq Extendible hashing in short?
+Hash values use the first d bits to pick a directory entry; when a bucket overflows it splits, and if its local depth equals global depth the directory doubles.
+:iq Why not hash indexes for range queries?
+Hash functions scatter nearby keys, so order is lost.
+
+=T db-query-proc | Query processing and optimisation | From SQL to a plan | parsing, query plan, optimizer, cost based, rule based, statistics, selectivity, cardinality estimation, nested loop join, hash join, merge join, index scan, table scan, explain, execution plan, join order, pipelining, materialization
+Steps: **parse > validate > rewrite > optimise (choose a plan) > execute**. The **cost-based optimiser** uses **statistics** (row counts, distributions) to estimate cardinality and pick access paths and **join order**. Join algorithms: **nested loop** (small input, indexed inner), **hash join** (equality, large unsorted), **sort-merge join** (sorted inputs or range-ish). Use `EXPLAIN` to read the plan; stale statistics cause bad plans.
+:iq Nested loop vs hash vs merge join?
+Nested loop: for each outer row probe the inner (great with an index and small outer). Hash: build a hash table on the smaller input and probe (large equi-joins). Merge: merge two sorted inputs (efficient if already sorted).
+:iq Why can the optimiser pick a bad plan?
+Outdated statistics, correlated columns, skewed data, parameter sniffing, or poor cardinality estimates.
+:iq What is EXPLAIN used for?
+To see the chosen access paths, join methods, estimated rows and cost, so you can add indexes or rewrite queries.
+
+=T db-transactions | Transactions and ACID | Reliable units of work | transaction, acid, atomicity, consistency, isolation, durability, commit, rollback, savepoint, transaction states, active, partially committed, committed, failed, aborted, schedule, serial schedule
+A transaction is a logical unit of work. **A**tomicity (all or nothing, via logging/undo), **C**onsistency (valid state to valid state), **I**solation (concurrent execution looks serial, via concurrency control), **D**urability (committed data survives crashes, via redo/WAL). **States**: active, partially committed, committed, failed, aborted.
+:iq Explain ACID with a bank transfer.
+Atomic: debit and credit both happen or neither. Consistent: total money unchanged and constraints hold. Isolated: others never see the half-done transfer. Durable: after commit the result survives a crash.
+:iq Which component enforces which property?
+Recovery manager (logs): atomicity and durability; concurrency control (locks/MVCC): isolation; constraints and application: consistency.
+
+=T db-concurrency | Concurrency problems and serializability | Conflicts and schedules | dirty read, non repeatable read, phantom read, lost update, write skew, schedule, serial, serializable, conflict serializable, precedence graph, view serializable, recoverable schedule, cascading rollback, cascadeless, strict schedule, conflicting operations
+Anomalies: **dirty read** (see uncommitted data), **non-repeatable read** (same row changes between reads), **phantom** (new rows appear), **lost update**, **write skew**. A schedule is **conflict serializable** if its **precedence graph** has no cycle (conflicts: two operations on the same item from different transactions where at least one is a write). **Recoverable** schedules prevent commits that depend on aborted data; **cascadeless** avoid cascading aborts; **strict** are simplest to recover.
+:code
+T1: R(A) W(A)        T2: R(A) W(A)
+Edges: T1->T2 (R1(A) before W2(A)), and T2->T1 if W2 precedes W1(A) ... a cycle means NOT conflict serializable.
+:end
+:iq How test conflict serializability?
+Build a precedence graph with an edge Ti -> Tj for each conflicting pair where Ti's operation comes first; the schedule is conflict serializable iff the graph is acyclic.
+:iq Dirty read vs non-repeatable read vs phantom?
+Dirty: read uncommitted data. Non-repeatable: re-reading a row gives a different value. Phantom: re-running a range query returns new/missing rows.
+:iq What is a cascading rollback?
+Aborting a transaction forces others that read its uncommitted data to abort too; avoided by cascadeless schedules.
+
+=T db-isolation | Isolation levels | What each level allows | read uncommitted, read committed, repeatable read, serializable, snapshot isolation, mvcc, dirty read, phantom, write skew, default isolation level, nolock
+Levels prevent progressively more anomalies: **Read Uncommitted** (allows dirty reads), **Read Committed** (no dirty reads; default in most DBs), **Repeatable Read** (no non-repeatable reads), **Serializable** (no phantoms). **Snapshot isolation / MVCC** gives each transaction a consistent snapshot so readers do not block writers, but it still permits **write skew**. Higher isolation = fewer anomalies but more blocking or aborts.
+:iq Which anomalies each level allows?
+Read Uncommitted: dirty, non-repeatable, phantom. Read Committed: non-repeatable, phantom. Repeatable Read: phantom (standard). Serializable: none.
+:iq What is write skew?
+Two transactions read overlapping data, then update disjoint rows based on what they read, breaking an invariant (e.g. two doctors both go off call); snapshot isolation allows it, serializable does not.
+:iq What is MVCC?
+Multi-version concurrency control keeps several versions of rows so readers see a consistent snapshot without locking writers.
+:mcq Which level allows dirty reads?
++ Read Uncommitted
+- Read Committed
+- Repeatable Read
+- Serializable
+
+=T db-locking | Locking protocols and deadlocks in databases | 2PL, timestamp ordering | lock, shared lock, exclusive lock, two phase locking, strict 2pl, rigorous 2pl, growing phase, shrinking phase, lock granularity, intention lock, deadlock, wait for graph, timestamp ordering, optimistic concurrency, multiple granularity, lock escalation
+**Shared (S)** lock for reads, **exclusive (X)** for writes. **2PL**: growing phase (acquire) then shrinking (release); guarantees conflict serializability but can deadlock. **Strict 2PL** holds exclusive locks until commit (avoids cascading aborts). **Multiple granularity** (row, page, table) with **intention locks** (IS, IX). **Deadlock** handling: prevention (wait-die, wound-wait), detection via **wait-for graph** cycles then abort a victim. Alternatives: **timestamp ordering**, **optimistic** concurrency (validate at commit).
+:iq What is two-phase locking?
+A transaction acquires all its locks before releasing any; once it releases one it cannot acquire more. This ensures serializable schedules.
+:iq Wait-die vs wound-wait?
+Both use timestamps to avoid deadlock: wait-die lets older wait for younger and kills younger requesters; wound-wait lets older preempt (abort) younger holders while younger wait.
+:iq Optimistic vs pessimistic concurrency?
+Pessimistic locks up front assuming conflicts; optimistic proceeds without locks and validates (version/timestamp) at commit, retrying on conflict; good when conflicts are rare.
+
+=T db-recovery | Logging and crash recovery | WAL, undo/redo, ARIES | recovery, write ahead logging, wal, log record, undo, redo, checkpoint, aries, force, no force, steal, no steal, shadow paging, transaction log, lsn, analysis redo undo, crash recovery, point in time
+**Write-Ahead Logging**: log records reach disk before the data pages they describe and before commit returns. **STEAL** (dirty pages of uncommitted transactions may be flushed: need **undo**) and **NO-FORCE** (committed pages need not be flushed at commit: need **redo**) give best performance. **Checkpoints** bound recovery work. **ARIES**: analysis, redo (repeat history), undo (roll back losers).
+:iq Why WAL?
+So committed changes can be redone and uncommitted ones undone after a crash, while data pages are written lazily.
+:iq Steal/no-force meaning?
+Steal: buffer manager may write uncommitted changes to disk (needs undo). No-force: commit does not force data pages to disk (needs redo).
+:iq Phases of ARIES?
+Analysis (find dirty pages and active transactions), Redo (reapply all logged changes from the checkpoint), Undo (roll back uncommitted transactions).
+
+=T db-nosql | SQL vs NoSQL and data models | Choosing a store | nosql, document store, key value, column family, graph database, mongodb, redis, cassandra, neo4j, schema on read, flexible schema, polyglot persistence, base, eventual consistency
+**SQL**: structured schema, joins, ACID, vertical scaling traditionally. **NoSQL families**: **key-value** (Redis, DynamoDB), **document** (MongoDB, Cosmos), **wide-column** (Cassandra), **graph** (Neo4j). Trade-offs: flexible schema and horizontal scale versus weaker joins/transactions. **BASE**: basically available, soft state, eventually consistent. **Polyglot persistence** uses each store for what it does best.
+:iq When choose NoSQL over SQL?
+Massive scale/throughput, flexible or evolving schema, simple access patterns by key, geo-distribution; choose SQL for complex queries, strong consistency and relationships.
+:iq ACID vs BASE?
+ACID prioritises strict consistency and isolation; BASE favours availability and scalability with eventual consistency.
+:iq Which NoSQL type for a social graph?
+A graph database, since traversing relationships is first class.
+
+=T db-cap | CAP theorem, consistency and distributed databases | Trade-offs at scale | cap theorem, consistency, availability, partition tolerance, pacelc, eventual consistency, strong consistency, quorum, replication, leader follower, multi leader, leaderless, sharding, partitioning, consistent hashing, two phase commit, paxos, raft, distributed transaction, saga
+**CAP**: during a **network partition** a system must choose **consistency** or **availability** (CP vs AP). **PACELC** adds: else (no partition) trade **latency vs consistency**. **Replication**: leader-follower (sync/async), multi-leader, leaderless with **quorums** (R + W > N for strong reads). **Sharding** splits data (range, hash, directory; **consistent hashing** minimises movement). **2PC** gives atomic commit across nodes (blocking); **Saga** uses compensating steps; **Raft/Paxos** reach consensus.
+:iq Explain CAP with an example.
+If a partition separates two replicas, either refuse some requests to stay consistent (CP, e.g. a bank ledger) or answer with possibly stale data to stay available (AP, e.g. a feed).
+:iq Replication vs sharding?
+Replication copies the same data to several nodes (availability, read scale); sharding splits different data across nodes (write/storage scale). Often combined.
+:iq What is consistent hashing for?
+Distributing keys across nodes so adding or removing a node moves only a small fraction of keys.
+:iq How handle a transaction across microservices?
+Avoid 2PC where possible; use a saga of local transactions with compensating actions, plus idempotent steps and an outbox.
+:mcq A CP system under partition...
+- Stays fully available
++ May reject requests to stay consistent
+- Loses partition tolerance
+- Ignores consistency
+
+=T db-views-triggers | Views, procedures, triggers and cursors | Database programming | view, materialized view, stored procedure, function, trigger, cursor, before trigger, after trigger, instead of trigger, updatable view, sql injection, prepared statement, parameterized query
+A **view** is a stored query (virtual table; **materialised** views store results and need refresh). **Stored procedures** run server-side logic (precompiled, fewer round trips, controlled access). **Triggers** fire on events (BEFORE/AFTER/INSTEAD OF) for auditing or rules; use carefully. **Cursors** process rows one at a time (slow; prefer set-based SQL). Prevent **SQL injection** with **parameterised queries**.
+:iq View vs materialised view?
+A view stores only the query and runs it each time; a materialised view stores the result physically and must be refreshed, trading freshness for speed.
+:iq How prevent SQL injection?
+Use parameterised queries/prepared statements and least-privilege accounts; never concatenate user input into SQL.
+:iq Why avoid cursors?
+Row-by-row processing is slow compared with set-based operations that the optimiser can parallelise.
+
+=T db-warehouse | OLTP vs OLAP, data warehouse and ETL | Analytics side | oltp, olap, data warehouse, data lake, etl, elt, star schema, snowflake schema, fact table, dimension table, cube, slowly changing dimension, data mart, lakehouse
+**OLTP**: many small transactions, normalised. **OLAP**: complex analytical queries over history, denormalised. **Data warehouse** integrates data via **ETL/ELT**. **Star schema**: central **fact** table (measures) joined to **dimension** tables; **snowflake** normalises dimensions. **SCD** types handle changing dimension attributes (Type 2 keeps history).
+:iq OLTP vs OLAP?
+OLTP: day-to-day transactions, row-oriented, strict consistency. OLAP: aggregate analysis of large history, column-oriented, read-heavy.
+:iq Star vs snowflake schema?
+Star keeps denormalised dimensions (simple, fast joins); snowflake normalises dimensions (less redundancy, more joins).
+:iq What is SCD Type 2?
+Keep full history by adding a new row (with validity dates/current flag) whenever a dimension attribute changes.
+
+=T db-scenarios | DBMS interview scenarios | Practical questions | slow query, deadlock, lost update, pagination, n+1 query, connection pool, schema design, index design, optimistic locking, idempotency, sharding key, backup
+Practical: **slow query** (explain plan, index, rewrite, statistics); **N+1 queries** (fetch related data in one join/batch); **lost update** (optimistic version column or `SELECT ... FOR UPDATE`); **deep pagination** (keyset instead of OFFSET); **connection pool** sizing; choose a **shard key** with even distribution and the main query pattern; test **backups**.
+:iq A query is slow in production. What do you do?
+Reproduce with EXPLAIN, check missing/unused indexes and stale statistics, look for scans, functions on columns, big sorts; fix with indexes or rewrites; confirm with measurements.
+:iq How prevent lost updates?
+Optimistic locking with a version column (UPDATE ... WHERE id=? AND version=?), or pessimistic row locks (SELECT FOR UPDATE), or atomic updates (SET x = x + 1).
+:iq Design the tables for a library system (outline).
+Books, Authors, BookAuthors (M:N), Members, Copies (physical items), Loans (member, copy, issue/due/return dates, fine); keys, FKs and indexes on member and copy lookups.
+:iq OFFSET pagination problem?
+It scans and discards skipped rows, so deep pages get slow and unstable; keyset pagination uses WHERE id > last_id ORDER BY id LIMIT n.

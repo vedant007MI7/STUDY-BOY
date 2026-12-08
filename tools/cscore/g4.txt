@@ -1,0 +1,140 @@
+=S Operating Systems
+=T os-types | Types of operating systems | Batch, time-sharing, distributed, embedded | batch os, time sharing, distributed os, real time os, embedded os, mobile os, network os, clustered, multi user, single user, rtos, android, ios
+**Batch** (jobs run without interaction), **time-sharing/multitasking** (interactive), **distributed** (many machines look like one), **network OS**, **real-time** (hard/soft deadlines), **embedded** (small devices), **mobile** (Android, iOS), **multi-user vs single-user**.
+:iq Batch vs time-sharing OS?
+Batch groups jobs and runs them without user interaction to maximise throughput; time-sharing switches rapidly among interactive users for fast response.
+:iq Distributed vs network OS?
+A distributed OS makes a cluster appear as one system with transparent resource sharing; a network OS runs on each machine and provides network services while users know about the separate machines.
+
+=T os-segmentation | Segmentation and segmented paging | Logical units of memory | segmentation, segment table, segment base, segment limit, segmentation fault, segmented paging, intel x86, protection bits, sharing segments
+Memory is divided into **variable-size segments** matching program structure (code, data, stack, heap). A logical address is (segment number, offset); the **segment table** gives base and limit; offset > limit raises a fault. Pros: logical view, easy sharing and protection. Cons: **external fragmentation**. **Segmented paging** pages each segment, combining both benefits.
+:iq Segmentation vs paging?
+Segments are variable-size and visible to the programmer (logical protection and sharing, external fragmentation); pages are fixed-size and invisible (no external fragmentation, some internal).
+:iq How is a segment address translated?
+Look up segment number in the segment table, check offset against the limit, physical address = base + offset.
+
+=T os-allocators | Memory allocators: buddy, slab, malloc | Allocating kernel and heap memory | buddy system, slab allocator, malloc, free, heap, brk, sbrk, mmap, garbage collection, memory pool, fragmentation, jemalloc, tcmalloc, free list, coalescing
+**Buddy system**: memory in power-of-two blocks, split on allocation and merged with the "buddy" on free (fast, some internal fragmentation). **Slab allocator**: caches of pre-initialised same-size kernel objects (little fragmentation, fast reuse). User space: `malloc` uses the **heap** (`brk`) or `mmap` for big blocks; allocators (jemalloc, tcmalloc) manage free lists and reduce fragmentation and contention.
+:iq How does the buddy system work?
+Requests are rounded up to a power of two; larger blocks split in halves until the size fits; on free, a block merges with its buddy if also free.
+:iq Why a slab allocator for kernels?
+The kernel frequently allocates the same object types; slabs keep initialised objects ready, avoiding fragmentation and constructor costs.
+:iq Memory leak vs dangling pointer?
+Leak: memory allocated but never freed and unreachable. Dangling pointer: pointer to memory that has already been freed.
+
+=T os-priority-inv | Priority inversion, livelock and starvation | Subtle concurrency issues | priority inversion, priority inheritance, priority ceiling, mars pathfinder, livelock, starvation, convoy, thundering herd, lock contention, aging
+**Priority inversion**: a high-priority task waits for a lock held by a low-priority task that is preempted by a medium-priority task (famous Mars Pathfinder bug). Fix: **priority inheritance** (holder temporarily gets the waiter's priority) or **priority ceiling**. **Livelock**: threads keep changing state in response to each other but make no progress. **Starvation**: never scheduled. **Thundering herd**: many waiters wake for one resource.
+:iq What is priority inversion and its fix?
+A low-priority thread holding a lock blocks a high-priority one while medium threads run. Priority inheritance raises the holder's priority until it releases the lock.
+:iq Deadlock vs livelock?
+Deadlock: all blocked, no activity. Livelock: still active (retrying/yielding) but no progress, like two people repeatedly stepping aside in a corridor.
+
+=T os-signals | Signals and interrupts vs exceptions | Asynchronous events | signal, sigint, sigterm, sigkill, sigsegv, sigchld, signal handler, interrupt, trap, exception, fault, abort, software interrupt, hardware interrupt, masking
+**Interrupt** (asynchronous, from hardware), **exception/trap** (synchronous, caused by the instruction: divide by zero, page fault, system call via software interrupt). **Signals** are the Unix mechanism to notify processes (SIGINT Ctrl+C, SIGTERM, SIGKILL, SIGSEGV, SIGCHLD). Handlers must be short and async-signal-safe.
+:iq Interrupt vs exception vs trap?
+Interrupt: external async event. Exception: error raised by the current instruction (fault/abort). Trap: deliberate software-generated entry, such as a system call.
+:iq Which signals cannot be caught?
+SIGKILL and SIGSTOP.
+
+=T os-threading-models | Threading models and user vs kernel threads | Many-to-one, one-to-one | many to one, one to one, many to many, kernel thread, user thread, green thread, goroutine, async await, thread local storage, fiber, coroutine, event loop
+**Many-to-one**: many user threads on one kernel thread (a blocking call blocks all, no parallelism). **One-to-one**: each user thread is a kernel thread (Linux/Windows: parallel, heavier). **Many-to-many**: multiplexing user threads over kernel threads (Go goroutines, lighter). **Coroutines / async-await** give cooperative concurrency on few threads.
+:iq One-to-one vs many-to-one?
+One-to-one gives true parallelism and independent blocking but costs more per thread; many-to-one is cheap but cannot use multiple cores and one blocking syscall stalls everything.
+:iq Why are goroutines/green threads cheap?
+They are scheduled in user space with tiny growable stacks, so creating thousands costs little compared with OS threads.
+
+=T os-sync-practical | Synchronisation in practice | Atomics, memory model, lock-free | atomic, compare and swap, cas, lock free, wait free, memory barrier, volatile, memory model, aba problem, read write lock, reentrant lock, spin lock, false sharing, cache coherence, deadlock detection tools, thread safety, immutable
+Beyond mutexes: **atomic operations** (CAS), **lock-free** structures, **memory barriers** (ordering visibility across cores), **read-write locks**, **reentrant** locks. Pitfalls: **ABA problem**, **false sharing** (unrelated variables on one cache line), forgetting `volatile`/memory-order semantics. Safest: **immutability**, confinement, message passing.
+:iq What is compare-and-swap?
+An atomic instruction: if the memory value equals expected, set it to new; otherwise fail. Basis of lock-free algorithms.
+:iq What is the ABA problem?
+A value changes A -> B -> A between a thread's read and its CAS, so CAS succeeds though state changed; solved with version tags/hazard pointers.
+:iq How make code thread-safe?
+Prefer immutability and no shared state; otherwise guard shared data with locks, use atomics/concurrent collections, and keep a consistent lock order.
+
+=T os-virtualization | Virtualization and containers | VMs vs containers from the OS view | virtual machine, hypervisor, type 1, type 2, kvm, vmware, hyper v, container, namespace, cgroup, paravirtualization, hardware assisted, docker, vm vs container
+A **hypervisor** runs guest OSes: **Type 1** on bare metal (ESXi, Hyper-V, KVM), **Type 2** on a host OS (VirtualBox). **Containers** share the host kernel using **namespaces** (isolation) and **cgroups** (limits): lighter and faster to start, weaker isolation than VMs.
+:iq Type 1 vs Type 2 hypervisor?
+Type 1 runs directly on hardware (data centres, better performance); Type 2 runs as an application on a host OS (desktop use).
+:iq VM vs container?
+VM: full guest OS, strong isolation, heavier. Container: shared kernel, process-level isolation, lightweight and quick.
+
+=T os-pyq | OS numerical practice set | Typical exam and interview calculations | gate, turnaround, waiting time, page fault count, effective access time, disk scheduling, semaphore value, banker, belady, round robin gantt
+Practise: (1) **Round Robin** Gantt charts with quantum; (2) **SRTF** waiting times; (3) **page replacement** fault counts with FIFO/LRU/OPT; (4) **EAT** with TLB and page faults; (5) **disk scheduling** total head movement; (6) **Banker's** safe sequence; (7) **semaphore** value puzzles; (8) page-table size = entries x entry size.
+:code
+Round Robin, quantum 2: P1(arr 0, burst 5), P2(arr 1, burst 3), P3(arr 2, burst 1)
+Gantt: P1 0-2 | P2 2-4 | P3 4-5 | P1 5-7 | P2 7-8 | P1 8-9
+Completion: P1=9, P2=8, P3=5.  Turnaround = CT - AT: P1=9, P2=7, P3=3.  Waiting = TAT - BT: P1=4, P2=4, P3=2.
+:end
+:iq Page table size for a 32-bit address space, 4 KB pages, 4-byte entries?
+Pages = 2^32 / 2^12 = 2^20 entries; size = 2^20 x 4 B = 4 MB per process (hence multilevel tables).
+:iq Disk head at 50, requests 82,170,43,140,24,16,190, FCFS total movement?
+|50-82|+|82-170|+|170-43|+|43-140|+|140-24|+|24-16|+|16-190| = 32+88+127+97+116+8+174 = 642 cylinders.
+
+=S Computer Organization
+=T co-number | Number systems and data representation | Binary, two's complement, IEEE 754 | binary, hexadecimal, octal, twos complement, ones complement, sign magnitude, overflow, endianness, big endian, little endian, ieee 754, floating point, bit manipulation, ascii, unicode, utf 8
+Conversion between binary/octal/hex. **Two's complement** represents negatives (invert bits + 1); range for n bits: -2^(n-1) to 2^(n-1)-1; one zero. **Overflow** when the result is out of range. **Endianness**: byte order (little-endian x86 stores least significant byte first). **IEEE 754** floats: sign, exponent, mantissa (rounding errors; 0.1 + 0.2 != 0.3). **UTF-8** is variable-length Unicode encoding compatible with ASCII.
+:iq Why two's complement?
+One representation of zero and the same hardware adds and subtracts signed and unsigned numbers.
+:iq Range of an 8-bit signed integer?
+-128 to 127.
+:iq Why is 0.1 + 0.2 != 0.3 in floating point?
+0.1 and 0.2 cannot be represented exactly in binary, so rounding errors accumulate; compare with a tolerance or use decimal types for money.
+:iq Big vs little endian?
+Big-endian stores the most significant byte at the lowest address; little-endian stores the least significant byte first.
+:mcq Two's complement of 5 (8-bit) is...
+- 00000101
++ 11111011
+- 11111010
+- 10000101
+
+=T co-logic | Logic gates and digital basics | Gates, adders, flip-flops | logic gate, and, or, not, nand, nor, xor, universal gate, half adder, full adder, multiplexer, decoder, flip flop, latch, register, counter, combinational, sequential, boolean algebra, karnaugh map
+**NAND and NOR are universal gates**. **Half adder** (XOR for sum, AND for carry); **full adder** adds a carry-in. **Mux** selects one of many inputs; **decoder** activates one output. **Combinational** circuits depend only on current inputs; **sequential** circuits have memory (**latches, flip-flops**, registers, counters). **K-maps** simplify Boolean expressions.
+:iq Why are NAND/NOR universal?
+Any other gate (and so any circuit) can be built using only NAND or only NOR gates.
+:iq Combinational vs sequential circuit?
+Combinational output depends only on current inputs; sequential output also depends on stored state (clocked memory elements).
+
+=T co-cpu | CPU architecture: ALU, registers, instruction cycle | How a CPU executes code | cpu, alu, control unit, registers, program counter, instruction register, fetch decode execute, von neumann, harvard, isa, risc, cisc, addressing modes, instruction format, opcode, microprogramming, hardwired control
+**Von Neumann** (shared memory for code and data) vs **Harvard** (separate). Components: **ALU**, **control unit**, registers (**PC**, **IR**, accumulator, status flags). **Instruction cycle**: fetch > decode > execute > (memory/write-back). **RISC** (simple fixed-length instructions, pipelining friendly; ARM) vs **CISC** (complex variable-length, x86). **Addressing modes**: immediate, direct, indirect, register, indexed.
+:iq Describe the fetch-decode-execute cycle.
+Fetch the instruction at the PC into the IR and increment PC; decode the opcode/operands; execute (ALU or memory access); write back the result.
+:iq RISC vs CISC?
+RISC: few simple instructions, fixed length, load/store architecture, easier pipelining. CISC: many complex variable-length instructions, fewer per program, more decoding complexity.
+:iq Von Neumann bottleneck?
+A single bus between CPU and memory limits throughput because instructions and data compete for it.
+
+=T co-pipeline | Pipelining and hazards | Instruction-level parallelism | pipeline, five stage pipeline, if id ex mem wb, data hazard, control hazard, structural hazard, forwarding, stall, branch prediction, speedup, cpi, superscalar, out of order, raw, war, waw, delayed branch
+A 5-stage pipeline (**IF, ID, EX, MEM, WB**) overlaps instructions: ideal **CPI = 1** and speedup approaches the number of stages. **Hazards**: **structural** (resource conflict), **data** (RAW read-after-write; fixed by **forwarding** or stalls), **control** (branches; **branch prediction**). Modern CPUs add **superscalar** and **out-of-order** execution.
+:iq What are pipeline hazards?
+Situations preventing the next instruction from executing in its cycle: structural (hardware conflict), data (dependency on a previous result), control (branches).
+:iq How does forwarding help?
+It routes a result from a later pipeline stage straight to an earlier stage that needs it, avoiding a stall for the register write-back.
+:iq Why is branch prediction important?
+A wrong prediction flushes the pipeline and wastes several cycles; predictors keep the pipeline full.
+
+=T co-cache | Cache memory and memory hierarchy | Locality and mapping | cache, l1, l2, l3, hit ratio, miss, direct mapped, set associative, fully associative, write through, write back, replacement policy, locality, temporal, spatial, cache line, amat, cold miss, capacity miss, conflict miss, false sharing, tlb
+Hierarchy: registers > L1 > L2 > L3 > RAM > SSD/disk (faster = smaller and costlier). Caches rely on **temporal and spatial locality**. **Mapping**: **direct** (one possible line), **fully associative**, **set associative**. **Write-through** vs **write-back**. Miss types: **compulsory, capacity, conflict**. **AMAT** = hit time + miss rate x miss penalty.
+:code
+Address 32 bits, cache 16 KB, 64-byte lines, direct mapped:
+ lines = 16 KB / 64 = 256 -> index 8 bits, offset 6 bits, tag = 32 - 8 - 6 = 18 bits
+AMAT = 1 ns + 0.05 x 100 ns = 6 ns
+:end
+:iq Why are cache lines relevant to programming?
+Data is fetched in lines (e.g. 64 bytes), so sequential access is fast, and unrelated variables on one line used by different cores cause false sharing.
+:iq Write-through vs write-back?
+Write-through updates cache and memory on every write (simple, slower); write-back updates memory only on eviction using a dirty bit (faster, more complex).
+:iq Why is row-major array traversal faster?
+Elements of a row are adjacent in memory, giving spatial locality; column traversal jumps by the row stride and misses more.
+:mcq Which exploits spatial locality?
+- LRU replacement
++ Fetching a whole cache line
+- Write-through
+- Branch prediction
+
+=T co-io-bus | Buses, I/O and interrupts in hardware | Bandwidth and data transfer | bus, address bus, data bus, control bus, dma, programmed io, interrupt driven io, memory mapped io, pci express, usb, sata, nvme, bandwidth, throughput
+Three buses: **address, data, control**. I/O methods: **programmed (polling)**, **interrupt-driven**, **DMA**. **Memory-mapped I/O** treats device registers as memory addresses. Interfaces: **PCIe**, **NVMe** (SSD), SATA, USB.
+:iq Programmed I/O vs interrupt-driven vs DMA?
+Programmed: CPU polls; interrupt-driven: device interrupts when ready; DMA: controller transfers blocks directly to memory, interrupting at the end.
+:iq How many address lines for 64 KB memory?
+64 KB = 2^16 bytes so 16 address lines.

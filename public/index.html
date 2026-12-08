@@ -171,7 +171,7 @@ body.immersive #menu.hidden{display:none!important}
       <h1>SELECT GAME</h1>
       <div class="sub">1-PLAYER · <span class="blink">PRESS A TO START</span></div>
       <div class="grid" id="grid"></div>
-      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-8 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
+      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-9 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
       <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bSplit">⧉ SPLIT SCREEN</button> <button id="bDisp">⚙ DISPLAY</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
     </div>
     <div id="stage"></div>
@@ -216,7 +216,9 @@ const GAMES=[
  {id:'oops',t:'OOPS',d:'Every OOP concept, A to Z',c:['#7a4fc4','#5a37a0'],
   icon:['............','...VVVVVV...','..VV....VV..','.VV..VV..VV.','VVVVVVVVVVVV','V....VV....V','V.VV.VV.VV.V','V....VV....V','V.VV.VV.VV.V','V....VV....V','VVVVVVVVVVVV','............']},
  {id:'devops',t:'DEVOPS',d:'C#, SQL, Azure, K8s, CI/CD A to Z',c:['#2a8fd0','#1c6a9e'],
-  icon:['............','..CCCCCCCC..','.C........C.','C..CC..CC..C','C..CC..CC..C','C..........C','.C.CCCCCC.C.','..CC....CC..','.CC..CC..CC.','CC..CCCC..CC','.CC..CC..CC.','............']}
+  icon:['............','..CCCCCCCC..','.C........C.','C..CC..CC..C','C..CC..CC..C','C..........C','.C.CCCCCC.C.','..CC....CC..','.CC..CC..CC.','CC..CCCC..CC','.CC..CC..CC.','............']},
+ {id:'cscore',t:'CS CORE',d:'OS, Networks, DBMS, fundamentals',c:['#c4821f','#8f5a0e'],
+  icon:['............','..YYYYYYYY..','.Y........Y.','Y..YY..YY..Y','Y..YY..YY..Y','Y..........Y','Y.YYYYYYYY.Y','Y.Y......Y.Y','Y.Y.YYYY.Y.Y','.Y........Y.','..YYYYYYYY..','............']}
 ];
 const $=s=>document.querySelector(s);let sel=0,me=null,summary={},muted=localStorage.getItem('arc-mute')==='1';
 /* sound */
@@ -294,7 +296,7 @@ $('#pbExit').onclick=()=>closeAll();$('#pbReload').onclick=()=>panes.forEach(p=>
 function key(k){if(!$('#picker').classList.contains('hidden')){if(k==='b')closePicker();return}if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(panes.length||busy){if(k==='b')closeAll();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')login();return}
  const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',' ':'a',Escape:'b',Backspace:'b',z:'b',x:'a'}[e.key];
- if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='8'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
+ if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='9'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{beep(0);key(b.dataset.k)});
 $('#sta').onclick=()=>key('a');$('#sel').onclick=()=>{if(me&&me.ok){sel=(sel+1)%5;sMove();hi()}};
 function toggleMute(){muted=!muted;localStorage.setItem('arc-mute',muted?'1':'0');$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';if(!muted)sMove()}
@@ -334,7 +336,7 @@ $('#go').onclick=login;
 $('#bOut').onclick=async()=>{await api('/api/logout',{method:'POST'});sBack();if(me&&me.passwordRequired)boot();else toast('NO PASSWORD SET, NOTHING TO LOCK')};
 function toast(m){$('#stat').textContent=m}
 function openP(h){$('#pbody').innerHTML=h;$('#panel').classList.remove('hidden');sOk()}function closeP(){$('#panel').classList.add('hidden');sBack()}$('#px').onclick=closeP;
-$('#bSave').onclick=async()=>{await load();openP(`<h2>SAVE FILES</h2><p>Everything you do inside the eight games is stored in the database on the server and loads on any device that opens this address. Use these buttons for a safety copy.</p>
+$('#bSave').onclick=async()=>{await load();openP(`<h2>SAVE FILES</h2><p>Everything you do inside the nine games is stored in the database on the server and loads on any device that opens this address. Use these buttons for a safety copy.</p>
  <div class="row"><button onclick="location.href='/api/export'">⬇ DOWNLOAD BACKUP</button><label>⬆ RESTORE BACKUP<input type="file" id="rf" accept=".json" hidden></label></div>
  <p id="rmsg"></p>`+GAMES.map(g=>`<p>${g.t}: ${ago((summary[g.id]||{}).ts)} · ${((summary[g.id]||{}).bytes/1024|0)||0} KB</p>`).join(''));
  $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('/api/import',{method:'POST',body:await f.text()});$('#rmsg').textContent=r.ok?'RESTORED. REFRESH A GAME TO SEE IT.':'RESTORE FAILED';load()}};

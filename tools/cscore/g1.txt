@@ -1,0 +1,259 @@
+=S Operating Systems
+=T os-intro | What an operating system does | Roles, kernel, user mode | operating system, kernel, user mode, kernel mode, system call, resource manager, monolithic kernel, microkernel, shell, bootloader
+The OS manages hardware (CPU, memory, disk, devices) and gives programs a safe, simple interface. Jobs: **process management, memory management, file systems, I/O, protection and security**. The **kernel** runs in **kernel mode** (privileged); applications run in **user mode** and ask the kernel for services through **system calls**. Designs: **monolithic** (Linux: everything in kernel space, fast), **microkernel** (minimal kernel, services in user space, safer but more messages), **hybrid** (Windows, macOS).
+:iq What is a system call and why is it needed?
+A controlled entry from user mode into the kernel to perform privileged work (read a file, create a process). It protects the system because user code cannot touch hardware directly.
+:iq User mode vs kernel mode?
+Kernel mode can execute all instructions and access all memory/hardware; user mode is restricted. A mode bit in the CPU enforces this; switching happens on syscalls, interrupts and exceptions.
+:iq Monolithic vs microkernel?
+Monolithic runs drivers and services in kernel space (fast, but a driver bug can crash everything). Microkernel keeps only core functions in the kernel (more reliable and modular, slower from IPC overhead).
+:mcq Which runs in kernel mode?
+- A web browser
++ Device drivers and the scheduler
+- A text editor
+- A Python script
+
+=T os-boot | Boot process | From power on to login | bios, uefi, bootloader, grub, kernel, init, systemd, post, mbr, gpt
+Power on > **firmware** (BIOS/UEFI) runs **POST** and finds a boot device > **bootloader** (GRUB, Windows Boot Manager) loads the **kernel** into memory > kernel initialises hardware and mounts the root filesystem > starts the first process (**init/systemd**, PID 1) > services start and login appears.
+:iq What does the bootloader do?
+Loads the kernel (and initial ramdisk) into memory and passes control to it.
+:iq BIOS vs UEFI?
+UEFI is the modern firmware: faster boot, GPT disks over 2 TB, Secure Boot, a graphical setup. BIOS is the legacy firmware using the MBR.
+
+=T os-process | Processes and process states | Program vs process, PCB | process, program, pcb, process control block, process state, new, ready, running, waiting, terminated, context switch, fork, exec, zombie, orphan
+A **program** is a file; a **process** is a running instance with its own address space (code, data, heap, stack), registers and resources. The kernel tracks each in a **PCB** (pid, state, registers, memory info, open files). **States**: new > ready > running > waiting (blocked on I/O) > terminated. A **context switch** saves one process's state and restores another's (pure overhead).
+:code bash
+# Unix: fork creates a child copy; exec replaces its image
+pid = fork();
+if (pid == 0) { execl("/bin/ls", "ls", NULL); }   // child
+else           { wait(NULL); }                      // parent waits
+:end
+:iq What is a PCB?
+Process Control Block: the kernel data structure holding everything needed to manage and resume a process (pid, state, program counter, registers, scheduling info, memory maps, open files).
+:iq Zombie vs orphan process?
+Zombie: finished but its parent has not read its exit status, so its PCB entry remains. Orphan: parent died first; init adopts it.
+:iq What does fork() return?
+0 in the child, the child's pid in the parent, -1 on failure.
+:iq What happens in a context switch?
+Save the running process's registers/PC into its PCB, pick the next, load its saved state, resume. It costs time and cache/TLB warmth.
+:mcq A process waiting for disk I/O is in which state?
+- Running
+- Ready
++ Waiting (blocked)
+- Terminated
+
+=T os-threads | Threads and multithreading | Process vs thread | thread, user level thread, kernel level thread, multithreading, thread vs process, green thread, thread pool, concurrency vs parallelism, many to one, one to one
+A **thread** is a unit of execution inside a process. Threads share code, heap and open files, but each has its own **stack, registers and program counter**. Cheaper to create and switch than processes, and communicate through shared memory (needs synchronisation). **Kernel threads** are scheduled by the OS; **user threads** by a library (one blocking call can block all). **Concurrency** = interleaving; **parallelism** = truly simultaneous on multiple cores.
+:iq Process vs thread?
+Processes are isolated with separate address spaces (heavier, safer); threads share an address space (lighter, faster communication, but a bug can corrupt shared state).
+:iq What does a thread own exclusively?
+Its stack, register set and program counter (and thread-local storage).
+:iq Concurrency vs parallelism?
+Concurrency: dealing with many tasks at once (can be one core). Parallelism: doing many tasks at the same instant on multiple cores.
+:iq Why use a thread pool?
+Reuse threads to avoid creation cost and cap the number of threads so the system is not overwhelmed.
+
+=T os-scheduling | CPU scheduling | FCFS, SJF, Round Robin, priority | scheduling, fcfs, sjf, srtf, round robin, time quantum, priority scheduling, multilevel queue, mlfq, starvation, aging, turnaround time, waiting time, response time, convoy effect, preemptive
+Goals: high **CPU utilisation and throughput**, low **turnaround, waiting and response time**, fairness. **FCFS** (simple, convoy effect). **SJF** (optimal average waiting time, needs burst prediction, can starve long jobs); **SRTF** is its preemptive form. **Round Robin** (time quantum; good response time, quantum too small = overhead, too large = FCFS). **Priority** (starvation fixed by **aging**). **MLFQ** (multiple queues, jobs move between them).
+:code
+Processes (arrival 0): P1 burst 6, P2 burst 8, P3 burst 7
+FCFS order P1,P2,P3: waiting = 0, 6, 14 => average 6.67
+SJF order P1,P3,P2: waiting = 0, 6, 13 => average 6.33
+Turnaround = completion - arrival; Waiting = turnaround - burst
+:end
+:iq Why is SJF optimal but impractical?
+It minimises average waiting time, but the next CPU burst length is unknown and must be estimated; it can also starve long processes.
+:iq What is the convoy effect?
+Short processes stuck behind one long CPU-bound process in FCFS, lowering utilisation.
+:iq Effect of the time quantum in Round Robin?
+Very large: behaves like FCFS. Very small: too many context switches (overhead). Choose so most bursts finish within one or two quanta.
+:iq What is starvation and how is it fixed?
+A process waits indefinitely because others always have priority; fix with aging (gradually raise priority with waiting time).
+:mcq Which algorithm gives the minimum average waiting time?
+- FCFS
++ SJF (shortest job first)
+- Round Robin
+- Priority
+
+=T os-ipc | Inter-process communication | Pipes, queues, shared memory, sockets | ipc, pipe, named pipe, fifo, message queue, shared memory, socket, signal, semaphore, rpc, memory mapped file
+Isolated processes cooperate through IPC. **Pipes** (unidirectional byte stream, parent/child), **named pipes/FIFOs**, **message queues** (structured messages, kernel buffered), **shared memory** (fastest, needs synchronisation), **sockets** (also across machines), **signals** (asynchronous notifications), **memory-mapped files**.
+:iq Which IPC is fastest and why?
+Shared memory: after setup, processes read/write memory directly with no kernel copy per message; you must synchronise access yourself.
+:iq Pipe vs message queue?
+A pipe is an unstructured byte stream, usually between related processes; a message queue carries discrete messages, can be used by unrelated processes and keeps message boundaries.
+
+=T os-sync | Race conditions and the critical section | Why synchronisation is needed | race condition, critical section, mutual exclusion, progress, bounded waiting, peterson, test and set, compare and swap, atomic, busy waiting, spinlock
+A **race condition** is when the result depends on the timing of unsynchronised access to shared data (e.g. two threads doing `count++`, which is read-modify-write). The **critical section** is the code touching shared data. A correct solution needs **mutual exclusion, progress and bounded waiting**. Tools: **Peterson's algorithm** (software, two processes), hardware **test-and-set / compare-and-swap**, **spinlocks** (busy wait; good for very short waits), mutexes and semaphores.
+:iq What are the three conditions for a critical-section solution?
+Mutual exclusion (one at a time), progress (decision to enter cannot be postponed forever by others), bounded waiting (limit on how long a process can be bypassed).
+:iq Why is count++ not atomic?
+It is load, add, store; two threads can load the same value and one update is lost.
+:iq Spinlock vs mutex?
+A spinlock busy-waits (burns CPU, no context switch) and suits very short critical sections on multicore; a mutex puts the waiter to sleep.
+
+=T os-mutex-sem | Mutex, semaphore and monitor | Classic synchronisation primitives | mutex, semaphore, binary semaphore, counting semaphore, wait, signal, monitor, condition variable, producer consumer, readers writers, dining philosophers
+**Mutex**: lock owned by the thread that locked it (mutual exclusion). **Semaphore**: an integer with atomic `wait/P` (decrement, block if 0) and `signal/V` (increment); **binary** (0/1) or **counting** (N resources); not owned, so it can be used for signalling. **Monitor**: language-level construct bundling data, procedures and **condition variables** (`wait`, `notify`) with automatic mutual exclusion.
+:code
+Producer-consumer with semaphores:
+  mutex = 1; empty = N; full = 0
+  producer: wait(empty); wait(mutex); add item; signal(mutex); signal(full)
+  consumer: wait(full);  wait(mutex); remove item; signal(mutex); signal(empty)
+:end
+:iq Mutex vs semaphore?
+A mutex is a lock with ownership (only the locker releases it); a semaphore is a counter used for access to N resources or signalling between threads, with no ownership.
+:iq Why can swapping wait(empty) and wait(mutex) in the producer deadlock?
+The producer could hold the mutex while waiting for an empty slot; the consumer then cannot get the mutex to free a slot.
+:iq What is a condition variable?
+A queue where a thread waits (releasing the lock) until another thread signals that a condition changed; always re-check the condition in a loop.
+:mcq A counting semaphore initialised to 3 allows...
+- Only one thread
++ Up to three threads in the section at once
+- No threads
+- Exactly three at a time
+
+=T os-classic | Classic synchronisation problems | Producer-consumer, readers-writers, dining philosophers | producer consumer, bounded buffer, readers writers, dining philosophers, sleeping barber, starvation, resource hierarchy, chandy misra
+**Bounded buffer** (producer-consumer), **Readers-Writers** (many readers or one writer; variants can starve writers or readers), **Dining philosophers** (five philosophers, five forks: risk of deadlock if all take the left fork). Fixes for philosophers: allow at most 4 to sit, pick both forks atomically, **resource ordering** (number forks, take lower first), or an asymmetric philosopher.
+:iq How avoid deadlock in dining philosophers?
+Break one deadlock condition: limit to N-1 diners, take both forks atomically, or impose a global ordering on fork acquisition (breaks circular wait).
+:iq Readers-writers starvation?
+If readers have preference, a continuous stream of readers starves writers; writer preference can starve readers. Fair (FIFO) locking avoids both.
+
+=T os-deadlock | Deadlock: conditions, prevention, avoidance, detection | Four conditions and the banker's algorithm | deadlock, mutual exclusion, hold and wait, no preemption, circular wait, resource allocation graph, banker's algorithm, safe state, deadlock prevention, deadlock avoidance, detection and recovery, ostrich
+A **deadlock** is a set of processes each waiting for a resource held by another. It needs all four **Coffman conditions**: **mutual exclusion, hold and wait, no preemption, circular wait**. **Prevention**: break one condition (request all resources at once, allow preemption, order resources). **Avoidance**: grant only if the system stays in a **safe state** (**Banker's algorithm**). **Detection and recovery**: find cycles in the wait-for graph, then kill or roll back a process. **Ostrich**: ignore it (what most OSes do for rare cases).
+:code
+Banker's: Available = 3. P0 needs max 5, holds 2 (needs 3 more); P1 max 3, holds 1 (needs 2).
+Safe sequence? Run P1 first (needs 2 <= 3), it finishes and releases 1 => available 4; then P0 (needs 3 <= 4). Safe.
+:end
+:iq State the four necessary conditions for deadlock.
+Mutual exclusion, hold and wait, no preemption, circular wait. All four must hold simultaneously.
+:iq Safe state vs deadlock?
+A safe state has at least one order in which all processes can finish. An unsafe state is not necessarily deadlocked but may lead to one. Banker's algorithm keeps the system safe.
+:iq Easiest condition to break in practice?
+Circular wait, by requiring all code to acquire resources in a fixed global order.
+:iq Deadlock vs starvation?
+Deadlock: processes block each other forever. Starvation: one process waits indefinitely because others keep getting priority; the system as a whole progresses.
+:mcq Which is NOT a necessary condition for deadlock?
+- Hold and wait
+- Circular wait
++ Preemption
+- Mutual exclusion
+
+=T os-memory-basics | Memory management basics | Address binding, logical vs physical, MMU | logical address, physical address, mmu, base register, limit register, relocation, swapping, contiguous allocation, fragmentation, internal fragmentation, external fragmentation, compaction, first fit, best fit, worst fit
+Programs use **logical (virtual) addresses**; the **MMU** translates them to **physical addresses** at runtime (base + limit registers in simple schemes). **Contiguous allocation** policies: **first fit, best fit, worst fit**. **Internal fragmentation**: wasted space inside an allocated block; **external fragmentation**: free memory scattered in pieces too small to use (fix with **compaction** or paging). **Swapping** moves processes between RAM and disk.
+:iq Internal vs external fragmentation?
+Internal: unused space within an allocated fixed-size block. External: enough total free memory but not contiguous. Paging removes external fragmentation but causes some internal.
+:iq Why logical addresses?
+They give each process its own address space, protection, relocation freedom and the ability to run programs larger than RAM.
+:iq First fit vs best fit?
+First fit takes the first hole big enough (fast); best fit takes the smallest sufficient hole (leaves tiny unusable holes, slower to search).
+
+=T os-paging | Paging and the page table | Fixed-size frames and pages | paging, page, frame, page table, page number, offset, tlb, translation lookaside buffer, effective access time, multilevel page table, inverted page table, valid bit, address translation
+Memory is split into fixed-size **frames**; a process's logical space into same-size **pages**. A logical address = **page number + offset**; the **page table** maps page to frame. A **TLB** (hardware cache of translations) avoids the extra memory access. **Effective access time** = h x (t_tlb + t_mem) + (1-h) x (t_tlb + 2 x t_mem) for hit ratio h. Large spaces use **multilevel** or **inverted** page tables.
+:code
+32-bit address, 4 KB pages (12-bit offset): page number = 20 bits, so 2^20 page-table entries.
+EAT with TLB 10 ns, memory 100 ns, hit ratio 90%:
+ = 0.9 x (10+100) + 0.1 x (10+200) = 99 + 21 = 120 ns
+:end
+:iq How is a logical address translated?
+Split into page number and offset; look up the page number in the TLB or page table to get the frame number; physical address = frame x page size + offset.
+:iq What is a TLB?
+A small fast cache of recent page-table entries; a hit avoids an extra memory access for the page table.
+:iq Why multilevel page tables?
+A single table for a huge address space is enormous; multilevel tables allocate only the parts in use.
+:iq Paging vs segmentation?
+Paging: fixed-size, invisible to the programmer, no external fragmentation. Segmentation: variable-size logical units (code, stack, heap), matches program structure, suffers external fragmentation.
+:mcq With 4 KB pages, how many offset bits?
+- 10
++ 12
+- 16
+- 20
+
+=T os-vm | Virtual memory and demand paging | Run programs bigger than RAM | virtual memory, demand paging, page fault, pure demand paging, copy on write, memory mapped files, valid invalid bit, swap space, locality of reference, thrashing, working set, page fault frequency
+**Demand paging** loads a page only when first accessed. If the page is not in memory (**valid bit = 0**), the CPU raises a **page fault**: the OS finds a frame, reads the page from disk, updates the page table and restarts the instruction. **Copy-on-write** shares pages after `fork()` until one process writes. **Thrashing**: so many page faults that the CPU spends most time swapping (too many processes, too little RAM); fix with the **working set** model, reducing multiprogramming or adding RAM.
+:iq Steps of handling a page fault?
+Trap to OS; check the access is valid; find a free frame (evict a victim if none); schedule disk read; update page table; restart the faulting instruction.
+:iq What is thrashing and how do you stop it?
+A state where processes spend more time paging than executing. Reduce the degree of multiprogramming, use working-set or page-fault-frequency control, or add memory.
+:iq What is copy-on-write?
+Parent and child initially share the same physical pages marked read-only; a page is copied only when someone writes, making fork() cheap.
+:iq What is locality of reference?
+Programs tend to reuse the same pages (temporal) and nearby addresses (spatial); it is why demand paging and caches work.
+
+=T os-page-replace | Page replacement algorithms | FIFO, LRU, Optimal, Belady's anomaly | page replacement, fifo, lru, optimal, clock algorithm, second chance, belady's anomaly, reference string, page fault, lfu, mfu
+When memory is full, choose a victim page. **FIFO** (simple, suffers **Belady's anomaly**: more frames can mean more faults), **Optimal** (evict the page used farthest in the future; best, but needs the future, used as a benchmark), **LRU** (evict least recently used; good, needs hardware support or approximation), **Clock / second chance** (approximates LRU using a reference bit).
+:code
+Reference string: 7 0 1 2 0 3 0 4 2 3, 3 frames
+FIFO faults: 7,0,1 (3), 2 replaces 7, 3 replaces 0 ...
+LRU: keep the 3 most recently used; on 2 evict 7, on 3 evict 1, on 4 evict 2 ...
+Count a fault each time the requested page is not already in the frames.
+:end
+:iq What is Belady's anomaly?
+Giving a process more frames can increase page faults under FIFO. Stack algorithms like LRU and Optimal do not suffer it.
+:iq Why is Optimal not implementable?
+It needs knowledge of future references; it is used only to compare other algorithms.
+:iq How is LRU approximated?
+With a reference bit per page (clock/second-chance algorithm) or aging counters, since exact LRU needs costly timestamps or stacks.
+:mcq Which algorithm can show Belady's anomaly?
++ FIFO
+- LRU
+- Optimal
+- All of them
+
+=T os-disk | Disk structure and disk scheduling | Seek time, FCFS, SSTF, SCAN | disk scheduling, seek time, rotational latency, transfer time, fcfs, sstf, scan, c-scan, look, c-look, elevator algorithm, hdd, ssd, raid
+HDD access time = **seek + rotational latency + transfer**. Scheduling reduces head movement: **FCFS**, **SSTF** (shortest seek first, can starve), **SCAN/elevator** (sweep one direction then reverse), **C-SCAN** (sweep one way, jump back, uniform wait), **LOOK/C-LOOK** (turn at the last request). SSDs have no seek, so scheduling matters far less. **RAID** levels trade performance and redundancy (0 stripe, 1 mirror, 5 striping with parity, 10).
+:iq SCAN vs C-SCAN?
+SCAN services in both directions; C-SCAN services only one direction and returns quickly to the start, giving more uniform waiting time.
+:iq RAID 0, 1, 5?
+RAID 0: striping, no redundancy. RAID 1: mirroring. RAID 5: striping with distributed parity, survives one disk failure.
+:iq Why is SSTF unfair?
+Requests far from the head can wait indefinitely while nearer ones keep arriving.
+
+=T os-fs | File systems | Files, directories, allocation | file system, inode, directory, contiguous allocation, linked allocation, indexed allocation, fat, ext4, ntfs, journaling, hard link, soft link, file descriptor, open file table, permissions
+A file system organises data as **files** and **directories**. **Allocation**: **contiguous** (fast, external fragmentation), **linked** (no fragmentation, slow random access), **indexed** (index block of pointers; Unix **inode** with direct, indirect and double-indirect pointers). **Journaling** logs changes first for crash consistency (ext4, NTFS). **Hard link**: another name for the same inode; **soft (symbolic) link**: a file containing a path. Permissions: rwx for owner, group, others.
+:iq What does an inode store?
+File metadata (owner, permissions, size, timestamps, link count) and pointers to data blocks, but not the file name (names live in directory entries).
+:iq Hard link vs soft link?
+A hard link points to the same inode (cannot cross file systems, file survives while any link exists); a soft link stores a path and breaks if the target is removed.
+:iq Why journaling?
+So that after a crash the file system can replay or discard incomplete operations quickly instead of a full consistency check.
+
+=T os-io | I/O, interrupts and DMA | How devices talk to the CPU | interrupt, polling, dma, device driver, interrupt handler, isr, buffering, spooling, caching, memory mapped io, port mapped io, top half bottom half
+**Polling** (CPU checks status repeatedly) vs **interrupts** (device signals the CPU, which runs an **ISR**). **DMA** lets a controller move blocks between a device and memory without the CPU copying each byte, interrupting only when done. **Buffering, caching and spooling** smooth speed differences. Drivers hide device specifics behind a uniform interface.
+:iq Interrupt vs polling?
+Polling wastes CPU cycles but is simple and low-latency for fast devices; interrupts let the CPU do other work until the device needs service.
+:iq What does DMA do?
+Transfers data between a device and main memory directly, freeing the CPU from per-byte copying.
+
+=T os-multicore | Multiprocessing, multiprogramming and multitasking | Terms often confused | multiprogramming, multitasking, multiprocessing, time sharing, real time os, hard real time, soft real time, smp, numa, batch, distributed os
+**Multiprogramming**: several programs in memory so the CPU is never idle during I/O. **Multitasking/time-sharing**: rapid switching so users see parallel progress. **Multiprocessing**: more than one CPU/core executing at once (**SMP**, **NUMA**). **Real-time OS**: deadlines (hard = missing is failure, soft = degraded).
+:iq Multiprogramming vs multitasking vs multiprocessing?
+Multiprogramming keeps several jobs in memory to use CPU during I/O; multitasking switches quickly to give interactivity; multiprocessing uses multiple CPUs.
+:iq Hard vs soft real-time?
+Hard: missing a deadline is a system failure (airbag controller). Soft: a missed deadline reduces quality (video playback).
+
+=T os-linux-practical | Linux internals interview points | Commands and concepts interviewers ask | pid 1, init, systemd, ps, top, kill, signal, sigkill, sigterm, nice, cgroup, namespace, proc filesystem, strace, lsof, ulimit, swap, oom killer, load average
+Everything is a file. **SIGTERM (15)** asks a process to stop (catchable); **SIGKILL (9)** cannot be caught. **nice** values set priority. **/proc** exposes kernel/process info. **cgroups** limit resources, **namespaces** isolate views (the basis of containers). The **OOM killer** kills processes when memory runs out. **Load average** counts runnable (and waiting) tasks over 1, 5, 15 minutes. **strace** traces system calls; **lsof** lists open files.
+:iq SIGTERM vs SIGKILL?
+SIGTERM can be handled for graceful shutdown; SIGKILL is delivered by the kernel and cannot be caught or ignored.
+:iq What are cgroups and namespaces?
+Cgroups limit and account resource use; namespaces isolate what a process can see (pids, network, mounts). Together they make containers.
+:iq What does a high load average mean?
+Many tasks waiting for CPU or uninterruptible I/O; compare with core count and check CPU, I/O wait and memory.
+
+=T os-security | OS protection and security | Authentication, access control, attacks | protection, authentication, access control list, capability, privilege escalation, buffer overflow, aslr, dep, sandboxing, least privilege, rootkit, trojan, malware, encryption
+**Protection** controls access to resources (user/kernel mode, memory protection, file permissions, ACLs, capabilities). **Security** defends against attacks: **buffer overflow** (mitigated by stack canaries, **DEP/NX**, **ASLR**), **privilege escalation**, malware. Principles: **least privilege**, defence in depth, sandboxing, patching.
+:iq What is a buffer overflow and how is it mitigated?
+Writing beyond a buffer to overwrite adjacent memory (e.g. return address). Mitigations: bounds checking/safe languages, stack canaries, non-executable stacks (DEP) and ASLR.
+:iq ACL vs capability?
+ACL: each object lists who may access it. Capability: each subject holds unforgeable tokens for the objects it may access.
+
+=T os-interview-scenarios | OS scenario questions | The "explain what happens" set | what happens when you run a program, ps aux, memory leak, high cpu, 100 percent disk, context switch cost, stack vs heap, segmentation fault, system call flow, program execution
+Typical scenarios: **running a program** (shell forks, child execs, loader maps code, kernel sets up stack/heap, scheduler runs it); **segmentation fault** (invalid memory access, e.g. null dereference or stack overflow); **memory leak** (allocated but never freed; check with tools such as valgrind or heap profiles); **stack vs heap** (stack: automatic, fast, per thread, limited; heap: dynamic, manual/GC, shared).
+:iq What happens when you type ./a.out?
+The shell calls fork then exec; the kernel loads the executable, sets up address space (text, data, heap, stack), the scheduler runs it; on exit the parent collects the status with wait.
+:iq What causes a segmentation fault?
+Accessing memory the process is not allowed to (null/invalid pointer, writing to read-only memory, stack overflow); the MMU raises a fault and the OS sends SIGSEGV.
+:iq Stack vs heap?
+Stack: LIFO, per-thread, automatic allocation, very fast, limited size. Heap: dynamic lifetimes, shared among threads, slower, can fragment or leak.
+:iq A server is slow: where do you look as an OS-level check?
+CPU (load, run queue), memory (swap, page faults, OOM), disk I/O wait, network connections, then the offending process with top/strace.

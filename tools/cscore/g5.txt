@@ -1,0 +1,137 @@
+=S Programming Fundamentals
+=T pf-compile | Compilers, interpreters and the build pipeline | From source to running code | compiler, interpreter, jit, bytecode, lexer, parser, ast, semantic analysis, code generation, linker, loader, preprocessor, assembler, object file, static linking, dynamic linking, aot, transpiler
+**Compiler** translates the whole program to machine code ahead of time (C, C++, Go); **interpreter** executes line by line (classic Python); many languages use **bytecode + VM + JIT** (Java, C#, JS engines). Phases: **lexing** (tokens) > **parsing** (syntax tree/AST) > semantic analysis (types) > optimisation > **code generation**. C build: preprocess > compile > assemble > **link** > load. **Static linking** copies libraries into the binary; **dynamic linking** resolves shared libraries at load/run time.
+:iq Compiler vs interpreter?
+Compilers translate everything before running (fast execution, errors reported up front); interpreters execute source/bytecode directly (flexible, slower unless JIT-compiled).
+:iq What does a linker do?
+Combines object files and libraries, resolving symbol references and assigning final addresses to produce an executable.
+:iq What is JIT compilation?
+Compiling bytecode to native code at runtime, optimising hot paths using runtime profiling (JVM, .NET CLR, V8).
+:iq Static vs dynamic linking?
+Static: self-contained larger binaries, no runtime dependency; dynamic: shared libraries save memory and can be updated separately but risk version conflicts.
+
+=T pf-memory | Process memory layout: stack, heap, static | Where variables live | stack, heap, data segment, bss, text segment, stack frame, stack overflow, heap overflow, dangling pointer, memory leak, pass by value, pass by reference, pointer, reference, raii, smart pointer, garbage collection, reference counting
+Layout (low to high): **text** (code), **data** (initialised globals), **BSS** (uninitialised globals), **heap** (grows up), **stack** (grows down). Each call pushes a **stack frame** (locals, return address, arguments). **Stack overflow**: too deep recursion. **Heap** needs manual freeing (C/C++) or **GC** (Java, C#, Go, JS) or **RAII/smart pointers** (C++). **Reference counting** frees at count 0 but cannot collect cycles by itself.
+:iq Stack vs heap?
+Stack: automatic, fast, LIFO, per thread, limited, freed on return. Heap: dynamic size and lifetime, slower, shared, must be freed or collected.
+:iq What causes stack overflow?
+Unbounded or very deep recursion, or huge local arrays, exhausting the thread's stack.
+:iq Pass by value vs reference?
+By value copies the argument (callee cannot change the caller's variable); by reference passes an alias/address so changes are visible.
+:iq How does garbage collection work (concept)?
+The runtime finds objects unreachable from roots (stacks, globals) via mark-and-sweep or generational copying and reclaims them.
+:iq Memory leak in a GC language?
+Yes: objects remain reachable (static collections, listeners, caches) so they are never collected.
+
+=T pf-oop-core | Core programming concepts quick set | Concepts asked in every first round | variable, data type, scope, lifetime, static, const, immutable, shallow copy, deep copy, equality vs identity, recursion, iteration, exception, null, type system, strong typing, dynamic typing, closure
+**Scope vs lifetime**; **static** (per-class/one copy); **immutable** objects cannot change (thread-safe); **shallow copy** shares nested objects, **deep copy** duplicates them; `==` (value) vs identity (same object); **recursion** needs a base case; static vs dynamic typing; strong vs weak typing; a **closure** captures variables of its defining scope.
+:iq Shallow vs deep copy?
+Shallow copies the top-level object but nested references still point to the same objects; deep copy recursively copies everything.
+:iq Recursion vs iteration?
+Recursion expresses self-similar problems elegantly but uses stack space; iteration is usually faster and bounded (tail-call optimisation is not guaranteed).
+:iq What is a closure?
+A function bundled with the variables from its lexical scope that it still uses after that scope has ended.
+:iq Static vs dynamic typing?
+Static: types checked at compile time (earlier errors, tooling); dynamic: types checked at runtime (flexible, more runtime errors).
+
+=T pf-bigo | Complexity analysis quick reference | Time and space | big o, big omega, big theta, time complexity, space complexity, amortized, best case, worst case, average case, master theorem, logarithmic, linear, n log n, quadratic, exponential, recurrence
+**Big-O** upper bound, **Omega** lower bound, **Theta** tight bound. Order: O(1) < O(log n) < O(n) < O(n log n) < O(n^2) < O(2^n) < O(n!). **Amortised** cost averages over a sequence (dynamic array append is O(1) amortised). **Master theorem** solves T(n) = aT(n/b) + f(n). Rules: drop constants and lower terms; sequential steps add, nested loops multiply.
+:code
+Merge sort: T(n) = 2T(n/2) + O(n)  => O(n log n)
+Binary search: T(n) = T(n/2) + O(1) => O(log n)
+Two nested loops over n: O(n^2); loop that halves n each time: O(log n)
+:end
+:iq Why is append to a dynamic array O(1) amortised?
+Occasional resize copies n elements, but spread across many appends the average cost per append is constant.
+:iq Best, worst, average case of quicksort?
+Best and average O(n log n); worst O(n^2) with bad pivots (mitigate with random or median-of-three pivot).
+:iq Big-O vs Theta?
+Big-O is only an upper bound; Theta says the function grows at exactly that rate (upper and lower).
+
+=T pf-concurrency-lang | Concurrency models in programming languages | Threads, async, actors | thread, async await, event loop, promise, future, goroutine, channel, actor model, gil, global interpreter lock, mutex, deadlock, race condition, thread pool, executor, parallel for, cpu bound, io bound
+**CPU-bound** work needs threads/processes (parallelism); **I/O-bound** work suits **async/await** and event loops. Models: shared-memory **threads + locks**, **message passing** (Go channels, actors), **futures/promises**. Python's **GIL** lets only one thread run Python bytecode at a time (use processes for CPU-bound work). JS is single-threaded with an **event loop**.
+:iq CPU-bound vs I/O-bound?
+CPU-bound is limited by computation (use more cores); I/O-bound spends time waiting on disk/network (use async or many threads).
+:iq What is the Python GIL?
+A lock in CPython permitting one thread to execute bytecode at a time, so threads do not speed up CPU-bound code; I/O-bound code still benefits.
+:iq How does the JavaScript event loop work?
+A single thread runs the call stack; async callbacks/promises are queued and executed when the stack is empty (microtasks before macrotasks).
+
+=T pf-ds-impl | Data structure implementations you must know | Hash map, dynamic array, linked list internals | hash table, hash collision, chaining, open addressing, load factor, rehashing, dynamic array, linked list, heap, binary search tree, avl, red black tree, trie, lru cache, bloom filter, skip list
+**Hash map**: hash function > bucket; collisions by **chaining** or **open addressing**; resize (rehash) when the **load factor** passes a threshold (average O(1), worst O(n)). **Dynamic array** doubles capacity. **Balanced BSTs** (AVL, red-black) give O(log n). **Heap** = array-based priority queue. **LRU cache** = hash map + doubly linked list. **Bloom filter**: probabilistic set (no false negatives).
+:iq How does a HashMap handle collisions?
+By chaining (each bucket holds a list/tree) or open addressing (probe for the next free slot); load factor triggers resizing to keep operations fast.
+:iq AVL vs red-black tree?
+AVL is more strictly balanced (faster lookups, more rotations on update); red-black is looser (faster inserts/deletes) and widely used in libraries.
+:iq Implement an LRU cache?
+Hash map for O(1) key lookup plus a doubly linked list ordering recency; move accessed nodes to the front, evict from the tail.
+:iq What is a Bloom filter?
+A bit array with several hash functions that answers "possibly in set" or "definitely not"; space efficient with controlled false positives.
+
+=S Software Engineering and Security
+=T se-sdlc | SDLC, Agile and Scrum | How software gets built | sdlc, waterfall, agile, scrum, kanban, sprint, backlog, standup, retrospective, user story, definition of done, velocity, mvp, devops, spiral, v model, extreme programming
+**SDLC** phases: requirements > design > implementation > testing > deployment > maintenance. **Waterfall** (sequential), **V-model**, **Spiral**, **Agile** (iterative increments, change-friendly). **Scrum**: roles (Product Owner, Scrum Master, Developers), events (sprint, planning, daily standup, review, retrospective), artifacts (product backlog, sprint backlog, increment). **Kanban** limits work in progress.
+:iq Waterfall vs Agile?
+Waterfall completes each phase fully before the next (rigid, good for fixed requirements); Agile delivers small increments with continuous feedback and change.
+:iq Scrum roles and events?
+Roles: Product Owner, Scrum Master, Development Team. Events: sprint planning, daily scrum, sprint review, sprint retrospective.
+:iq What is a user story?
+A short requirement from the user's view: "As a <role> I want <goal> so that <benefit>", with acceptance criteria.
+
+=T se-testing | Software testing | Levels, types and techniques | unit test, integration test, system test, acceptance test, regression, smoke test, black box, white box, tdd, bdd, mocking, test coverage, boundary value analysis, equivalence partitioning, test pyramid, load testing
+Levels: **unit > integration > system > acceptance (UAT)**. **Black-box** (specification) vs **white-box** (code). Techniques: **equivalence partitioning**, **boundary value analysis**. **Regression** re-tests after changes; **smoke** is a quick build sanity check. **TDD**: red-green-refactor. Use **mocks/stubs** to isolate units. **Test pyramid**: many unit, fewer integration, few end-to-end.
+:iq Unit vs integration test?
+Unit tests check one component in isolation (fast, mocked dependencies); integration tests verify components work together (database, APIs).
+:iq Explain TDD.
+Write a failing test, write the minimum code to pass, then refactor, repeating in short cycles.
+:iq Boundary value analysis example?
+For an input accepting 1 to 100, test 0, 1, 2, 99, 100, 101.
+
+=T se-git-review | Version control and code review | Git workflow essentials | git, branch, merge, rebase, pull request, code review, conflict, cherry pick, stash, tag, gitflow, trunk based, semantic versioning, commit message, squash
+Use feature branches and **pull requests** with review. **Merge** keeps history; **rebase** rewrites for a linear history (not on shared branches). **Resolve conflicts** by editing, staging and continuing. Good commits are small, focused with clear messages. **Semantic versioning**: MAJOR.MINOR.PATCH.
+:iq Merge vs rebase?
+Merge joins histories with a merge commit; rebase replays your commits on top of another branch for a linear history, rewriting commit ids.
+:iq How resolve a merge conflict?
+Open the conflicted files, choose/combine changes between the markers, stage the files and complete the merge/rebase, then rerun tests.
+:iq What makes a good code review?
+Small changes, checking correctness, readability, tests, security and design; constructive feedback and quick turnaround.
+
+=T se-design-principles | Design principles and clean code | KISS, DRY, YAGNI, SOLID | kiss, dry, yagni, solid, separation of concerns, coupling, cohesion, law of demeter, composition over inheritance, clean code, refactoring, technical debt, code smell, design pattern
+**KISS** (keep it simple), **DRY** (single source of truth), **YAGNI** (do not build speculative features), **SOLID**, **high cohesion + low coupling**, **separation of concerns**, **composition over inheritance**, **Law of Demeter**. Manage **technical debt** with refactoring and tests.
+:iq Coupling vs cohesion?
+Coupling is how dependent modules are on each other (aim low); cohesion is how related the responsibilities inside one module are (aim high).
+:iq DRY vs YAGNI trade-off?
+DRY removes duplication but premature abstraction violates YAGNI; abstract after you see the same pattern repeat (rule of three).
+:iq What is technical debt?
+Shortcuts that speed delivery now but add future cost; repay with refactoring and tests.
+
+=T se-security-crypto | Cryptography and security basics | Hashing, encryption, signatures | hashing, sha 256, md5, salt, bcrypt, argon2, symmetric encryption, aes, asymmetric, rsa, ecc, digital signature, hmac, jwt, certificate, key exchange, diffie hellman, password storage, encoding vs encryption, base64
+**Hashing**: one-way fixed-size digest (SHA-256); never MD5/SHA-1 for security. **Passwords**: slow salted hashes (**bcrypt, scrypt, Argon2**). **Symmetric** (AES: one shared key, fast) vs **asymmetric** (RSA/ECC: public/private pair; encryption, key exchange, **digital signatures**). **HMAC** authenticates messages with a shared key. **Base64 is encoding, not encryption.** **JWT**: signed token (header.payload.signature); the payload is readable, so keep secrets out.
+:iq Hashing vs encryption vs encoding?
+Hashing is one-way (integrity, passwords); encryption is reversible with a key (confidentiality); encoding is a reversible format change with no secrecy (Base64).
+:iq How store passwords?
+Hash with a unique salt using a slow adaptive algorithm (Argon2, bcrypt); never store plaintext or fast hashes.
+:iq What is a digital signature?
+A hash of the message encrypted with the sender's private key; anyone can verify with the public key, proving origin and integrity.
+:iq Is a JWT encrypted?
+A standard signed JWT is only signed, not encrypted: anyone can read the payload but cannot alter it without detection.
+
+=T se-web-security | Web application security: OWASP Top 10 | Common vulnerabilities | owasp, sql injection, xss, csrf, broken authentication, broken access control, ssrf, insecure deserialization, security misconfiguration, cors, content security policy, samesite, session fixation, rate limiting, input validation, idor, clickjacking
+Top issues: **broken access control** (including **IDOR**), **injection** (SQL), **XSS**, **CSRF**, **broken authentication/session management**, **security misconfiguration**, vulnerable components, **SSRF**. Defences: parameterised queries, output encoding + **CSP**, CSRF tokens/**SameSite** cookies, authorisation checks on every request, **least privilege**, rate limiting, dependency updates, secure headers.
+:iq What is IDOR?
+Insecure direct object reference: changing an id in a request (e.g. /orders/124) exposes another user's data because the server does not check ownership.
+:iq How prevent XSS?
+Encode output for its context, validate input, use CSP, HttpOnly cookies and frameworks that auto-escape.
+:iq How prevent CSRF?
+Anti-CSRF tokens, SameSite cookies, checking Origin/Referer and requiring re-authentication for sensitive actions.
+:iq Authentication vs authorisation?
+Authentication proves who you are; authorisation decides what you may do.
+
+=T se-api-design-basics | API and web fundamentals recap | REST, status codes, idempotency | rest, api, stateless, idempotent, json, versioning, pagination, authentication, rate limit, graphql, grpc, webhook, cors, session, cookie, token
+REST: resources as nouns, HTTP verbs, **stateless** requests, standard status codes, JSON. **Idempotent** methods (GET, PUT, DELETE) are safe to retry. Common needs: **pagination**, **versioning**, **authentication** (sessions/cookies vs tokens), **rate limiting**, **CORS**. See the DEVOPS game's Backend and APIs track for the deep dive.
+:iq Session vs token authentication?
+Sessions store state on the server and use a cookie id; tokens (JWT) carry signed claims and the server stays stateless (harder to revoke).
+:iq What does idempotent mean?
+Repeating the same request has the same effect as sending it once, so retries are safe.
+:iq What is CORS?
+A browser mechanism where a server declares which other origins may call it; it does not protect the server from non-browser clients.
