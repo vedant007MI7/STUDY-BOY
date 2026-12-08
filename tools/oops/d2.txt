@@ -1,0 +1,649 @@
+=A oop-what
+:mcq Procedural programming differs from OOP mainly because it...
++ Keeps data and the functions that use it separate
+- Cannot use functions
+- Has no variables
+- Only runs on servers
+:mcq The main goal of OOP design is to...
+- Use as many classes as possible
+- Make code run faster
++ Manage complexity so changes stay local
+- Avoid testing
+
+=A class-object
+:mcq Which statement is true?
+- A class occupies memory for every field per instance at declaration
++ Each object has its own copy of instance fields
+- Objects share all fields
+- Objects cannot have methods
+:mcq In C++ `Dog d("Rex");` inside a function creates the object...
++ On the stack
+- On the heap always
+- In the static area only
+- Nowhere until used
+
+=A constructor
+:mcq A copy constructor is called when...
+- A class is declared
++ An object is initialised from another object of the same class
+- A method returns void
+- A destructor runs
+:mcq In a derived class the base constructor runs...
+- After the derived constructor body
++ Before the derived constructor body
+- Never
+- Only if called twice
+
+=A this-keyword
+:mcq In C++, `this` is a...
+- Reference
++ Pointer to the current object
+- Copy of the object
+- Static member
+:mcq `const f = obj.method; f()` loses `this` in JS because...
+- Methods are private
++ The call has no object before the dot
+- const makes it immutable
+- Classes are not hoisted
+
+=A static-members
+:mcq Static methods can directly use...
+- Instance fields
+- this
++ Other static members
+- Constructors' parameters only
+
+=A access-modifiers
+:mcq Protected members are visible to...
+- Everyone
+- Only the class
++ The class and its subclasses
+- Only the same file
+:mcq In C#, `internal` means visible within...
++ The same assembly (project)
+- The same class
+- The same namespace only
+- The whole solution and all NuGet users
+
+=A object-memory
+:mcq In C#, assigning one `struct` variable to another...
++ Copies the value
+- Copies the reference
+- Is a compile error
+- Shares memory
+:mcq Which is a common cause of memory leaks in garbage-collected languages?
+- Using local variables
++ Event handlers or caches that are never released
+- Using const
+- Calling methods
+
+=A immutability
+:mcq An advantage of immutable objects is...
+- They use no memory
++ They are inherently thread safe
+- They can be edited in place
+- They need no constructor
+:mcq To "change" an immutable object you...
+- Call a setter
++ Create a new object with the new value
+- Delete it
+- Cast it
+
+=A encapsulation
+:mcq Which breaks encapsulation most?
+- Private fields with behaviour methods
++ A public getter and setter for every field
+- Constructor validation
+- Immutable fields
+:mcq An invariant is...
+- A static field
++ A rule about state that must always hold
+- A method name
+- A thread
+
+=A abstraction
+:mcq Abstraction is best described as...
+- Making fields private
++ Exposing what an object does while hiding how
+- Copying code
+- Naming conventions
+
+=A inheritance
+:mcq Which relationship does inheritance model?
+- has-a
+- uses-a
++ is-a
+- knows-a
+:mcq Which language does NOT allow multiple class inheritance?
+- C++
+- Python
++ Java
+- Both C++ and Python
+
+=A polymorphism
+:mcq Method overloading is resolved...
++ At compile time
+- At runtime by the object's type
+- By the garbage collector
+- Only in interfaces
+:mcq Which gives runtime polymorphism in C#?
+- new modifier
++ virtual and override
+- static
+- const
+
+=A abstract-interface
+:mcq A class that has a pure virtual function in C++ is...
+- Final
+- A singleton
++ Abstract
+- Static
+:mcq Which is true in Java and C#?
+- A class can extend many classes
++ A class can implement many interfaces
+- Interfaces can hold constructors
+- Abstract classes cannot have fields
+
+=A method-overriding
+:mcq In C#, `new` on a method in a derived class...
+- Overrides it
++ Hides the base method (resolved by reference type)
+- Deletes it
+- Makes it static
+:mcq A vtable is used for...
+- Storing constants
++ Looking up virtual method implementations at runtime
+- Garbage collection
+- Compiling templates
+
+=A final-sealed
+:mcq In C#, a `sealed` class...
+- Cannot be instantiated
++ Cannot be inherited
+- Is always static
+- Is abstract
+
+=A getters-setters
+:mcq A read-only computed value is best a...
+- Public field
++ Property/getter with no setter
+- Static method
+- Global
+:mcq Getters with expensive side effects are bad because...
++ Callers expect them to be cheap and side-effect free
+- They cannot be overridden
+- They are slower than fields always
+- They break inheritance
+
+=A nested-inner
+:mcq A non-static inner class in Java...
+- Has no access to the outer class
++ Holds a reference to an instance of the outer class
+- Must be abstract
+- Cannot have methods
+
+=A generics
+:mcq Java generics are implemented by...
+- Reification
++ Type erasure
+- Templates
+- Macros
+:mcq C++ templates are...
++ Expanded into code per type at compile time
+- Erased at runtime
+- Only for classes
+- Runtime checks
+
+=A enums
+:mcq A scoped `enum class` in C++...
+- Converts to int implicitly
++ Prevents implicit conversions and name clashes
+- Is a pointer
+- Cannot have values
+
+=A method-chaining
+:mcq For method chaining to work each method should...
+- Return void
++ Return the object (this) or a new object
+- Be static
+- Throw
+
+=A equality-hash
+:mcq If two objects are equal by equals(), then...
++ Their hash codes must be equal
+- Their hash codes must differ
+- They are the same reference
+- They are immutable
+:mcq A HashSet fails to find an equal object when you override equals() but not...
+- toString()
++ hashCode()
+- clone()
+- finalize()
+
+=A copying-cloning
+:mcq A shallow copy of an object containing a list...
+- Copies each list element
++ Shares the same list reference
+- Is impossible
+- Empties the list
+
+=A destructor-gc
+:mcq `using` in C# guarantees...
+- Memory is freed instantly
++ Dispose() is called at the end of the block
+- No exception is thrown
+- The object is immutable
+:mcq RAII ties resource lifetime to...
+- A global timer
++ An object's lifetime
+- A thread
+- A file name
+
+=A operator-overloading
+:mcq Which language does NOT support operator overloading?
+- C++
+- C#
++ Java
+- Python
+
+=A multiple-inheritance
+:mcq Virtual inheritance in C++ solves...
+- Slow code
++ The diamond problem's duplicate base subobject
+- Memory leaks
+- Overloading
+
+=A mixins-traits
+:mcq A trait or mixin mainly provides...
+- A new thread
++ Reusable behaviour composed into classes
+- A database
+- A private constructor
+
+=A friend-protected
+:mcq In C++, friendship is...
+- Inherited and mutual
++ Not inherited and not mutual
+- Mutual only
+- Inherited only
+
+=A exceptions-oop
+:mcq In C++ you should catch exceptions...
+- By value
++ By const reference
+- By pointer
+- Never
+:mcq Which block always runs, even on exception, in Java/C#?
+- catch
+- throw
++ finally
+- else
+
+=A assoc-agg-comp
+:mcq A House that creates and owns its Rooms is...
++ Composition
+- Aggregation
+- Association only
+- Dependency
+:mcq A method takes a Logger parameter and uses it once. This is a...
+- Composition
+- Inheritance
++ Dependency
+- Aggregation
+
+=A composition-over-inheritance
+:mcq Penguin extends Bird with fly() that throws. Better design?
+- Keep it
++ Separate a Flyable capability and compose it
+- Make Bird final
+- Use static
+:mcq Composition lets you change behaviour...
+- Only at compile time
++ At runtime by swapping the collaborator
+- Only with reflection
+- Never
+
+=A coupling-cohesion
+:mcq Good design aims for...
+- High coupling, low cohesion
+- Low coupling, low cohesion
++ Low coupling, high cohesion
+- High coupling, high cohesion
+
+=A law-of-demeter
+:mcq Which line violates the Law of Demeter most?
+- order.ship()
++ order.getCustomer().getAddress().getCity()
+- this.save()
+- new Order()
+
+=A dependency-injection
+:mcq Constructor injection makes dependencies...
+- Optional
++ Mandatory and explicit
+- Hidden
+- Global
+:mcq A service locator is generally criticised because it...
++ Hides dependencies
+- Is too fast
+- Needs interfaces
+- Cannot be tested
+
+=A srp
+:mcq A class that formats, saves and emails an invoice violates...
++ SRP
+- LSP
+- ISP
+- DIP
+
+=A ocp
+:mcq A growing switch on type that you edit for each feature violates...
+- DRY
++ OCP
+- KISS
+- YAGNI
+
+=A lsp
+:mcq A subclass that strengthens a method's precondition violates...
+- SRP
+- OCP
++ LSP
+- DIP
+:mcq Which fix removes the Square/Rectangle LSP problem?
++ Make both implement a Shape interface
+- Add more setters
+- Make Square final
+- Use static
+
+=A isp
+:mcq ISP says clients should not be forced to depend on...
++ Methods they do not use
+- Private fields
+- Other classes
+- Constructors
+
+=A dip
+:mcq Dependency Inversion means high-level modules depend on...
+- Concrete low-level classes
++ Abstractions
+- Static helpers
+- Global state
+
+=A dry-kiss-yagni
+:mcq YAGNI warns against...
++ Building features you do not need yet
+- Writing tests
+- Using inheritance
+- Naming variables
+
+=A js-prototypes
+:mcq `Object.getPrototypeOf(a) === Animal.prototype` is true when `a` was created by...
+- Object.assign
++ new Animal()
+- Animal()
+- JSON.parse
+
+=A js-classes
+:mcq JS class private fields start with...
+- _
++ #
+- $
+- @
+
+=A js-factory-closure
+:mcq A closure-based factory gives privacy because...
++ Inner variables are unreachable from outside the function
+- It uses Symbol
+- It uses prototypes
+- It uses new
+
+=A js-this-binding
+:mcq `fn.bind(obj)` returns...
+- The result of calling fn
++ A new function with `this` fixed to obj
+- A copy of obj
+- Nothing
+
+=A js-duck-instanceof
+:mcq Duck typing decides compatibility by...
+- Declared inheritance
++ The presence of required behaviour
+- File name
+- Class name
+
+=A js-symbols-protocols
+:mcq To make a class usable in for...of you implement...
+- Symbol.toPrimitive
++ Symbol.iterator
+- Symbol.hasInstance
+- Symbol.species
+
+=A pat-singleton
+:mcq Which Java approach is a safe singleton?
+- Public constructor
++ Enum with one value
+- Static mutable list
+- Cloneable class
+:mcq A common criticism of Singleton is...
+- It is too slow
++ It is hidden global state that is hard to test
+- It needs interfaces
+- It is not thread safe in C++ ever
+
+=A pat-factory
+:mcq Factory Method creates objects through...
+- A global
++ A method subclasses or a factory can specialise
+- Reflection only
+- Inheritance of fields
+
+=A pat-abstract-factory
+:mcq Abstract Factory is used to create...
+- One product
++ Families of related products
+- Singletons
+- Threads
+
+=A pat-builder
+:mcq Builder helps most when a constructor has...
+- No parameters
++ Many optional parameters
+- Only one parameter
+- Private fields
+
+=A pat-prototype
+:mcq Prototype pattern creates objects by...
+- Calling new always
++ Cloning an existing instance
+- Using a factory
+- Static methods
+
+=A pat-adapter
+:mcq Adapter is used to...
++ Make an incompatible interface match the expected one
+- Add logging
+- Share state
+- Hide a subsystem
+
+=A pat-decorator
+:mcq Decorator adds behaviour...
+- By changing the original class
++ By wrapping an object with the same interface
+- By inheritance only
+- By reflection
+
+=A pat-facade
+:mcq Facade provides...
+- A new subsystem
++ A simple interface over a complex subsystem
+- Thread safety
+- Caching
+
+=A pat-proxy
+:mcq A lazy-loading image wrapper is a...
+- Decorator
++ Proxy
+- Facade
+- Visitor
+
+=A pat-composite
+:mcq Composite lets you treat...
++ Single objects and groups uniformly
+- Two classes as one
+- Threads as processes
+- Strings as arrays
+
+=A pat-bridge
+:mcq Bridge separates...
++ An abstraction from its implementation so both vary independently
+- Client from server
+- Model from view
+- Two threads
+
+=A pat-flyweight
+:mcq Flyweight saves memory by...
+- Compressing strings
++ Sharing immutable common state between many objects
+- Using weak references
+- Lazy loading
+
+=A pat-strategy
+:mcq Strategy replaces...
+- Inheritance with static
++ Conditional logic with interchangeable algorithms
+- Interfaces with classes
+- Threads with locks
+
+=A pat-observer
+:mcq A UI button click handler is an example of...
+- Singleton
++ Observer
+- Builder
+- Prototype
+
+=A pat-command
+:mcq Command makes undo possible because...
++ Each action is an object that can also reverse itself
+- It uses threads
+- It stores global state
+- It uses inheritance
+
+=A pat-state
+:mcq State pattern is a good fit for...
+- Sorting
++ A vending machine whose behaviour depends on its mode
+- Caching
+- Logging
+
+=A pat-template
+:mcq In Template Method the algorithm skeleton lives in...
++ The base class
+- The subclass
+- A static file
+- The client
+
+=A pat-iterator
+:mcq Iterator provides access to elements...
+- By exposing internals
++ Sequentially without exposing the structure
+- Randomly only
+- Only for arrays
+
+=A pat-chain
+:mcq Middleware pipelines in web frameworks resemble...
+- Flyweight
++ Chain of Responsibility
+- Memento
+- Singleton
+
+=A pat-mediator
+:mcq Mediator reduces...
++ Many-to-many dependencies between objects
+- Memory
+- Code size always
+- Latency
+
+=A pat-visitor
+:mcq Visitor relies on...
+- Reflection
++ Double dispatch
+- Templates only
+- Singletons
+
+=A pat-memento
+:mcq Memento is used for...
+- Logging
++ Saving and restoring state
+- Cloning classes
+- Sharing objects
+
+=A lld-approach
+:mcq In an LLD interview, the first step is usually to...
+- Write code
++ Clarify requirements and scope
+- Draw the database
+- Name the classes
+
+=A uml-basics
+:mcq In UML, a filled diamond denotes...
++ Composition
+- Aggregation
+- Inheritance
+- Dependency
+:mcq A solid line with a hollow triangle denotes...
+- Realization
++ Inheritance
+- Association
+- Dependency
+
+=A lld-parking
+:mcq Which pattern fits choosing a parking slot by different rules?
+- Singleton
++ Strategy
+- Builder
+- Flyweight
+
+=A lld-atm
+:mcq Dispensing notes of 2000, 500, 200, 100 greedily maps to...
++ Chain of Responsibility
+- Observer
+- Visitor
+- Prototype
+
+=A anti-patterns
+:mcq A class that knows and does everything is a...
+- Flyweight
++ God class
+- Facade
+- Adapter
+:mcq Primitive obsession is cured by...
+- More strings
++ Small value types such as Email or Money
+- Static helpers
+- Inheritance
+
+=A testing-oop
+:mcq A stub...
++ Returns canned data to the code under test
+- Verifies calls only
+- Is a real database
+- Is a subclass
+
+=A concurrency-oop
+:mcq Which is NOT a deadlock condition?
+- Mutual exclusion
+- Hold and wait
+- Circular wait
++ Time slicing
+:mcq The simplest way to make a class thread safe is often to make it...
++ Immutable
+- Static
+- Abstract
+- Generic
+
+=A lang-compare
+:mcq Which languages use RAII-style deterministic destructors?
+- Java
++ C++
+- JavaScript
+- Python only

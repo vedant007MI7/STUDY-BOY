@@ -1,0 +1,170 @@
+=S Azure services
+=T az-basics | Azure fundamentals: subscriptions, resource groups, regions | How Azure is organised | azure, tenant, management group, subscription, resource group, region, availability zone, arm, resource id, tags
+Hierarchy: **Tenant (Entra ID)** > **Management groups** > **Subscriptions** (billing and access boundary) > **Resource groups** (logical container, same lifecycle) > **Resources**. A **region** is a geography; **availability zones** are separate datacenters within a region; **region pairs** support disaster recovery. **ARM** (Azure Resource Manager) is the control plane behind portal, CLI, Bicep and Terraform. Use **tags** for cost and ownership.
+:iq Subscription vs resource group?
+A subscription is a billing/limits boundary; a resource group is a container for related resources managed together.
+:iq Availability zone vs region?
+A region is a set of datacenters in a geography; zones are physically separate locations inside one region giving resilience against datacenter failure.
+:iq What is ARM?
+Azure Resource Manager: the deployment and management layer that all tools call; templates (ARM/Bicep) deploy declaratively.
+
+=T az-iam | Identity and access: Entra ID, RBAC, managed identity | Who can do what, without passwords | entra id, azure ad, rbac, role assignment, owner, contributor, reader, managed identity, service principal, conditional access, pim
+**Entra ID** is the identity provider. **Azure RBAC** assigns **roles** (Owner, Contributor, Reader, custom) to a principal at a **scope** (management group, subscription, resource group, resource); permissions inherit downwards. **Service principals** are app identities; **managed identities** (system- or user-assigned) give Azure resources an identity with no stored secret. **Conditional Access**, **MFA**, **PIM** secure humans.
+:iq RBAC vs Entra roles?
+Azure RBAC controls access to Azure resources; Entra roles control access to directory/tenant resources (users, groups, apps).
+:iq Why managed identity over a service principal secret?
+No credential to store, rotate or leak: Azure issues and rotates tokens automatically.
+:iq System-assigned vs user-assigned managed identity?
+System-assigned shares the lifecycle of one resource; user-assigned is a standalone identity reusable across resources.
+:mcq Best way for an App Service to read Key Vault secrets:
+- Store a client secret in app settings
++ Managed identity with Key Vault access
+- Hard-code the secret
+- Email the secret
+
+=T az-compute | Compute choices: VMs, App Service, Functions, Container Apps, AKS | Pick the right hosting model | virtual machine, vmss, app service, azure functions, container apps, aks, aci, batch, paas, iaas
+- **VMs / VMSS**: IaaS, full control, you patch.
+- **App Service**: PaaS web/API hosting, slots, autoscale (great for .NET portals).
+- **Functions**: serverless event-driven code, pay per execution.
+- **Container Apps**: serverless containers (KEDA scaling) without managing Kubernetes.
+- **AKS**: managed Kubernetes for complex container platforms.
+- **ACI**: quick single containers.
+:iq App Service vs AKS?
+App Service is simplest for web apps (no cluster management); AKS offers maximum control/portability for microservices at the price of operating Kubernetes.
+:iq When choose Functions?
+Event-driven, bursty, short tasks (queue/timer/HTTP triggers) where scale-to-zero and per-execution billing help.
+:mcq Which is fully serverless containers without cluster management?
+- AKS
+- VM Scale Sets
++ Azure Container Apps
+- Azure Batch
+
+=T az-appservice | Azure App Service | Hosting your .NET portal | app service plan, deployment slot, swap, scale up, scale out, autoscale, always on, app settings, connection strings, vnet integration, easy auth
+An **App Service plan** defines compute (SKU, instances); several apps can share it. **Scale up** = bigger SKU; **scale out** = more instances (manual or **autoscale** rules). **Deployment slots** (staging) allow warm-up and **swap** with zero downtime and rollback. Settings and connection strings are injected as environment variables. Features: VNet integration, private endpoints, custom domains/TLS, managed identity, built-in auth.
+:iq How do slots give zero-downtime deployment?
+Deploy to a staging slot, warm it up, then swap with production; swap can be reverted.
+:iq Scale up vs scale out?
+Up: more CPU/RAM per instance. Out: more instances behind the load balancer (needs stateless app or shared session).
+:iq Where do secrets go?
+App settings referencing Key Vault (`@Microsoft.KeyVault(...)`), not source control.
+
+=T az-functions | Azure Functions | Serverless triggers and bindings | azure functions, trigger, binding, consumption plan, premium plan, durable functions, cold start, isolated worker
+A function runs when a **trigger** fires (HTTP, timer, Service Bus, Blob, Event Hub). **Bindings** declaratively connect inputs/outputs. Plans: **Consumption** (pay per use, cold starts), **Flex/Premium** (pre-warmed), **Dedicated**. **Durable Functions** orchestrate long-running workflows with state. .NET uses the **isolated worker** model.
+:iq What is cold start?
+The delay when a new instance starts after being idle; mitigate with Premium/pre-warmed instances.
+:iq Durable Functions use cases?
+Orchestrations: chaining, fan-out/fan-in, human approval, long-running processes with checkpoints.
+
+=T az-containers | ACR, ACI and Container Apps | Container registry and hosting | acr, container registry, aci, container apps, dapr, keda, image pull, geo replication
+**ACR** stores images (tasks can build them, geo-replication, private link). **ACI** runs single containers quickly. **Container Apps** run microservices with revisions, ingress, **KEDA** event-driven scaling and **Dapr**. Pipelines push images to ACR; AKS/Container Apps pull via managed identity (`AcrPull`).
+:iq How does AKS pull from ACR securely?
+Attach ACR to the cluster so the kubelet managed identity has the AcrPull role; no image pull secrets needed.
+:iq Container Apps vs AKS?
+Container Apps hide Kubernetes (simpler, serverless); AKS exposes full Kubernetes control.
+
+=T az-storage | Azure Storage | Blob, Files, Queues, Tables | storage account, blob, access tier, hot cool archive, sas, queue, table, file share, lrs, zrs, grs, lifecycle
+A **storage account** hosts **Blob** (objects; tiers Hot/Cool/Cold/Archive), **Files** (SMB shares), **Queues** (simple messaging), **Tables**. Redundancy: **LRS** (one datacenter), **ZRS** (zones), **GRS/GZRS** (cross-region). Access via **managed identity + RBAC** (preferred), **SAS tokens** (time-limited), or keys (avoid). **Lifecycle policies** move/delete blobs.
+:iq SAS vs account key?
+A SAS grants scoped, time-limited access; the account key grants full control and should be avoided/rotated.
+:iq LRS vs ZRS vs GRS?
+LRS keeps 3 copies in one datacenter; ZRS across zones in a region; GRS replicates to a paired region.
+
+=T az-databases | Azure data services: SQL, Cosmos DB, Redis, PostgreSQL | Choosing a data store | azure sql, cosmos db, partition key, request units, consistency levels, redis cache, postgresql, mysql, synapse, data factory
+**Azure SQL** for relational data; **Cosmos DB** globally distributed NoSQL with RU/s throughput, a **partition key**, and five **consistency levels** (strong to eventual); **Azure Cache for Redis** for caching/sessions; managed PostgreSQL/MySQL; **Data Factory/Synapse** for ETL/analytics.
+:iq Cosmos DB partition key choice?
+Pick a key with high cardinality and even access distribution; avoid hot partitions.
+:iq Cosmos consistency levels?
+Strong, bounded staleness, session (default), consistent prefix, eventual: a trade-off between consistency, latency and availability.
+:iq When Redis?
+Caching hot data, session store, rate limiting, leaderboards: low-latency in-memory access.
+
+=T az-messaging | Service Bus, Event Hubs, Event Grid, Storage Queues | Pick the messaging service | service bus, queue, topic, subscription, dead letter, session, event hubs, partition, consumer group, event grid, storage queue
+- **Service Bus**: enterprise messaging; queues/topics, sessions, dead-letter, transactions, duplicate detection.
+- **Event Hubs**: high-throughput event streaming (Kafka-compatible), partitions and consumer groups.
+- **Event Grid**: reactive event routing (resource events, webhooks), push.
+- **Storage Queue**: simple, cheap, large queues.
+:iq Service Bus vs Event Hubs?
+Service Bus handles discrete commands/messages with rich semantics; Event Hubs ingests huge streams of events for analytics.
+:iq How do you handle poison messages?
+Max delivery count moves them to the dead-letter queue for inspection/replay.
+
+=T az-networking | Networking: VNet, NSG, private endpoint, DNS | Isolation and connectivity | vnet, subnet, nsg, peering, private endpoint, service endpoint, vpn gateway, expressroute, azure firewall, nat gateway, private dns
+A **VNet** is your private network divided into **subnets**; **NSGs** filter traffic with allow/deny rules; **peering** connects VNets; **VPN Gateway/ExpressRoute** connect on-premises. **Private Endpoint** gives a PaaS service a private IP in your VNet (disable public access); **service endpoints** are the lighter alternative. **Azure Firewall** centralises egress control; **Private DNS zones** resolve private endpoints.
+:iq Private endpoint vs service endpoint?
+Private endpoint assigns a private IP to the service in your VNet (traffic stays private, reachable from on-premises); service endpoint extends subnet identity to the service over the Microsoft backbone but the service keeps a public IP.
+:iq VPN Gateway vs ExpressRoute?
+VPN: encrypted over the internet; ExpressRoute: private dedicated connection with higher reliability and throughput.
+:iq How do you let App Service reach a private SQL?
+Regional VNet integration for outbound, plus a private endpoint (and private DNS) on the SQL server.
+
+=T az-lb | Load balancing and traffic management | Front Door, Application Gateway, Load Balancer, Traffic Manager | load balancer, application gateway, waf, front door, traffic manager, layer 4, layer 7, health probe, path based routing
+- **Load Balancer**: layer 4 (TCP/UDP), regional.
+- **Application Gateway**: layer 7 regional, path routing, **WAF**, TLS termination.
+- **Front Door**: global layer 7 entry with CDN, WAF, fast failover.
+- **Traffic Manager**: DNS-based global routing.
+:iq Application Gateway vs Front Door?
+Application Gateway is regional; Front Door is global with edge acceleration and multi-region failover.
+:iq What does a WAF protect against?
+Common web attacks (OWASP Top 10: SQLi, XSS) at the HTTP layer.
+
+=T az-keyvault | Key Vault | Secrets, keys and certificates | key vault, secrets, keys, certificates, soft delete, purge protection, access policy, rbac, hsm
+Central store for **secrets**, **keys** and **certificates**, with auditing, versioning, rotation, **soft delete** and **purge protection**. Authorise with **RBAC** (preferred over access policies) and managed identities. Reference from App Service/Functions/AKS (CSI driver) instead of copying values.
+:iq How do apps retrieve secrets without credentials?
+Using a managed identity with the Key Vault Secrets User role and `DefaultAzureCredential`.
+:iq Secret vs key vs certificate?
+Secret: arbitrary small value (connection string); key: cryptographic key for operations (sign/encrypt); certificate: X.509 managed lifecycle.
+
+=T az-apim | API Management | Publish, secure, throttle APIs | api management, apim, policy, product, subscription key, rate limit, jwt validation, developer portal, backend
+APIM is the gateway/management plane: **products** and **subscription keys**, **policies** (rate-limit, validate-jwt, rewrite, cache, set-header), versioning, developer portal, analytics. Import OpenAPI, front App Services/Functions/AKS. Tiers include Consumption, Developer, Standard, Premium (multi-region, VNet).
+:iq What are APIM policies?
+XML snippets executed on inbound/backend/outbound/on-error stages to transform, validate, limit or authenticate calls.
+:iq Why put APIM in front of your API?
+Centralised auth, throttling, versioning, observability and decoupling clients from backend changes.
+
+=T az-monitor | Azure Monitor, Log Analytics, Application Insights | Observability stack | azure monitor, log analytics, kql, application insights, metrics, alerts, action group, workbooks, diagnostic settings, availability test, opentelemetry
+**Azure Monitor** collects **metrics** and **logs**; **Log Analytics** workspaces store logs queried with **KQL**; **Application Insights** gives APM (requests, dependencies, exceptions, traces, availability tests, live metrics). **Alerts** + **action groups** notify/automate. **Diagnostic settings** route resource logs to workspaces/storage/Event Hubs.
+:code kql
+requests | where timestamp > ago(1h) and success == false
+| summarize failures = count() by name, resultCode | order by failures desc
+:end
+:iq Metrics vs logs?
+Metrics are numeric time series (cheap, near real-time); logs are detailed events queried with KQL.
+:iq How would you alert on high error rate?
+Log or metric alert on failed requests percentage over a window, with an action group sending to Teams/PagerDuty and a runbook.
+:iq What is KQL?
+Kusto Query Language used by Log Analytics, App Insights and Azure Data Explorer.
+
+=T az-aks | AKS essentials | Managed Kubernetes on Azure | aks, node pool, system pool, user pool, cluster autoscaler, azure cni, kubenet, workload identity, ingress, acr, upgrade, private cluster
+AKS manages the control plane; you manage node pools. **System pools** host core components; **user pools** run workloads. **Cluster autoscaler** + **HPA** scale nodes and pods. Networking: **kubenet** or **Azure CNI** (pods get VNet IPs). **Workload identity** gives pods Entra identities. Ingress via NGINX/App Gateway for Containers. Plan **upgrades**, use **private clusters** and Azure Policy.
+:iq What does AKS manage for you?
+The Kubernetes control plane (API server, etcd, scheduler); you manage nodes, workloads and upgrades of node images.
+:iq Kubenet vs Azure CNI?
+Kubenet uses NAT and conserves IPs; Azure CNI gives each pod a VNet IP (direct connectivity, more IP planning).
+:iq How do pods call Azure services securely?
+Workload identity federation: the pod's service account maps to a managed identity; no secrets.
+
+=T az-devops-svc | Azure DevOps and GitHub on Azure | Repos, Pipelines, Boards, Artifacts | azure devops, repos, pipelines, boards, artifacts, test plans, service connection, agent pool, github actions, oidc
+Azure DevOps: **Repos** (Git), **Pipelines** (CI/CD), **Boards** (work tracking), **Artifacts** (packages), **Test Plans**. Pipelines deploy to Azure via **service connections** (prefer workload identity federation/OIDC over secrets). **Agent pools**: Microsoft-hosted or self-hosted. GitHub Actions is the equivalent in GitHub.
+:iq Service connection best practice?
+Use workload identity federation (no secret), least-privilege role scoped to the target resource group.
+:iq Hosted vs self-hosted agents?
+Hosted: managed, clean VM per job; self-hosted: your network/hardware, caching, private resource access.
+
+=T az-iac-policy | Governance: Policy, Blueprints, Cost Management | Control and cost | azure policy, initiative, deny, audit, deployifnotexists, management group, cost management, budgets, advisor, defender for cloud, landing zone
+**Azure Policy** enforces rules (deny public IPs, require tags, allowed regions) with effects like Audit/Deny/DeployIfNotExists. **Cost Management** budgets/alerts, **Advisor** recommendations, **Defender for Cloud** security posture. Landing zones organise subscriptions with policy and networking baselines.
+:iq Policy vs RBAC?
+RBAC controls who can act; Policy controls what resources can look like regardless of who acts.
+:iq How reduce Azure cost?
+Right-size, autoscale, reserved instances/savings plans, stop dev resources off-hours, delete orphaned disks/IPs, use cheaper tiers/lifecycle policies, budgets and tags.
+
+=T az-ha-dr | Resilience and disaster recovery on Azure | Zones, regions, backups, RPO and RTO | high availability, disaster recovery, availability zones, paired regions, site recovery, azure backup, rpo, rto, traffic manager, active active, active passive
+Design for failure: **zone-redundant** services, multiple instances behind a load balancer, **multi-region** (active-active or active-passive) with Front Door/Traffic Manager, replicated data (geo-replication/failover groups), **Azure Backup** and **Site Recovery**. Define **RPO/RTO**, test failovers, document runbooks.
+:iq HA vs DR?
+HA keeps the service up through local failures (redundancy); DR restores service after a major outage (other region, backups).
+:iq Active-active vs active-passive?
+Active-active serves traffic from several regions (higher cost/complexity, fastest failover); active-passive keeps a standby region (cheaper, slower failover).
+
+=T az-search-events | Other services you meet: Logic Apps, Service Fabric, Event Grid, AI Search | Quick map of remaining services | logic apps, power automate, cognitive search, ai search, signalr service, front door, cdn, bastion, backup vault
+**Logic Apps**: low-code workflows/connectors. **Azure SignalR Service**: scalable real-time. **AI Search**: full-text/vector search. **Bastion**: secure RDP/SSH without public IPs. **CDN**: edge caching. **Backup Vault/Recovery Services Vault**: backups. Know what each is for and when a managed service beats building it yourself.
+:iq When use Logic Apps instead of code?
+Integration/workflow glue with many connectors, quick to build and change; code for performance-critical or complex logic.

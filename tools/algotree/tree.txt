@@ -1,0 +1,341 @@
+Array / list of numbers | nums, arr, array, list of integers
+  Find a pair, triplet or quadruplet with a target | two sum, 3sum, 4sum, closest sum, pair difference
+    Array is sorted, or I may sort it (original indices not needed) | sorted input, or order of indices is irrelevant => two-pointers
+    Unsorted and I must return the original indices | two sum returning indices => hash-freq
+    Need all unique triplets or quadruplets | 3sum, 4sum without duplicate answers => two-pointers
+    Closest to a target, or smallest difference between two elements | 3sum closest, minimum absolute difference => two-pointers, binary-search
+    Count pairs satisfying a condition across positions | i<j with a[i] > 2*a[j], reverse pairs, count smaller after self
+      Condition on values only, counts needed => merge-sort, fenwick, coord-compress, ordered-set
+      Sum or difference divisible by K, or equals K => hash-freq, subarray-sum-k
+    Pair with maximum XOR | maximum xor of two numbers => xor-trie
+  Contiguous subarray (sum, length or count) | subarray, window, consecutive, contiguous
+    Maximum sum or maximum product subarray | largest sum, circular, best time to buy and sell once => kadane
+    Sum equals K (or at least K), shortest or longest or count
+      All numbers are positive | window grows and shrinks monotonically => sliding-window
+      Negatives or zeros are present | window is not monotone, use prefix sums => subarray-sum-k
+      Shortest subarray with sum at least K and negatives allowed | monotonic deque over prefix sums => sliding-max-deque, prefix-sum
+    Longest or shortest subarray with a property | at most K distinct, no repeating, with K flips, all ones after deleting one => sliding-window
+    Fixed window of size K | average of k elements, max sum of size k => sliding-window
+    Maximum or minimum inside every window | sliding window maximum => sliding-max-deque
+    Count subarrays with a property | divisible by K, equal zeros and ones, XOR equal K, nice subarrays => subarray-sum-k, hash-freq
+    Many range queries
+      Array never changes (sum, min, gcd) | static array => prefix-sum, sparse-table
+      Add a value to a whole range many times, read at the end | bookings, car pooling, range add => diff-array
+      Point updates and range sum, min or max | mutable array => fenwick, segment-tree
+      Range updates and range queries together | lazy propagation => segment-tree
+      Count values inside a value range within an index range | merge sort tree or wavelet tree => mergesort-wavelet
+      Query older versions or kth smallest in a range | persistent structure => persistent-seg
+      Offline queries such as distinct count in a range | no updates, queries known upfront => mos-algo, sqrt-decomp
+  Search for a value, position or threshold | find, search, insert position, first, last
+    Array is sorted | sorted input => binary-search
+    Rotated, mountain, peak or a sorted 2D matrix | rotated array, find peak, search a 2D matrix => bs-rotated
+    Size unknown or infinite | unbounded or a stream of reads => exp-search
+    Unsorted and queried once | single pass is enough => linear-search
+    Uniformly spread sorted data or costly random access => jump-interp
+    Minimize the maximum, maximize the minimum or smallest feasible value | capacity, speed, days, split array, aggressive cows => bs-answer
+      The answer is a real number with precision | 1e-6 tolerance => bs-real
+      The cost function rises then falls (unimodal) | peak of a function => ternary
+    Many binary searches over time, offline | parallel queries => parallel-bs
+  Look at neighbours: next greater, previous smaller, span | daily temperatures, next greater element, stock span, histogram
+    Next or previous greater or smaller element | monotonic stack => monotonic-stack
+    Largest rectangle in a histogram or a matrix | maximal rectangle => histogram
+    Trapped water between bars | trapping rain water => trapping-rain
+    Maximum of every window | sliding window maximum => sliding-max-deque
+  Kth, top K or median | kth largest, k closest, top k frequent, median
+    One kth element, order of the rest does not matter | kth largest element => quickselect, top-k
+    Top K frequent or closest | frequency counting then select => top-k, bucket-sort
+    Median of a stream | running median, sliding window median => two-heaps
+    Merge K sorted arrays or find a smallest range | k sorted inputs => k-way-merge
+    Array is nearly sorted (each element at most k away) | sort a k-sorted array => heap-basics
+  Sorting or ordering the array | sort, arrange, order, minimum swaps
+    I only need it sorted by a rule | largest number from digits, sort by frequency, merge by key => sort-comparators, merge-sort, quick-sort
+    Values lie in a small range | ages, digits, 0..k => counting-sort, radix-sort, bucket-sort
+    Only three values 0, 1, 2 (or partition around a pivot) | sort colors => dnf
+    Count inversions | pairs out of order => merge-sort, fenwick
+    Minimum swaps to sort | permutation cycles => cycle-sort
+    Maximum gap after sorting in linear time | radix or bucket idea => radix-sort, bucket-sort
+  Values are exactly 1..n (or 0..n) | missing number, duplicate number, find all duplicates, first missing positive
+    Modify the array in place and use O(1) space | cyclic placement or negative marking => cyclic-sort
+    Pairs cancel out or sum formula works | XOR of all numbers => xor-tricks
+    Exactly one duplicate and the array is read only | treat index to value as a linked list => floyd
+  A value appears more than n/2 or n/3 times | majority element => majority-vote, hash-freq
+  Rearrange the array in place | rotate, move zeroes, remove duplicates, next permutation, shuffle
+    Next or previous permutation | lexicographic next => next-permutation
+    Rotate, move zeros, remove duplicates, partition by a condition | read and write pointers => two-pointers, dnf
+    Random shuffle or random pick | uniform sampling => fisher-yates, reservoir
+  Choose items or a subsequence, optimize or count | subsequence, partition, rob, jump, choose, can I reach
+    Pick non-adjacent items for maximum sum | house robber => dp-1d
+    Longest increasing subsequence | envelopes, longest chain => lis
+    Split into subsets with a target sum or equal halves | subset sum, target sum, coin change => knapsack
+    Can I reach the end, or minimum jumps | jump game => jump-game
+    Buy and sell stock with limits | k transactions, cooldown, fee => dp-stocks, kadane
+    List all subsets, combinations or permutations | generate every answer => subsets, combinations, permutations, combination-sum
+    n is about 40 and I need a subset sum | brute force 2^n is too slow => meet-middle
+    n is at most 20 and the state is a set of chosen items | assign tasks, partition into groups => dp-bitmask, subset-mask
+    Cut or merge ranges to minimize cost | burst balloons, merge stones, matrix chain => dp-partition
+  The statement describes a process, but the answer hides a pattern | toggle n times, bulbs, n up to 10^9 with a simple rule, count or parity, perfect square, sum of two squares
+    Brute force simulation would be far too slow, a small-case pattern exists | bulb switcher, arranging coins, nim-like parity, valid perfect square => math-observation
+    Steps are explicit and n is small | game of life, robot, follow the instructions => simulation
+  Same sorted order or pairing decides everything | assign cookies, boats, pair minimums, sort then match => sort-greedy
+  Each position needs info from both sides (left and right) | product except self, candy, trapped water, left max and right max => prefix-suffix
+String / characters | s, word, text, pattern, substring
+  Contiguous substring with a property | longest substring, minimum window, at most K distinct
+    Longest or longest after replacements, no repeats, at most K distinct => sliding-window, min-window
+    Smallest window containing all required characters | minimum window substring => min-window
+  Palindromes | palindrome, mirror
+    Is it a palindrome (maybe ignoring characters) | valid palindrome, almost palindrome => two-pointers
+    Longest palindromic substring or count of palindromic substrings | centers => palindrome-expand, manacher
+    Palindromic subsequence or minimum insertions to make a palindrome | subsequence version => dp-string
+    Partition into palindromes (all ways or minimum cuts) | split string => pal-partition, dp-partition
+    Shortest palindrome by adding characters in front | prefix that is a palindrome => kmp, rabin-karp
+  Anagrams, permutations of letters, character counts | anagram, ransom note, permutation in string, group anagrams => anagram-freq, hash-freq
+  Find a pattern inside a text | needle in haystack, occurrences of a pattern
+    One pattern | single search => kmp, z-algo, rabin-karp, bm-horspool
+    Many patterns at once | dictionary of words => aho-corasick, trie-core
+    Repeated substring or longest duplicate substring | rotation, period, duplicates => rabin-karp, suffix-array, kmp, z-algo
+  Compare two strings | convert, align, match, common
+    Edit operations to convert one to another | edit distance, one edit away => edit-distance
+    Longest common subsequence, interleaving, distinct subsequences, regex or wildcard matching | two string prefixes dp => dp-string
+  Words with a shared prefix or a dictionary | autocomplete, prefix search, replace words, word break
+    Prefix lookup | startsWith, wildcard search => trie-core
+    Find dictionary words in a grid | word search II => trie-word-search
+  Build or generate strings | generate parentheses, phone letters, IP addresses, all partitions
+    Balanced parentheses | n pairs => gen-parens
+    Choose a letter or segment per position | phone number letters, restore IP => string-construct-bt, backtrack-template
+  Brackets, nesting or expressions | valid parentheses, decode string, calculator
+    Valid or minimum fixes for brackets | stack of openers => balanced-parens
+    Evaluate or decode a nested expression | basic calculator, decode string => calculator, expr-convert
+  Encode, decode or compress | run-length, huffman, LZ => compression, huffman
+  Lexicographically smallest or largest result | remove k digits, smallest subsequence, minimal rotation
+    Remove or keep characters to get the smallest string | greedy with a stack => monotonic-stack
+    Smallest rotation of a string | necklace, Booth => lyndon-booth
+  Many substring queries on a fixed text | longest repeated substring, count distinct substrings => suffix-array, suffix-tree
+  Near duplicates or similarity of documents | Jaccard, hashing documents => simhash-minhash
+  Group or count words | frequency of words, first unique character => hash-freq
+  Parse, convert or format text by rules | atoi, roman numerals, text justification, simplify path, add strings, version numbers => string-parse
+  Group strings that are the same after a transformation | group anagrams, shifted strings, isomorphic strings, encode as a canonical key => canonical-form, anagram-freq
+Linked list | head, node.next, ListNode
+  Cycle or duplicate detection | does it loop, where does the loop start, find the duplicate => floyd, brent
+  Reverse a list, a part, or in groups | reverse linked list, reverse between, reverse k group, swap pairs => ll-reverse
+  Find a position or compare two lists | middle, nth from end, intersection, palindrome list, merge two sorted lists => ll-merge-mid, two-pointers, ll-basics
+  Sort the list | sort list in O(n log n) => ll-mergesort
+  Merge K sorted lists | k lists => k-way-merge
+  Copy a list with random pointers | deep copy => ll-clone
+  List with child pointers | flatten a multilevel list => ll-flatten
+  Design a structure on top of a list | LRU cache, LFU, queue, stack, XOR list
+    Cache with eviction | LRU or LFU => lru-cache
+    Plain stack, queue or deque | implement with a list => stack-queue-impl
+    Memory efficient doubly linked list | XOR link => xor-ll
+Binary tree / BST / N-ary tree | root, TreeNode, left, right, children
+  Visit nodes in an order | traversal, level order, zigzag, views, flatten
+    DFS orders (inorder, preorder, postorder), recursive or iterative | stack => tree-traversal, morris
+    Level by level, zigzag, side views, vertical order | BFS with a queue => tree-views
+  Compute a value from the subtrees | height, diameter, balanced, max path sum, same tree, symmetric, count nodes => tree-postorder-dp, tree-traversal
+  Find an ancestor | lowest common ancestor, kth ancestor, distance between nodes
+    One or few LCA queries => lca
+    Many ancestor queries on a big tree | binary lifting table => binary-lifting
+    Batch of offline LCA queries | Tarjan => tarjan-lca
+  The tree is a binary search tree | BST, sorted order by structure
+    Search, insert, delete, validate, kth smallest, floor, ceil | basic operations => bst-ops
+    Iterator or two sum in a BST | next smallest, find target => bst-iterator
+    I must keep the tree balanced | self-balancing | AVL, red-black, treap, splay, skip list, B-tree => avl, red-black, splay-treap, skip-list, btree
+  Build a tree from data or turn it into a string | construct from preorder and inorder, serialize, deserialize => tree-build
+  Optimize over a tree (choose nodes) | house robber III, cameras, independent set => dp-tree
+  Many queries on one tree | subtree, path or whole tree
+    Subtree sum or update | flatten with entry and exit times => euler-tour
+    Path queries or updates | heavy-light decomposition => hld
+    Count paths with a property | centroid decomposition => centroid
+    Answer for every node as root | sum of distances in tree => rerooting
+Graph / network / grid | nodes, edges, vertices, connections, matrix, grid, board
+  Grid or matrix of cells | m x n board, islands, maze, 4 directions
+    Count or label connected regions | number of islands, flood fill, surrounded regions => grid-islands
+    Fewest steps from a start to a target | shortest path in a binary matrix, word ladder => bfs-dfs
+    Spread from many sources at once | rotting oranges, walls and gates, nearest zero => multi-bfs
+    Minimum cost or effort path (weights on cells) | path with minimum effort, swim in rising water => dijkstra
+    Count the paths or minimum sum path | unique paths, minimum path sum => dp-grid
+    Find a word or a path with choices and undo | word search, rat in a maze, knight's tour => rat-maze
+    Pathfinding with a good heuristic | A star, sliding puzzle => a-star
+    Search inside a sorted matrix => bs-rotated
+  Connectivity or grouping | are they connected, number of components, provinces, accounts merge
+    Static graph, count or find components => components, bfs-dfs
+    Groups merge over time or equality relations | union find, redundant connection, equations => dsu
+    Is it a valid tree or does it have a cycle | cycle detection => cycle-detect, dsu
+    Can it be split into two groups with no conflicts | bipartite, possible bipartition => bipartite
+    Critical connections or cut vertices | bridges, articulation points => bridges
+    Mutually reachable groups in a directed graph | strongly connected => scc
+  Order with dependencies | prerequisites, course schedule, build order, alien dictionary => toposort, alien-dict
+  Shortest path | minimum distance, cheapest route, fewest edges
+    Unweighted edges | fewest edges => bfs-dfs
+    Weights are only 0 or 1 | minimum flips => bfs-01
+    Small integer weights with a queue based relaxation => spfa-dial
+    Non-negative weights | network delay, cheapest path => dijkstra
+      Extra state such as stops left, keys or fuel => state-dijkstra
+    Negative weights, at most K edges or a negative cycle | cheapest flights within k stops, arbitrage => bellman-ford
+    All pairs of nodes with small V | city with fewest neighbors, transitive closure => floyd-warshall
+    All pairs on a sparse graph with negative edges => johnson
+    Directed acyclic graph | longest path in a DAG, parallel courses, count paths => dag-paths, dp-dag
+    Second or kth shortest path => yen-k-shortest
+    Large graph with a heuristic => a-star
+  Connect everything at the lowest total cost | minimum spanning tree, min cost to connect points => mst, boruvka, dsu
+  Use every edge or every node exactly once | reconstruct itinerary, visit all nodes, color with m colors
+    Every edge once | Euler path => euler-path
+    Every node once, n at most 20 | Hamiltonian path, TSP => tsp-bitmask
+    Color or assign with constraints | m coloring => graph-color-bt
+  Flow, matching or assignment | max flow, bipartite matching, assign workers to tasks, stable pairs
+    Maximum flow or minimum cut => max-flow, karger
+    Maximum bipartite matching => hopcroft-karp
+    Minimum cost assignment => hungarian
+    Stable matching with preferences => gale-shapley
+  Edges appear and disappear over time | offline dynamic connectivity => rollback-dsu, offline-queries
+  Clauses of two choices (satisfiable?) | 2-SAT => bcc-2sat
+  Importance or communities | page rank, clustering a network => pagerank, louvain
+  Represent or copy a graph | adjacency list, clone graph => graph-repr
+  Grid walk, spiral, rotate or fill in place | spiral matrix, rotate image, set matrix zeroes, diagonal traverse, game of life => matrix-traversal, simulation
+Numbers, math and bits | integer n, modulo, divisors, primes, binary, power
+  Divisibility, gcd or lcm | common divisor, reduce fraction, water jug => gcd-lcm
+  Primes and factors | count primes, prime factors, smallest prime factor
+    Many numbers or a range => sieve
+    One huge number (64-bit) => primality
+  Answer modulo 1e9+7 or huge powers | power, pow(x, n), large count => fast-pow, mod-inverse, ncr-mod
+  Count arrangements or combinations | nCr, Catalan, unique paths in closed form => ncr-mod, inclusion-exclusion
+  Congruence systems | CRT, Lucas => crt-lucas
+  Multiply huge numbers or polynomials | big multiplication, convolution => karatsuba, fft-ntt
+  Solve a system of linear equations | determinant, XOR basis => gauss
+  Linear recurrence with n up to 1e18 | fibonacci of a huge n => matrix-exp
+  Count numbers in [L, R] with a digit property | digit constraints => digit-dp
+  Bit tricks | binary representation, power of two, xor
+    Pairs cancel (single number, missing number, duplicate) => xor-tricks
+    Count set bits, check or flip a bit, power of two => bit-basics, popcount
+    All subsets or submasks of a small set | masks => subset-mask, gosper
+    Gray code => gray-code
+    Maximum XOR => xor-trie
+  Probability or expected value | dice, random walk, expected number of steps => dp-probability, monte-carlo
+  Toy cryptography | RSA, Diffie-Hellman => rsa-dh
+Stack, queue or expression | stack, queue, push, pop, brackets, deque
+  Valid brackets or minimum fixes => balanced-parens
+  Evaluate or convert an expression | calculator, reverse polish, infix to postfix => calculator, expr-convert
+  Next greater or smaller element => monotonic-stack
+  Largest rectangle => histogram
+  Design a stack or queue | min stack, queue with stacks, circular queue => min-stack, stack-queue-impl
+  Maximum in a sliding window => sliding-max-deque
+  Celebrity in a party => celebrity
+  Trapping rain water => trapping-rain
+  Cancel, collide or reduce pairs as you scan | adjacent duplicates, asteroid collision, decode string, remove k digits => stack-simulation, monotonic-stack
+Intervals, meetings or schedules | start and end times, meeting rooms, events
+  Merge, insert or find overlaps | merge intervals, insert interval, employee free time => merge-intervals
+  Maximum meetings or minimum removals | activity selection, non-overlapping intervals, burst balloons => interval-scheduling
+  Minimum rooms or platforms needed | meeting rooms II => interval-scheduling, merge-intervals, heap-lazy
+  Union area or skyline | skyline problem, rectangle area => skyline, geo-sweep
+  Jobs with deadlines and profit => job-sequencing
+  Tasks with cooldown or reorder so equals are apart => heap-greedy
+  CPU scheduling or page replacement => scheduling-paging
+What does the question ask for? | count, minimum, maximum, all, exists, kth
+  List ALL solutions | generate all, return every combination, all permutations, all ways to place
+    Subsets or every selection => subsets, combinations, combination-sum
+    Orderings => permutations
+    Board placement with constraints | N-queens, sudoku => nqueens, sudoku, backtrack-template
+    Split a string into valid parts => pal-partition, string-construct-bt
+    Branch and prune for an optimum on small input => branch-bound
+    Exact cover => dlx
+  COUNT the number of ways | how many ways, number of distinct, number of paths, modulo 1e9+7
+    Choices along a line or stairs => dp-1d, dp-foundations
+    Items with a target (order does not matter or does) => knapsack
+    Paths on a grid => dp-grid
+    Two strings alignment => dp-string
+    Numbers in a range with a digit property => digit-dp
+    Closed form with nCr or Catalan => ncr-mod
+    Huge n with a linear recurrence => matrix-exp
+    Subsets with small n => dp-bitmask
+  MINIMUM or MAXIMUM value | minimize, maximize, least, most, longest, shortest, cheapest
+    A greedy choice is provably safe | sort and pick, intervals, jumps, gas, candy => greedy-foundations, interval-scheduling, jump-game, gas-station, candy, fractional-knapsack, huffman
+    Needs trying choices with overlapping subproblems | state and transition => dp-foundations, dp-1d, dp-grid, knapsack, dp-string, lis, dp-partition, dp-stocks, dp-tree, dp-bitmask
+    My DP is correct but too slow | optimize the transition
+      Transition is a min over lines (slope and intercept) => cht-lichao
+      Optimal split point moves monotonically => dc-opt, knuth-opt
+      Transition looks back at a sliding window of earlier states => mono-queue-dp
+      Sums over all submasks or supermasks => sos-dp
+      Tiling a narrow strip cell by cell => profile-dp
+      Boolean reachability table is too big => bitset-opt
+    Search over the answer value itself | smallest x such that feasible => bs-answer
+    Shortest path in a graph => dijkstra, bfs-dfs, bellman-ford
+    Contiguous subarray or substring => kadane, sliding-window
+  YES or NO (is it possible?) | can, is it possible, does there exist, feasible
+    Reach the end or a target state => jump-game, bfs-dfs, knapsack
+    Fits a capacity after a transformation | search the answer and check => bs-answer
+    Connected or cycle in a graph => dsu, cycle-detect, components
+    Two player game: who wins | minimax, stone game, nim => minimax, nim-grundy, alpha-beta
+  KTH or TOP K | kth smallest, k closest, k most frequent => top-k, quickselect, two-heaps, k-way-merge
+  ORDER or SEQUENCE | arrange, schedule, order of tasks => toposort, sort-comparators, interval-scheduling
+Use the constraints | n up to 10^5, n up to 20, n up to 500, 10^18 ...
+  n at most about 10 | permutations or brute force => permutations, backtrack-template
+  n at most about 20 | 2^n states => subset-mask, dp-bitmask, tsp-bitmask
+  n at most about 40 | split into halves => meet-middle
+  n at most about 500 | n^3 is fine => floyd-warshall, dp-partition
+  n at most about 5000 | n^2 is fine => dp-string, dp-foundations, palindrome-expand
+  n at most 10^5 or 10^6 | n log n or n is needed
+    Sorting or binary search is the hint => binary-search, merge-sort
+    Window or pointer scan is the hint => sliding-window, two-pointers
+    Heap or priority is the hint => top-k, heap-greedy
+    Data structure with queries is the hint => fenwick, segment-tree, dsu
+  n or values up to 10^9 or 10^18 | logarithmic or math solution => fast-pow, matrix-exp, gcd-lcm, bs-answer
+  Many queries on static data | precompute => prefix-sum, sparse-table, binary-lifting
+Design a data structure or system component | design, implement, API, class with methods
+  Cache with eviction | LRU, LFU => lru-cache, caching-policies
+  Stream of numbers or events | running statistics, frequent items, uniques
+    Running median => two-heaps
+    Top K or frequent items in a stream => misra-gries, count-min, top-k
+    Count of distinct items => hyperloglog
+    Is this item possibly seen before => bloom-filter
+    Random sample => reservoir
+  Prefix search, autocomplete or dictionary | trie => trie-core
+    Memory efficient or compressed prefix structures | IP routing, ternary search tree => radix-tree, tst
+  Range queries with updates => fenwick, segment-tree, sqrt-decomp
+  Priority queue variants | meldable heaps, decrease key, d-ary => heap-basics, mergeable-heaps, leftist-dary
+  Ordered collection with rank or nearest neighbour | order statistic, floor, ceil => ordered-set, bst-ops, skip-list
+  Hash table internals | collisions, resize, open addressing => hash-scratch, cuckoo-robin
+  Rate limiting | allow N requests per window => rate-limiter
+  Distribute work or data across servers | sharding, routing => consistent-hash, load-balancing
+  Distributed coordination | leader election, event ordering, unique ids, retries
+    Leader election and log replication => consensus
+    Ordering events across machines => vector-clock-gossip
+    Unique ids across machines => snowflake-id
+    Retry without a thundering herd => backoff
+  Storage engines and indexes | B-tree, LSM, Merkle => btree, lsm-tree, merkle-tree
+  Spatial or nearby search | quadtree, k-d tree, geohash => quad-kd, rtree-geohash
+  Text search or recommendations | inverted index, nearest neighbours => inverted-index, similarity-search
+  Text editor with fast middle edits => rope
+  Operating system resources | deadlock safe state => bankers, scheduling-paging
+  Operations must all be O(1) on average (insert, delete, random, get) | insert delete getrandom, all O(1), hit counter, snapshot array => hash-array-design, lru-cache
+Geometry, games and randomness | points, polygons, players, probability, random
+  Points, lines and polygons | geometry
+    Orientation or segment intersection => orientation
+    Polygon area => shoelace
+    Convex hull or fence => convex-hull
+    Farthest pair on a hull => rotating-calipers
+    Is a point inside a polygon => point-in-polygon
+    Closest pair of points => closest-pair
+    Sweep line over events => geo-sweep
+  Two players playing optimally | stone game, predict the winner, nim, tic tac toe
+    Score difference or win with DP => minimax
+    Search game tree with pruning => alpha-beta
+    Impartial game with piles => nim-grundy
+  Randomized algorithms | random pivot, sampling, hashing, min cut
+    Random shuffle or sample => fisher-yates, reservoir
+    Random pivot selection => quickselect
+    Randomized contraction min cut => karger
+    Monte Carlo versus Las Vegas => monte-carlo
+    Hashing against adversarial inputs => rand-hash
+  Points, squares, rectangles or lines on a plane, integers only | valid square, max points on a line, minimum area rectangle, boomerangs, detect squares => geo-hash
+Theory, analysis and sorting algorithms | explain, compare, complexity, which sort
+  Time or space complexity, recurrences, amortized cost | analyze the algorithm => complexity
+  Which sorting algorithm and why | stable, in place, adaptive, linear time
+    Small or nearly sorted input => simple-sorts
+    General purpose stable sort => merge-sort, hybrid-sorts
+    General purpose in-place sort => quick-sort, heap-sort
+    Integer keys in a small range => counting-sort, radix-sort, bucket-sort
+    Minimum number of writes => cycle-sort
+    Data does not fit in memory => external-sort
+    Exotic or parallel sorts => shell-comb, pancake, bitonic
+    Custom comparators and stability => sort-comparators
+  Divide and conquer questions | recurrence T(n)=aT(n/b)+f(n), split and combine => dc-paradigm, classic-dc, strassen, karatsuba
+  Hashing theory and probabilistic structures | collision, false positive, sketches => hash-scratch, bloom-filter, count-min, hyperloglog

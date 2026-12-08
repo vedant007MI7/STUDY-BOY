@@ -1,0 +1,216 @@
+=S Backend and APIs
+=T api-rest | REST fundamentals | Resources, HTTP verbs, statelessness | rest, restful, resource, stateless, hateoas, uniform interface
+**REST** models your API as **resources** (nouns) addressed by URLs and manipulated with standard HTTP verbs. Constraints: client-server, **stateless** requests (server keeps no session between calls), cacheable responses, uniform interface, layered system.
+- `GET /orders/42` read, `POST /orders` create, `PUT /orders/42` replace, `PATCH` partial update, `DELETE` remove.
+- Use plural nouns, no verbs in paths (`/orders`, not `/getOrders`).
+:code http
+GET /api/v1/orders/42 HTTP/1.1
+Accept: application/json
+:end
+:iq What does stateless mean in REST?
+Each request carries everything the server needs (auth token, parameters); the server stores no client session state between requests. This lets any instance serve any request and makes scaling out easy.
+:iq PUT vs PATCH?
+PUT replaces the whole resource (idempotent); PATCH applies a partial change (may or may not be idempotent depending on the operation).
+:iq Is REST the same as HTTP?
+No. REST is an architectural style; most REST APIs use HTTP, but HTTP can be used without following REST.
+:mcq Which is a RESTful URL for deleting order 42?
+- POST /deleteOrder?id=42
++ DELETE /orders/42
+- GET /orders/delete/42
+- PUT /orders/42/remove
+
+=T api-http-verbs | HTTP methods, safety and idempotency | Which verbs are safe and which can be retried | get post put delete patch idempotent safe
+**Safe** methods do not change state (GET, HEAD, OPTIONS). **Idempotent** methods give the same end state when repeated (GET, PUT, DELETE, HEAD, OPTIONS). POST is neither, PATCH is not guaranteed idempotent. Idempotency decides what a client or gateway may safely retry.
+:iq Why does idempotency matter?
+Networks fail and clients retry. If an operation is idempotent a retry cannot double-apply it; for POST (create payment) you need an **idempotency key** so the server deduplicates.
+:iq Is DELETE idempotent if the second call returns 404?
+Yes: idempotency is about server state (the resource is gone), not identical responses.
+:mcq Which method is NOT idempotent by definition?
+- PUT
+- DELETE
++ POST
+- GET
+
+=T api-status-codes | HTTP status codes | What each class means and which to return | 200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 502, 503
+- **2xx success**: 200 OK, 201 Created (with `Location`), 202 Accepted (async), 204 No Content.
+- **3xx redirect**: 301, 302, 304 Not Modified (caching).
+- **4xx client error**: 400 bad request, 401 unauthenticated, 403 forbidden (authenticated but not allowed), 404 not found, 409 conflict, 422 validation failed, 429 too many requests.
+- **5xx server error**: 500, 502 bad gateway, 503 unavailable, 504 gateway timeout.
+:iq 401 vs 403?
+401: we do not know who you are (missing or invalid credentials). 403: we know who you are but you are not allowed.
+:iq When return 202?
+When work is accepted but processed asynchronously; return a status URL or job id the client can poll.
+:iq 502 vs 503 vs 504?
+502: gateway got an invalid response from upstream; 503: service temporarily unavailable (overload/maintenance); 504: gateway timed out waiting for upstream.
+:mcq A resource is created. Which response is best?
+- 200 with empty body
++ 201 with a Location header
+- 204
+- 302
+
+=T api-auth | Authentication and authorization: JWT, OAuth2, OIDC | Who are you, what can you do | jwt, oauth2, openid connect, bearer token, access token, refresh token, scopes, claims, entra id
+**Authentication** proves identity; **authorization** decides permissions. **OAuth 2.0** is a delegation framework issuing **access tokens**; **OpenID Connect (OIDC)** adds an ID token for login on top of OAuth2. A **JWT** is a signed token (header.payload.signature) carrying claims; the API validates signature, issuer, audience, expiry. Short-lived access tokens + refresh tokens. In Azure use **Microsoft Entra ID** (formerly Azure AD).
+:code http
+GET /api/orders HTTP/1.1
+Authorization: Bearer eyJhbGciOi...
+:end
+:iq Authorization code flow with PKCE: why PKCE?
+For public clients (SPA/mobile) that cannot keep a secret: a one-time code verifier proves the app that started the flow is the one finishing it, preventing code interception.
+:iq Is a JWT encrypted?
+Normally only signed (JWS): anyone can read the payload, so never put secrets in it. Encryption (JWE) is separate.
+:iq How do you revoke a JWT?
+They are stateless, so keep lifetimes short, use refresh token rotation, and maintain a denylist or version claim if you must revoke early.
+:mcq The `aud` claim in a JWT identifies...
+- The user
++ The intended recipient API
+- The issuer
+- The expiry
+
+=T api-versioning | API versioning and compatibility | Change without breaking clients | versioning, breaking change, backward compatible, deprecation, semver
+Strategies: **URL** (`/v1/orders`), **header** (`api-version`), **media type**. Prefer **additive** changes (new optional fields, new endpoints) which are non-breaking; removing/renaming fields or changing meaning needs a new version. Announce deprecation with dates and `Sunset` headers.
+:iq What is a breaking change?
+Anything that can make an existing correct client fail: removing a field, changing a type, making an optional parameter required, changing error codes or semantics.
+:iq Which versioning style is best?
+URL versioning is the most visible and cache-friendly; header versioning keeps URLs clean. Choose one and be consistent; pair it with a deprecation policy.
+:mcq Adding a new optional JSON field to a response is usually...
++ Non-breaking
+- Always breaking
+- A new major version
+- Not allowed
+
+=T api-pagination | Pagination, filtering and sorting | Return large lists safely | pagination, offset, cursor, keyset, page size, limit
+**Offset** (`?page=3&size=20`) is simple but slow on big tables and unstable when data changes. **Cursor/keyset** (`?after=<token>`) is stable and fast (uses an indexed column). Always cap page size, return `next` links or tokens, and a total count only if cheap.
+:code sql
+-- keyset pagination in SQL Server
+SELECT TOP (20) Id, CreatedAt FROM Orders
+WHERE CreatedAt < @lastSeen ORDER BY CreatedAt DESC;
+:end
+:iq Why is OFFSET slow for deep pages?
+The database still reads and discards all skipped rows. Keyset pagination seeks directly using an index.
+:iq How do you keep pagination stable while data changes?
+Order by a unique, immutable key (id or created time + id) and use cursors based on it.
+:mcq Best for infinite scrolling feeds?
+- Large offsets
++ Cursor (keyset) pagination
+- Returning all rows
+- Random paging
+
+=T api-errors | Error handling and ProblemDetails | Consistent, machine-readable errors | problem details, rfc 7807, error response, validation, exception middleware
+Return a **consistent error shape**: RFC 7807 **ProblemDetails** (`type`, `title`, `status`, `detail`, `instance`, plus extensions like `errors`). Map exceptions to status codes in one place (middleware / exception filter), never leak stack traces, include a correlation id.
+:code json
+{ "type": "https://example.com/probs/validation", "title": "Validation failed", "status": 422,
+  "errors": { "email": ["must be a valid address"] }, "traceId": "00-abc-def-01" }
+:end
+:iq Where should you handle exceptions in ASP.NET Core?
+In global exception-handling middleware (`UseExceptionHandler` / `IExceptionHandler`), returning ProblemDetails, rather than try/catch in every controller.
+:iq What goes in the error body vs the logs?
+The body gets a safe message and a trace id; full details and stack trace go only to logs/telemetry correlated by that id.
+:mcq Validation failure on a well-formed request body is best returned as...
+- 500
++ 400 or 422 with details
+- 200
+- 404
+
+=T api-idempotency | Idempotency keys and safe retries | Make POST retry-safe | idempotency key, deduplication, retry, exactly once, payments
+The client sends a unique `Idempotency-Key` header with a POST. The server stores key -> result for a period; a repeat with the same key returns the stored result instead of re-executing. Combine with unique constraints in the database for safety.
+:iq How do you implement idempotency keys?
+Store (key, request hash, response) in a table with a unique constraint on key; if present return the saved response, if the same key has a different payload return 409/422.
+:iq Why not just rely on the client not retrying?
+Timeouts and network failures make the client unsure whether the request succeeded, so retries are unavoidable.
+
+=T api-rate-limit | Rate limiting and throttling | Protect the API from overload and abuse | rate limit, throttling, 429, token bucket, sliding window, retry-after
+Limit requests per client/key/IP. Algorithms: **fixed window**, **sliding window**, **token bucket**, **leaky bucket**. Return **429** with `Retry-After`. Enforce at the edge (API Management, gateway) and optionally in the app (ASP.NET Core `RateLimiter` middleware).
+:iq Where should rate limiting live?
+At the gateway/edge for coarse limits (cheap, shields the app), and in the app for business-specific limits (per tenant or per endpoint).
+:iq What should a client do on a 429?
+Respect `Retry-After`, back off exponentially with jitter, and avoid retry storms.
+:mcq Which algorithm allows controlled bursts?
+- Fixed window
++ Token bucket
+- Random drop
+- FIFO queue
+
+=T api-caching | HTTP caching and ETags | Avoid recomputation with Cache-Control, ETag, CDN | cache-control, etag, if-none-match, 304, cdn, redis, cache aside
+`Cache-Control: max-age=60` lets clients/CDNs reuse responses. **ETag** + `If-None-Match` gives conditional requests returning **304** (no body). Server-side: **cache-aside** with Redis (read cache, on miss load DB and store). Invalidation is the hard part: use short TTLs, versioned keys, or event-based eviction.
+:iq Cache-aside vs write-through?
+Cache-aside: app populates cache on miss. Write-through: writes go through the cache to the DB, keeping the cache fresh at the cost of write latency.
+:iq What is cache stampede and how do you prevent it?
+Many requests miss at once after expiry and hammer the DB. Use request coalescing/locks, jittered TTLs, or serve stale while revalidating.
+
+=T api-gateway | API gateway and reverse proxy | Single entry point for routing, auth, throttling | api gateway, api management, apim, reverse proxy, nginx, yarp, bff
+A **gateway** sits in front of services: routing, TLS termination, authentication, rate limiting, caching, request transformation, observability. Azure: **API Management (APIM)**, **Application Gateway**, **Front Door**. In .NET: **YARP**. A **BFF** (backend for frontend) tailors an API per client type.
+:iq API Gateway vs load balancer?
+A load balancer distributes traffic across instances (often L4/L7 without business rules); a gateway adds API-level concerns (auth, quotas, transformations, versioning).
+:iq Risks of a gateway?
+It can become a single point of failure/bottleneck and a place where business logic leaks; run it highly available and keep it thin.
+
+=T api-grpc-graphql | gRPC, GraphQL, REST and WebSockets | Choosing the right protocol | grpc, protobuf, graphql, websocket, signalr, server sent events
+- **REST/JSON**: simple, cacheable, universal.
+- **gRPC**: HTTP/2 + Protobuf, fast, typed contracts, streaming; great service-to-service.
+- **GraphQL**: client chooses fields, one endpoint; beware N+1 and complexity limits.
+- **WebSockets / SignalR**: bidirectional real time (chat, dashboards).
+- **SSE**: one-way server push.
+:iq When choose gRPC over REST?
+Internal microservice calls needing low latency, strong contracts and streaming. Browsers need gRPC-Web, so public APIs often stay REST.
+:iq What is the N+1 problem in GraphQL/ORMs?
+One query for a list plus one per item for related data. Fix with batching (DataLoader) or eager loading/joins.
+
+=T api-cors | CORS and browser security | Why the browser blocks cross-origin calls | cors, same origin, preflight, options, csrf, xss
+Browsers enforce the **same-origin policy**. **CORS** lets a server allow specific origins via headers (`Access-Control-Allow-Origin`, methods, headers). Non-simple requests trigger a **preflight** `OPTIONS`. CORS is a browser protection, not server auth. Do not use `*` with credentials; allow only known origins.
+:iq Why do I get a CORS error from Postman-free curl calls working fine?
+CORS is enforced only by browsers. curl and Postman ignore it, so the API works there but the browser blocks the response without the right headers.
+:iq CSRF vs XSS?
+CSRF tricks a logged-in browser into sending an unwanted request (mitigate with anti-forgery tokens, SameSite cookies). XSS injects script into your page (mitigate with output encoding and CSP).
+
+=T api-resilience | Resilience: retries, timeouts, circuit breaker | Survive failing dependencies | retry, exponential backoff, jitter, circuit breaker, bulkhead, timeout, polly, fallback
+Distributed calls fail. Patterns: **timeouts** (never wait forever), **retry with exponential backoff and jitter** (only for transient, idempotent calls), **circuit breaker** (stop calling a failing dependency, probe later), **bulkhead** (isolate resources), **fallback**. In .NET use **Polly** / `Microsoft.Extensions.Http.Resilience`.
+:code cs
+builder.Services.AddHttpClient("pay").AddStandardResilienceHandler();   // retry + circuit breaker + timeout
+:end
+:iq Why add jitter to retries?
+Without it, many clients retry at the same instants and re-overload the recovering service (thundering herd).
+:iq Circuit breaker states?
+Closed (calls pass), Open (calls fail fast), Half-open (a few trial calls to test recovery).
+:mcq Retrying a non-idempotent POST blindly can cause...
+- Faster responses
++ Duplicate side effects
+- Lower latency
+- Cache hits
+
+=T api-microservices | Microservices vs monolith | Trade-offs of splitting a system | microservices, monolith, modular monolith, bounded context, saga, distributed transaction
+A **monolith** is one deployable: simple, fast to start. **Microservices** split by business capability, each independently deployable with its own data. Benefits: independent scaling/deploys, team autonomy. Costs: network failures, distributed data consistency, observability and operational overhead. A **modular monolith** is a good middle path. Use **sagas** (compensations) instead of distributed transactions.
+:iq When would you NOT use microservices?
+Small team, unclear domain boundaries, early product stage. The ops and consistency costs outweigh benefits.
+:iq How do you handle a transaction across services?
+Saga pattern: a sequence of local transactions with compensating actions, coordinated by choreography (events) or orchestration (a coordinator); aim for eventual consistency.
+
+=T api-messaging | Messaging: queues, topics, events | Decouple with asynchronous communication | message queue, pub sub, service bus, kafka, dead letter, at least once, outbox
+A **queue** delivers each message to one consumer (work distribution); a **topic** fans out to many subscribers. Delivery is typically **at least once**, so make consumers **idempotent**. Use **dead-letter queues** for poison messages, **outbox pattern** to publish reliably with a DB change. Azure: **Service Bus** (enterprise messaging), **Event Hubs** (streaming), **Event Grid** (reactive events), **Storage Queues** (simple).
+:iq Queue vs topic?
+Queue: competing consumers, one handles each message. Topic: publish-subscribe, each subscription gets a copy.
+:iq What is a dead-letter queue?
+A holding queue for messages that cannot be processed (exceeded retries, expired, rejected) so they do not block the main flow and can be inspected.
+:mcq With at-least-once delivery consumers must be...
+- Single threaded
++ Idempotent
+- Stateless only
+- Faster
+
+=T api-openapi | OpenAPI/Swagger and contract-first design | Describe the API in a machine-readable spec | openapi, swagger, contract first, swashbuckle, codegen, postman
+An **OpenAPI** document describes endpoints, schemas, auth, and errors. Use it for docs (Swagger UI), client code generation, contract tests and gateway import (APIM). Contract-first: design the spec, then implement; code-first: generate the spec from controllers (Swashbuckle / built-in OpenAPI in .NET).
+:iq Why is a contract valuable?
+It decouples teams (front-end and back-end build in parallel), enables validation and generated clients, and catches breaking changes in CI.
+
+=T api-observability | Logging, tracing and health checks | Know what the API is doing | structured logging, correlation id, opentelemetry, serilog, health check, liveness, readiness
+Use **structured logs** (JSON with fields), a **correlation/trace id** across services, **metrics** (latency, errors, saturation) and **distributed tracing** (OpenTelemetry). Expose `/health/live` and `/health/ready` for orchestrators. Never log secrets or personal data.
+:iq Liveness vs readiness?
+Liveness: is the process alive (restart if not). Readiness: can it serve traffic now (remove from load balancer if not, e.g. DB down).
+:iq What is a correlation id?
+An id generated at the edge and propagated through all calls and logs so one request can be traced across services.
+
+=T api-security | API security checklist | OWASP API top risks and defences | owasp, injection, bola, mass assignment, tls, secrets, input validation
+Top risks: **broken object level authorization (BOLA)** (user changes `/orders/42` to another id), broken authentication, excessive data exposure, **mass assignment**, injection (use parameterised queries), security misconfiguration, missing rate limits. Always use HTTPS, validate input, authorise every object access server-side, store secrets in Key Vault, least privilege.
+:iq What is BOLA/IDOR and how to prevent it?
+Accessing another user's object by guessing ids. Check ownership/permissions for every request on the server; do not trust client-supplied ids alone.
+:iq How do you prevent SQL injection?
+Parameterised queries / ORM parameters, never string concatenation; least-privilege DB accounts.

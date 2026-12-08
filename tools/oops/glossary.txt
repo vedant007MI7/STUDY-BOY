@@ -1,0 +1,98 @@
+Abstract class|A class that cannot be instantiated and may have abstract methods that subclasses must implement.
+Abstraction|Showing essential behaviour and hiding implementation detail.
+Access modifier|Keyword (public, protected, private) controlling who can use a member.
+Aggregation|Weak has-a: the part can outlive the whole.
+Anonymous class|Unnamed class defined and instantiated in one expression.
+Association|A general relationship where objects know or use each other.
+Attribute|A field or property that stores state in an object.
+Base class|The parent class that others inherit from (also superclass).
+Binding (static/dynamic)|Deciding which method to call at compile time or at runtime.
+Cohesion|How strongly the parts of a class belong together.
+Composition|Strong has-a: the part lives and dies with the whole.
+Constructor|Special method that initialises a new object.
+Copy constructor|Constructor that creates an object from another of the same class.
+Coupling|Degree to which one class depends on another.
+Class|A blueprint defining fields and methods for objects.
+Delegation|Passing a task to another object that holds the logic.
+Dependency|A class uses another temporarily, e.g. as a parameter.
+Dependency injection|Supplying an object's collaborators from outside.
+Derived class|A class that inherits from another (subclass, child).
+Destructor|Method run when an object is destroyed (C++).
+Diamond problem|Ambiguity when a class inherits the same base through two paths.
+Duck typing|Using an object based on what it can do, not its declared type.
+Dynamic dispatch|Choosing the method at runtime from the object's real type.
+Encapsulation|Bundling data with methods and restricting direct access.
+Enum|A fixed set of named constants.
+Equals/hashCode contract|Equal objects must have equal hash codes.
+Exception|An object signalling an error, thrown and caught.
+Factory|An object or method that creates other objects.
+Field|A variable that belongs to an object or class.
+Final/sealed|Prevents overriding, reassigning or subclassing.
+Friend function|C++ function allowed to access private members.
+Garbage collection|Automatic freeing of unreachable objects.
+Generics|Writing code parameterised by type.
+Getter/setter|Methods that read or write a field.
+God class|A class that knows and does too much.
+Heap|Memory region where objects live.
+Immutable|Cannot change after creation.
+Inheritance|A class acquiring fields and methods from another.
+Inner class|A class defined inside another class.
+Instance|One concrete object created from a class.
+Interface|A contract of methods a class promises to provide.
+Invariant|A condition that must always hold for an object's state.
+Late binding|Same as dynamic dispatch.
+Law of Demeter|Only talk to your immediate collaborators.
+Liskov Substitution|Subtypes must be usable in place of their parent.
+Method|A function defined inside a class.
+Method chaining|Calls that return the object so they can be strung together.
+Mixin|Reusable set of methods added to a class without inheritance.
+Mock|A test double that verifies interactions.
+Namespace|A scope that groups names to avoid clashes.
+Null object|A harmless stand-in used instead of null.
+Object|A runtime instance with state and behaviour.
+Overloading|Same method name with different parameters.
+Overriding|A subclass replacing an inherited method.
+Package-private|Visible only within the same package (Java).
+Polymorphism|One interface, many forms of behaviour.
+Prototype|The object another object inherits from in JavaScript.
+Protected|Visible to the class and its subclasses.
+Pure virtual function|Virtual function without a body, making a class abstract.
+RAII|Tying resource lifetime to object lifetime (C++).
+Reference|A variable that points to an object.
+Reflection|Inspecting and modifying classes at runtime.
+Realization|A class implementing an interface.
+Responsibility|A reason for a class to change.
+Shallow copy|Copy that shares nested objects with the original.
+Deep copy|Copy that duplicates nested objects too.
+Singleton|A class with exactly one instance.
+SOLID|Five design principles: SRP, OCP, LSP, ISP, DIP.
+Static member|Belongs to the class, not an instance.
+Stub|A test double returning canned data.
+Subclass|A class that extends another.
+Superclass|The class that is extended.
+Template method|Base class defines the algorithm skeleton, subclasses fill in steps.
+this|Reference to the current object.
+Trait|Reusable behaviour unit composed into a class.
+Type erasure|Removal of generic type info at runtime (Java).
+UML|Unified Modeling Language, diagrams for design.
+Value object|An immutable object defined by its values.
+Virtual function|A method that can be overridden and resolved at runtime.
+Visibility|Where a member can be accessed from.
+Vtable|Table of method pointers used for virtual calls.
+YAGNI|Do not build what you do not need yet.
+Aggregate|A cluster of objects treated as one unit with a root that enforces invariants (DDD).
+Backpressure|Slowing producers when consumers cannot keep up, usually with a bounded queue.
+Bounded context|A boundary within which a domain term has one meaning (DDD).
+Condition variable|Synchronisation primitive to wait until a condition becomes true.
+Domain event|A fact that happened in the domain, such as OrderPlaced.
+Dual write problem|Updating a database and a broker without a shared transaction.
+Hexagonal architecture|Domain in the centre with ports and adapters around it.
+Idempotent|An operation that has the same effect when repeated.
+Optimistic locking|Detecting write conflicts by comparing a version number.
+Outbox pattern|Persist events in the same DB transaction, publish them afterwards.
+Pessimistic locking|Locking data before changing it.
+Port and adapter|Interface the core needs, and the infrastructure code implementing it.
+Repository|Collection-like interface for loading and saving aggregates.
+Spurious wakeup|A thread waking from a wait without the condition being true.
+Token bucket|Rate limiting where tokens refill over time and each request spends one.
+Use case|One application action orchestrating domain objects through ports.

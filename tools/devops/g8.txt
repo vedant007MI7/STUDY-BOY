@@ -1,0 +1,171 @@
+=S Azure services
+=T wa-deploy | Web Apps: deployment methods | How code reaches App Service | zip deploy, run from package, kudu, scm, ftp, github actions, azure devops, container deploy, webdeploy, slot deployment, az webapp deploy
+Options: **CI/CD pipeline** (Azure DevOps / GitHub Actions, preferred), **ZIP deploy** / `az webapp deploy`, **Run From Package** (app runs from a read-only zip, atomic and fast), **container image** from ACR (Web App for Containers), Web Deploy (Visual Studio), FTP (avoid). **Kudu** (`<app>.scm.azurewebsites.net`) is the management site (logs, console, process explorer).
+:code bash
+az webapp deploy --resource-group rg-portal --name app-portal --src-path app.zip --type zip
+az webapp deployment slot swap -g rg-portal -n app-portal --slot staging --target-slot production
+:end
+:iq What is Run From Package?
+App Service mounts the deployment zip as the read-only wwwroot; deployments are atomic, cold start is faster, and files cannot be partly overwritten.
+:iq What is Kudu?
+The SCM/advanced tools site of an App Service: deployment engine, log stream, debug console, environment and process info.
+:iq Why not FTP deploy?
+It is manual, insecure/unauditable and not repeatable; use a pipeline.
+
+=T wa-config | Web Apps: configuration, slots, domains and TLS | Settings that matter | app settings, connection strings, slot setting, sticky, custom domain, managed certificate, https only, tls version, health check, always on, arr affinity, startup command
+**Application settings** become environment variables (override `appsettings.json`). Mark a setting **slot setting (sticky)** so it stays with the slot during a swap (e.g. prod DB connection). Add **custom domains** with managed certificates; enable **HTTPS Only** and minimum TLS 1.2. Turn on **Always On** (avoids idle unload), **Health check** (removes unhealthy instances from rotation), and consider disabling **ARR affinity** for stateless apps.
+:iq What is a sticky slot setting?
+A setting that does not move when slots are swapped; it stays with the slot (production keeps its own connection string).
+:iq What does Always On do?
+Keeps the app loaded so the first request after idle is not slow; needed for WebJobs/continuous work on Basic and above.
+:iq What does Health check do?
+App Service pings a path; instances failing repeatedly are taken out of the load balancer and may be replaced.
+
+=T wa-network | Web Apps: networking and access control | Private, locked-down web apps | vnet integration, private endpoint, access restrictions, service endpoint, hybrid connection, app service environment, ase, outbound ip, nat gateway, front door only
+**Inbound**: public by default; restrict with **Access Restrictions** (IP/VNet/Front Door ID) or make it private with a **Private Endpoint**. **Outbound**: **regional VNet integration** lets the app reach private resources (SQL private endpoint, on-premises over VPN); use a **NAT Gateway** for a fixed outbound IP. **Hybrid Connections** reach on-prem TCP endpoints without a VPN. **ASE** (App Service Environment) is a fully isolated single-tenant deployment.
+:iq VNet integration vs private endpoint?
+VNet integration is for the app's outbound traffic into a VNet; a private endpoint is for inbound traffic to the app over a private IP.
+:iq How lock an app so only Front Door can reach it?
+Access restriction using the AzureFrontDoor.Backend service tag plus the X-Azure-FDID header check.
+:iq When use an ASE?
+Compliance/isolation needs, very high scale, or fully private networking with dedicated hardware.
+
+=T wa-scale | Web Apps: plans, scaling and performance | Choose SKU, autoscale | app service plan, sku, free shared basic standard premium isolated, autoscale, scale rule, scale out, scale up, instance count, zone redundancy, per app scaling
+Tiers: Free/Shared (dev), **Basic**, **Standard** (slots, autoscale), **Premium v3** (more power, zone redundancy), **Isolated** (ASE). Autoscale rules scale **out** on metrics (CPU %, memory, HTTP queue) or schedules, with cooldown and min/max. Many apps can share a plan (cost saving, noisy neighbours). Enable zone redundancy for HA.
+:iq Which tier first supports deployment slots and autoscale?
+Standard.
+:iq App is slow under load. What do you check?
+Plan CPU/memory, instance count, autoscale rules, slow dependencies (SQL, external APIs), thread pool starvation, connection limits, and App Insights traces.
+:iq Why can sharing one plan hurt?
+All apps in the plan share the same CPU/memory, so one noisy app affects others.
+
+=T wa-auth-diag | Web Apps: built-in authentication and troubleshooting | Easy Auth, logs, diagnostics | easy auth, authentication, entra login, token store, log stream, diagnose and solve problems, application insights, 502, 503, 500.30, kudu, memory dump
+**Built-in authentication (Easy Auth)** adds sign-in with Entra ID (or Google, GitHub...) without code; the platform injects identity headers. Troubleshoot with **Log stream**, **Diagnose and solve problems**, App Insights, **Kudu** console and dumps. Common: **500.30** = ASP.NET Core failed to start (see stdout/event logs), **502/503** = app crashed, overloaded or still starting, restart loops from memory exhaustion.
+:iq What is Easy Auth?
+Platform-level authentication in front of your app: unauthenticated requests are redirected to the identity provider before reaching code.
+:iq HTTP 500.30 in an ASP.NET Core app?
+The app failed to start: check app logs/log stream, missing settings or Key Vault access, wrong runtime version, and startup exceptions.
+:iq App restarts randomly. Why?
+Out-of-memory, unhandled exceptions, auto-heal rules, platform maintenance or swap, or health check failures.
+
+=T ad-groups | Entra ID: users, guests and groups | Who is in the directory | entra id, azure active directory, user, guest user, b2b, security group, microsoft 365 group, dynamic group, assigned membership, nested groups, group based licensing, role assignable
+**Users** (members) and **guests** (B2B external). **Groups** simplify access: **Security groups** grant access to resources; **Microsoft 365 groups** also give mailbox/Teams/SharePoint. Membership is **Assigned** (manual) or **Dynamic** (rule on attributes, e.g. `user.department -eq "Eng"`). Assign roles and licenses to **groups**, not people. **Role-assignable groups** can hold Entra roles. Nested groups work for some features but not all (limits apply).
+:iq Why assign access to groups, not users?
+Easier to audit and manage: change membership instead of re-granting permissions; supports joiner/mover/leaver processes.
+:iq Security group vs Microsoft 365 group?
+Security groups are for permissions; M365 groups also provide collaboration resources (shared mailbox, Teams, SharePoint) and can be used for access too.
+:iq What is a dynamic group?
+Membership is computed automatically from user/device attributes via a rule; users enter and leave as attributes change.
+:iq B2B guest users?
+External people invited into your tenant with their own identity (partner, contractor) and limited default permissions.
+:mcq Best practice for granting an Azure resource role to a team:
+- Assign to each user
++ Assign to a security group
+- Share an account
+- Use the owner role
+
+=T ad-apps | Entra ID: app registrations, service principals and permissions | How apps authenticate | app registration, enterprise application, service principal, client id, client secret, certificate, federated credential, redirect uri, delegated permission, application permission, admin consent, scope, app role
+An **app registration** is the application's definition (global); an **enterprise application (service principal)** is its instance in your tenant. Credentials: prefer **certificates** or **federated credentials / managed identity** over client secrets. Permissions: **Delegated** (acts on behalf of a signed-in user) vs **Application** (app-only, no user; needs **admin consent**). Expose your own API with **scopes** and **app roles**; clients request tokens for them.
+:iq App registration vs enterprise application?
+App registration is the template/definition in the home tenant; the enterprise application (service principal) is the local instance where assignments, SSO and consent are managed.
+:iq Delegated vs application permissions?
+Delegated: effective permissions are the intersection of the app and the signed-in user. Application: the app acts as itself with the full granted permission, so use sparingly.
+:iq Which OAuth flow for a SPA / web app / daemon?
+SPA: authorization code with PKCE; server web app: authorization code; daemon/service: client credentials.
+:iq Why avoid client secrets?
+They expire, leak and need rotation; use managed identity or workload identity federation.
+
+=T ad-security | Entra ID: Conditional Access, MFA, PIM and governance | Protect identities | conditional access, mfa, passwordless, pim, just in time, access reviews, identity protection, entitlement management, named locations, security defaults, break glass
+**MFA** and passwordless (FIDO2, Authenticator) protect sign-ins. **Conditional Access** = if-then policies (user, app, location, device compliance, risk -> require MFA/block). **PIM** gives just-in-time, time-bound, approved privileged roles. **Access reviews** recertify membership. **Identity Protection** detects risky sign-ins. Keep two **break-glass** emergency accounts excluded from CA and monitored.
+:iq What is Conditional Access?
+A policy engine evaluating signals (who, where, device, risk) to allow, block or require controls like MFA.
+:iq What does PIM add?
+Eligible (not permanent) role assignments activated just-in-time with justification/approval and expiry, with audit.
+:iq What is a break-glass account?
+A highly protected emergency admin account, excluded from CA policies, used if normal admin access is locked out.
+
+=T ad-hybrid | Active Directory (on-prem) vs Entra ID and hybrid identity | Bridging two worlds | active directory domain services, ad ds, domain controller, kerberos, ntlm, ldap, group policy, entra connect, password hash sync, pass through authentication, federation adfs, hybrid join, seamless sso, entra domain services
+**AD DS** is on-prem (domain controllers, Kerberos/NTLM/LDAP, Group Policy, OUs). **Entra ID** is cloud identity (OAuth/OIDC/SAML, no domain join concept, no GPO). **Entra Connect** syncs on-prem users/groups to the cloud with **Password Hash Sync** (simplest), **Pass-through Auth**, or federation (**AD FS**). **Hybrid joined** devices are joined to AD and registered in Entra. **Entra Domain Services** offers managed AD DS for lift-and-shift apps.
+:iq AD DS vs Entra ID?
+AD DS: on-prem directory with Kerberos/LDAP/GPO; Entra ID: cloud identity provider with modern protocols and SaaS/Azure access.
+:iq What is Entra Connect?
+The sync tool that copies identities from on-prem AD to Entra ID so users have one identity for both.
+:iq Password hash sync vs pass-through vs federation?
+PHS stores a hash of the hash in the cloud (simple, resilient); PTA validates against on-prem agents; federation delegates to AD FS (most complex).
+
+=T ad-dotnet | Entra ID in ASP.NET Core | Sign-in and protected APIs in code | microsoft identity web, addmicrosoftidentityweb, jwtbearer, msal, authorize, policy, claims, groups claim, role claim, token validation, on behalf of
+Use **Microsoft.Identity.Web**. Web API validates JWT bearer tokens (audience, issuer, scopes/roles); web apps use OpenID Connect. Authorise with `[Authorize]`, **scopes**, **app roles** and **policies**. Group membership arrives as a **groups claim** (large memberships overflow to Graph).
+:code cs
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+builder.Services.AddAuthorization(o =>
+    o.AddPolicy("Admins", p => p.RequireRole("Portal.Admin")));
+
+app.MapGet("/orders", () => Results.Ok()).RequireAuthorization("Admins");
+:end
+:iq How does an API validate a token?
+Verify signature (keys from the issuer metadata), issuer, audience, expiry, and required scope/role claims.
+:iq Groups claim problem?
+Tokens include only a limited number of groups; beyond that a "groups overage" claim is sent and you call Microsoft Graph, or use app roles instead.
+:iq Scopes vs roles?
+Scopes: delegated permissions for user-based access; roles: app roles assigned to users/groups or apps (application permissions).
+
+=T oai-basics | Azure OpenAI Service: concepts | Models, deployments and endpoints | azure openai, azure ai foundry, model deployment, gpt, embeddings model, endpoint, api key, entra id auth, region, quota, tokens per minute, ptu, provisioned throughput
+Azure OpenAI gives OpenAI models through Azure with enterprise security, private networking and regional data handling. Workflow: create a resource, **deploy a model** (you call the **deployment name**), call the endpoint. Auth: **Entra ID/managed identity** (preferred) or API key. Capacity: **Standard** (pay per token, quota in **TPM**/RPM) or **Provisioned throughput (PTU)** for predictable latency. Model names and availability change often: check current docs.
+:iq Azure OpenAI vs the OpenAI API?
+Same model families, but Azure adds Entra auth, private endpoints, regional deployment, content filtering, and Azure compliance.
+:iq What is a deployment?
+A named instance of a model version in your resource with its own capacity; your code addresses the deployment name.
+:iq Standard vs PTU?
+Standard is pay-per-token and shared (variable latency, rate limited); PTU reserves capacity for consistent throughput and latency.
+:iq Why use managed identity?
+No API key to leak or rotate; access via the Cognitive Services OpenAI User role.
+
+=T oai-api | Calling the model from .NET | Chat completions, tokens, parameters | chat completions, system prompt, messages, temperature, top p, max tokens, streaming, tokens, context window, azure.ai.openai, openai sdk, retry 429
+A chat request sends **messages** (system, user, assistant). **Tokens** are the billing/limit unit (input + output within the **context window**). **Temperature** controls randomness (low = focused); **max tokens** caps output; **streaming** returns partial output. Handle **429** (rate limit) with retry/backoff.
+:code cs
+using Azure.AI.OpenAI; using Azure.Identity; using OpenAI.Chat;
+var client = new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential());
+ChatClient chat = client.GetChatClient("my-gpt-deployment");
+var result = await chat.CompleteChatAsync(
+    new SystemChatMessage("You are a concise DevOps assistant."),
+    new UserChatMessage("Explain readiness vs liveness probes."));
+Console.WriteLine(result.Value.Content[0].Text);
+:end
+:iq What is a token?
+A chunk of text (roughly 3 to 4 characters in English); limits and cost are measured in tokens for both prompt and completion.
+:iq Temperature?
+Higher means more random/creative output; low (0 to 0.3) is better for deterministic, factual tasks.
+:iq How handle 429 errors?
+Exponential backoff with jitter, respect Retry-After, request more quota, spread across deployments, or use PTU.
+:iq Are LLM calls stateless?
+Yes: you must resend relevant conversation history each request.
+
+=T oai-rag | RAG: embeddings, vector search and Azure AI Search | Ground answers in your data | rag, retrieval augmented generation, embeddings, vector search, chunking, azure ai search, hybrid search, semantic ranker, grounding, hallucination, on your data
+**RAG** = retrieve relevant chunks from your data and put them in the prompt so the model answers from them. Steps: **chunk** documents, create **embeddings** (vectors), index in **Azure AI Search** (vector + keyword **hybrid** search, optional semantic ranking), at query time retrieve top-k, build a prompt with citations, generate. Reduces hallucination and avoids retraining; apply per-user **security trimming**.
+:iq Why RAG instead of fine-tuning?
+RAG uses fresh, private data without retraining, is cheaper to update and gives citations; fine-tuning changes style/behaviour.
+:iq What is an embedding?
+A numeric vector representing meaning; similar texts have nearby vectors, enabling semantic search.
+:iq Chunking trade-offs?
+Too large: noisy context and cost; too small: lost context. Use overlap and structure-aware splitting.
+:iq How reduce hallucinations?
+Ground in retrieved context, instruct to say "I don't know", return citations, lower temperature, evaluate regularly.
+
+=T oai-agents | Function calling, agents and prompt engineering | Make the model act | function calling, tool calling, agent, assistants, structured output, json schema, prompt engineering, few shot, system prompt, semantic kernel, azure ai foundry, evaluation
+**Function/tool calling**: you describe functions; the model returns a call with arguments; your code runs it and sends back the result. **Structured outputs** force JSON matching a schema. **Agents** loop: reason > call tools > observe. Frameworks: **Semantic Kernel**, Microsoft Agent Framework, **Azure AI Foundry** (build/evaluate/deploy). Prompting: clear role and instructions, examples (few-shot), constraints, step-by-step guidance. Always **evaluate** with test sets.
+:iq How does function calling work?
+The model outputs a structured request to call a named function; your application executes it and returns the result for the model to use in its answer.
+:iq Why structured output?
+Guarantees machine-readable responses that match a schema, simplifying integration.
+:iq What is Semantic Kernel?
+A Microsoft SDK (C#, Python, Java) to orchestrate LLMs, plugins/functions, memory and agents.
+
+=T oai-safety | Azure OpenAI: security, safety, cost and operations | Run it responsibly | content filtering, prompt injection, jailbreak, prompt shields, private endpoint, data privacy, abuse monitoring, token cost, caching, rate limit, observability, responsible ai, pii
+**Content filters** screen prompts/outputs (hate, violence, sexual, self-harm) with configurable severity; **Prompt Shields** help against **prompt injection** and jailbreaks. Security: private endpoint, disable key auth, RBAC, no secrets in prompts, **your data is not used to train the base models**. Operations: monitor tokens/latency/errors, set quotas, cache, trim prompts, choose smaller models where adequate, log carefully (PII). Treat model output as untrusted input.
+:iq What is prompt injection?
+Malicious text in user input or retrieved documents that tries to override your instructions or exfiltrate data; mitigate with isolation, filtering, least-privilege tools and output validation.
+:iq How control Azure OpenAI cost?
+Limit max tokens and context, cache results, pick the smallest suitable model, set quotas/budgets, batch non-urgent work, monitor usage per app.
+:iq Is my data used to train the models?
+Not by default for Azure OpenAI: prompts and completions are not used to train the underlying models (verify current terms for your tenant).

@@ -21,13 +21,13 @@ h1{margin:0;text-align:center;font-size:clamp(20px,4.6vw,34px);letter-spacing:4p
 .blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
 .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .card{grid-column:span 2;position:relative;background:#171033;border:3px solid #3b2a78;border-radius:8px;padding:12px 8px 10px;text-align:center;cursor:pointer;color:#fff;font:inherit;transition:transform .08s}
-.card:nth-child(4){grid-column:2/4}.card:nth-child(5){grid-column:4/6}
 .card svg{width:64px;height:64px;image-rendering:pixelated;display:block;margin:0 auto 8px;shape-rendering:crispEdges}
 .card .t{font-weight:900;letter-spacing:2px;font-size:13px;color:var(--yel)}
 .card .d{font-size:10px;color:#9fb0ff;margin-top:4px;min-height:24px;line-height:1.3}
 .card .s{font-size:9px;margin-top:6px;color:var(--grn);letter-spacing:1px}
 .card .n{position:absolute;top:5px;left:7px;font-size:10px;color:#6d5fc0}
 .card.sel{border-color:var(--pink);background:#241454;transform:translateY(-3px);box-shadow:0 0 0 2px #000,0 0 18px var(--pink),inset 0 0 14px #ff4fd855}
+.card:nth-child(7):nth-last-child(2){grid-column:2/span 2}.card:nth-child(8):last-child{grid-column:4/span 2}.card:nth-child(7):last-child{grid-column:3/span 2}
 .card.sel:before{content:"▶";position:absolute;left:6px;top:50%;color:var(--pink);animation:bl .6s steps(2) infinite}
 .card.sel svg{animation:hop .5s steps(2) infinite}@keyframes hop{50%{transform:translateY(-3px)}}
 .hint{margin-top:14px;text-align:center;font-size:10px;color:#8a82c9;letter-spacing:1px}
@@ -80,7 +80,7 @@ body.playing .playbar{display:flex}
 .panel .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.panel .row button,.panel .row label{font:inherit;font-size:12px;color:#120a24;background:var(--yel);border:0;padding:8px 12px;cursor:pointer;font-weight:900;letter-spacing:1px}
 .boot{position:absolute;inset:0;z-index:6;background:#000;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;letter-spacing:6px;color:var(--yel);animation:bootf 1.6s forwards;pointer-events:none}
 @keyframes bootf{0%{opacity:1}70%{opacity:1}100%{opacity:0;visibility:hidden}}
-@media(max-width:640px){.console{padding:12px 10px 18px;border-radius:16px 16px 26px 26px}.bezel{padding:8px}.screen{padding:12px 10px;min-height:0}.grid{grid-template-columns:repeat(2,1fr);gap:8px}.card,.card:nth-child(4),.card:nth-child(5){grid-column:auto}.card:nth-child(5){grid-column:1/-1}.card svg{width:44px;height:44px}.card .d{display:none}.sub{margin:8px 0}.brand .stripes{display:none}.dpad{width:104px;height:104px;transform:scale(.9)}.ab button{width:50px;height:50px}.mid{order:3;width:100%}.controls{flex-wrap:wrap}}
+@media(max-width:640px){.console{padding:12px 10px 18px;border-radius:16px 16px 26px 26px}.bezel{padding:8px}.screen{padding:12px 10px;min-height:0}.grid{grid-template-columns:repeat(2,1fr);gap:8px}.card,.card:nth-child(7):last-child,.card:nth-child(7):nth-last-child(2),.card:nth-child(8):last-child{grid-column:auto}.card:nth-child(7):last-child{grid-column:1/-1}.card svg{width:44px;height:44px}.card .d{display:none}.sub{margin:8px 0}.brand .stripes{display:none}.dpad{width:104px;height:104px;transform:scale(.9)}.ab button{width:50px;height:50px}.mid{order:3;width:100%}.controls{flex-wrap:wrap}}
 
 /* ---- LIGHT THEME ---- */
 :root{--scr:#f6f1e3;--pink:#d23a56;--yel:#e0a21b;--grn:#127a43;--blu:#2f6fb5;--red:#c23250}
@@ -171,7 +171,7 @@ body.immersive #menu.hidden{display:none!important}
       <h1>SELECT GAME</h1>
       <div class="sub">1-PLAYER · <span class="blink">PRESS A TO START</span></div>
       <div class="grid" id="grid"></div>
-      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-5 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
+      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-8 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
       <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bSplit">⧉ SPLIT SCREEN</button> <button id="bDisp">⚙ DISPLAY</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
     </div>
     <div id="stage"></div>
@@ -208,8 +208,15 @@ const GAMES=[
   icon:['............','BBBBBBBBBBBB','B..........B','B.BB.......B','B..........B','BBBBBBBBBBBB','BBBBBBBBBBBB','B.BB.....BBB','BBBBBBBBBBBB','....BBBB....','..BBBBBBBB..','............']},
  {id:'dsalab',t:'DSA LAB',d:'Topics, problems, mock rounds',c:['#d23a56','#a02440'],
   icon:['.....PP.....','....PPPP....','.....PP.....','...PP..PP...','..PPPP.PPPP.','...PP..PP...','.PP..PP..PP.','PPPP.PP.PPPP','.PP..PP..PP.','......PP....','.....PPPP...','......PP....']},
+ {id:'algotree',t:'ALGO TREE',d:'Find the algorithm for any problem',c:['#2bb59a','#1e8f86'],
+  icon:['.....TT.....','....TTTT....','.....TT.....','..TT.TT.TT..','.TTTT.TT.TTT','..TT..TT.TT.','...TT.TT.TT.','....TTTT....','.....TT.....','.....TT.....','...TTTTTT...','............']},
+ 
  {id:'algoviz',t:'ALGO VISUAL',d:'90 step-by-step animations',c:['#e07a1b','#b35a00'],
-  icon:['............','............','.........OO.','.....OO..OO.','.....OO..OO.','..OO.OO..OO.','..OO.OO..OO.','OOOO.OO.OOOO','OOOO.OO.OOOO','OOOOOOOOOOOO','OOOOOOOOOOOO','............']}
+  icon:['............','............','.........OO.','.....OO..OO.','.....OO..OO.','..OO.OO..OO.','..OO.OO..OO.','OOOO.OO.OOOO','OOOO.OO.OOOO','OOOOOOOOOOOO','OOOOOOOOOOOO','............']},
+ {id:'oops',t:'OOPS',d:'Every OOP concept, A to Z',c:['#7a4fc4','#5a37a0'],
+  icon:['............','...VVVVVV...','..VV....VV..','.VV..VV..VV.','VVVVVVVVVVVV','V....VV....V','V.VV.VV.VV.V','V....VV....V','V.VV.VV.VV.V','V....VV....V','VVVVVVVVVVVV','............']},
+ {id:'devops',t:'DEVOPS',d:'C#, SQL, Azure, K8s, CI/CD A to Z',c:['#2a8fd0','#1c6a9e'],
+  icon:['............','..CCCCCCCC..','.C........C.','C..CC..CC..C','C..CC..CC..C','C..........C','.C.CCCCCC.C.','..CC....CC..','.CC..CC..CC.','CC..CCCC..CC','.CC..CC..CC.','............']}
 ];
 const $=s=>document.querySelector(s);let sel=0,me=null,summary={},muted=localStorage.getItem('arc-mute')==='1';
 /* sound */
@@ -221,10 +228,10 @@ function px(g){const col={Y:g.c[0],G:g.c[0],B:g.c[0],P:g.c[0],O:g.c[0]};let r=''
 function ago(t){if(!t)return'NEW GAME';const s=(Date.now()-t)/1000;if(s<60)return'SAVED JUST NOW';if(s<3600)return`SAVED ${s/60|0}m AGO`;if(s<86400)return`SAVED ${s/3600|0}h AGO`;return`SAVED ${s/86400|0}d AGO`}
 function render(){const gr=$('#grid');gr.innerHTML='';GAMES.forEach((g,i)=>{const b=document.createElement('button');b.className='card'+(i===sel?' sel':'');const sm=summary[g.id]||{};b.innerHTML=`<span class="n">${i+1}P</span>${px(g)}<div class="t">${g.t}</div><div class="d">${g.d}</div><div class="s">${ago(sm.ts)}</div>`;b.onmouseenter=()=>{if(sel!==i){sel=i;sMove();hi()}};b.onclick=()=>{play(i)};gr.appendChild(b)});}
 function hi(){document.querySelectorAll('.card').forEach((c,i)=>c.classList.toggle('sel',i===sel))}
-function move(k){const pos=[[0,0],[2,0],[4,0],[1,1],[3,1]];const[p,r]=[pos[sel][0],pos[sel][1]];let n=sel;
- if(k==='left')n=(sel+4)%5;if(k==='right')n=(sel+1)%5;
- if(k==='up'){n=r===1?(sel===3?0:2):sel;if(r===0)n=sel}
- if(k==='down'){n=r===0?(sel<=1?3:4):sel}
+function move(k){let n=sel;
+ const L=GAMES.length;if(k==='left')n=(sel+L-1)%L;if(k==='right')n=(sel+1)%L;
+ if(k==='up'){n=sel>=3?sel-3:sel}
+ if(k==='down'){n=sel+3<L?sel+3:(sel<L-1&&Math.floor(sel/3)<Math.floor((L-1)/3)?L-1:sel)}
  if(n!==sel){sel=n;sMove();hi()}}
 let busy=false,pushed=false,panes=[];
 const stage=$('#stage');
@@ -287,7 +294,7 @@ $('#pbExit').onclick=()=>closeAll();$('#pbReload').onclick=()=>panes.forEach(p=>
 function key(k){if(!$('#picker').classList.contains('hidden')){if(k==='b')closePicker();return}if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(panes.length||busy){if(k==='b')closeAll();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')login();return}
  const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',' ':'a',Escape:'b',Backspace:'b',z:'b',x:'a'}[e.key];
- if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='5'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
+ if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='8'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{beep(0);key(b.dataset.k)});
 $('#sta').onclick=()=>key('a');$('#sel').onclick=()=>{if(me&&me.ok){sel=(sel+1)%5;sMove();hi()}};
 function toggleMute(){muted=!muted;localStorage.setItem('arc-mute',muted?'1':'0');$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';if(!muted)sMove()}
@@ -327,7 +334,7 @@ $('#go').onclick=login;
 $('#bOut').onclick=async()=>{await api('/api/logout',{method:'POST'});sBack();if(me&&me.passwordRequired)boot();else toast('NO PASSWORD SET, NOTHING TO LOCK')};
 function toast(m){$('#stat').textContent=m}
 function openP(h){$('#pbody').innerHTML=h;$('#panel').classList.remove('hidden');sOk()}function closeP(){$('#panel').classList.add('hidden');sBack()}$('#px').onclick=closeP;
-$('#bSave').onclick=async()=>{await load();openP(`<h2>SAVE FILES</h2><p>Everything you do inside the five games is stored in the database on the server and loads on any device that opens this address. Use these buttons for a safety copy.</p>
+$('#bSave').onclick=async()=>{await load();openP(`<h2>SAVE FILES</h2><p>Everything you do inside the eight games is stored in the database on the server and loads on any device that opens this address. Use these buttons for a safety copy.</p>
  <div class="row"><button onclick="location.href='/api/export'">⬇ DOWNLOAD BACKUP</button><label>⬆ RESTORE BACKUP<input type="file" id="rf" accept=".json" hidden></label></div>
  <p id="rmsg"></p>`+GAMES.map(g=>`<p>${g.t}: ${ago((summary[g.id]||{}).ts)} · ${((summary[g.id]||{}).bytes/1024|0)||0} KB</p>`).join(''));
  $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('/api/import',{method:'POST',body:await f.text()});$('#rmsg').textContent=r.ok?'RESTORED. REFRESH A GAME TO SEE IT.':'RESTORE FAILED';load()}};

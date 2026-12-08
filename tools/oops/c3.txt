@@ -1,0 +1,187 @@
+=S SOLID and design principles
+=T srp | S: Single Responsibility | A class should have one reason to change | solid, srp, cohesion
+Each class should serve one actor or concern. If a class handles business rules, formatting, persistence and email, any of those changing forces edits and risks bugs in the rest.
+:code js
+class Invoice { constructor(items){ this.items = items } total(){ return this.items.reduce((s,i)=>s+i.price,0) } }
+class InvoicePrinter { print(inv){ return 'TOTAL ' + inv.total() } }          // formatting split out
+class InvoiceRepo { save(inv){ console.log('saved', inv.total()) } }           // persistence split out
+const inv = new Invoice([{price:10},{price:5}]);
+console.log(new InvoicePrinter().print(inv)); new InvoiceRepo().save(inv);
+:end
+:iq How do you spot an SRP violation?
+Describing the class needs "and"; it imports unrelated libraries; unrelated changes touch the same file.
+:mcq SRP says a class should have...
++ One reason to change
+- One method
+- One field
+- One subclass
+:trap
+Splitting into tiny classes with no cohesion (over-engineering).
+
+=T ocp | O: Open/Closed | Open for extension, closed for modification | solid, ocp, strategy, polymorphism
+Add new behaviour by adding new code (new subclass or strategy), not by editing tested code. A `switch` on type that grows with each feature is the classic smell.
+:code js
+const discounts = { none: p => p, student: p => p * 0.9, festive: p => p * 0.8 };   // add entries, do not edit price()
+const price = (p, kind) => discounts[kind](p);
+discounts.vip = p => p * 0.7;
+console.log(price(100, 'vip'));
+:end
+:iq How do you apply OCP?
+Program against an abstraction and add implementations (strategy, decorator, plug-ins) instead of editing conditional logic.
+:trap
+Predicting every extension up front; apply OCP where change has actually happened.
+
+=T lsp | L: Liskov Substitution | Subtypes must be usable wherever the parent is expected | solid, lsp, contract, square rectangle, penguin
+If S is a subtype of T, you should be able to use S anywhere T is expected without surprising the caller: no stronger preconditions, no weaker postconditions, no new exceptions, invariants preserved.
+:code js
+class Rect { constructor(w,h){this.w=w;this.h=h} setW(w){this.w=w} setH(h){this.h=h} area(){return this.w*this.h} }
+class Square extends Rect { setW(w){this.w=this.h=w} setH(h){this.w=this.h=h} }
+function grow(r){ r.setW(5); r.setH(4); return r.area(); }
+console.log(grow(new Rect(1,1)), grow(new Square(1,1)));   // 20 vs 16: Square breaks the contract
+:end
+:iq Classic LSP violation?
+Square extends Rectangle (setting width changes height), or Penguin extends Bird with fly() that throws.
+:iq How do you fix it?
+Do not model with inheritance; use a common interface (Shape) or composition, or split capabilities (Flyable).
+:mcq A subclass throwing NotImplemented for an inherited method most likely violates...
+- SRP
++ LSP
+- DRY
+- KISS
+:trap
+Checking the type of an object (`instanceof`) in client code to work around a subtype: that is an LSP smell.
+
+=T isp | I: Interface Segregation | Many small interfaces beat one fat interface | solid, isp, fat interface
+Clients should not depend on methods they do not use. Split `Worker { work(); eat(); }` into `Workable` and `Feedable`; robots only implement `Workable`.
+:code js
+const Workable = { work(){ return 'working' } };
+const Feedable = { eat(){ return 'eating' } };
+class Human { work(){ return 'human works' } eat(){ return 'human eats' } }
+class Robot { work(){ return 'robot works' } }       // not forced to eat()
+console.log(new Human().work(), new Robot().work());
+:end
+:iq ISP symptom?
+Implementations with empty or throwing methods.
+:trap
+Taking ISP to one-method interfaces everywhere makes wiring noisy; group by client need.
+
+=T dip | D: Dependency Inversion | High-level code depends on abstractions, not concrete details | solid, dip, di, abstraction
+High-level policy (OrderService) should not depend on low-level details (MySqlRepo); both depend on an abstraction (OrderRepository). Combined with DI you can swap the database, test with a fake, and keep business code clean.
+:code js
+class OrderService { constructor(repo){ this.repo = repo } place(o){ this.repo.save(o); return 'placed' } }
+class MemRepo { save(o){ console.log('mem', o) } }
+class DbRepo  { save(o){ console.log('db', o) } }
+console.log(new OrderService(new MemRepo()).place(1), new OrderService(new DbRepo()).place(2));
+:end
+:iq DIP vs DI?
+DIP is the principle (depend on abstractions); DI is a technique to supply the dependencies.
+:trap
+Creating `new MySqlRepo()` inside the service defeats it.
+
+=T dry-kiss-yagni | DRY, KISS, YAGNI and other principles | Short rules of thumb for sane code | dry, kiss, yagni, separation of concerns, least astonishment
+- **DRY**: one authoritative place for each piece of knowledge (not just similar-looking code).
+- **KISS**: the simplest design that works.
+- **YAGNI**: do not build it until you need it.
+- **Separation of Concerns**, **Least Astonishment**, **Favor composition**, **Program to an interface**, **Fail fast**, **Boy Scout rule** (leave code cleaner).
+:iq DRY pitfall?
+Merging two things that only look the same creates wrong coupling. Wait for the third occurrence (rule of three).
+:trap
+"Premature abstraction is worse than duplication."
+
+=S JavaScript OOP
+=T js-prototypes | Prototypes and the prototype chain | Objects inherit directly from other objects | prototype, __proto__, getPrototypeOf, Object.create, chain
+Every object has a hidden link to a **prototype**. Property lookup walks the chain until found or `null`. `class` is syntax over this: methods live on `Class.prototype`, and `extends` links prototypes.
+:code js
+function Animal(n){ this.name = n }
+Animal.prototype.speak = function(){ return this.name + ' speaks' };
+const a = new Animal('Cat');
+console.log(a.speak(), Object.getPrototypeOf(a) === Animal.prototype, a.hasOwnProperty('speak'));
+const base = { hi(){ return 'hi from base' } };
+const child = Object.create(base); console.log(child.hi());
+:end
+:iq prototype vs __proto__?
+`prototype` is a property of constructor functions (the object assigned to instances); `__proto__` (use `Object.getPrototypeOf`) is the actual link of an instance to its prototype.
+:iq What does new do?
+Creates an empty object, links it to `Ctor.prototype`, runs the constructor with `this` set to it, returns it (unless the constructor returns an object).
+:mcq Property lookup on an object goes...
+- Only own properties
++ Own then up the prototype chain until null
+- Class then file
+- Alphabetical
+:trap
+Mutating `Object.prototype` or built-in prototypes (prototype pollution).
+
+=T js-classes | ES6 classes: fields, private, static blocks | Modern class syntax | class fields, private methods, static block, accessor, extends
+Features: `constructor`, `extends/super`, class fields (`x = 1`), private `#x` and `#m()`, `static` fields and `static {}` blocks, getters/setters, `new.target`, `Symbol.iterator` methods. Classes are not hoisted like functions and run in strict mode.
+:code js
+class Cfg {
+  static #inst; static defaults;
+  static { Cfg.defaults = { debug: false }; }
+  #secret = 42;
+  #helper() { return this.#secret * 2; }
+  has(o) { return #secret in o; }
+  get value() { return this.#helper(); }
+}
+console.log(new Cfg().value, Cfg.defaults, new Cfg().has(new Cfg()));
+:end
+:iq Are JS classes real classes?
+They are syntactic sugar over constructor functions and prototypes, with extra rules (strict mode, TDZ, cannot be called without new).
+:trap
+Arrow-function class fields are per instance (not on the prototype), costing memory and breaking `super.method`.
+
+=T js-factory-closure | Factory functions and closures | Encapsulation without classes | factory function, closure, module pattern, private via closure
+A closure keeps variables alive after the outer function returns, giving true privacy without `class`. Factory functions avoid `this`/`new` pitfalls and compose easily.
+:code js
+function makeCounter() {
+  let n = 0;
+  return { inc: () => ++n, get value() { return n } };
+}
+const c = makeCounter(); c.inc(); c.inc(); console.log(c.value, c.n);
+:end
+:iq Class vs factory function?
+Classes: shared prototype methods (less memory), instanceof works, familiar. Factories: real privacy, no `this`, flexible composition, but each object carries its own functions.
+:trap
+Forgetting that each factory object duplicates its methods.
+
+=T js-this-binding | call, apply, bind and this rules | How this gets its value | call apply bind, new binding, arrow, implicit, explicit
+Order of precedence: `new` binding, explicit (`call/apply/bind`), implicit (obj.method()), default (global or undefined in strict). Arrow functions ignore all of these and use the lexical `this`.
+:code js
+function who() { return this && this.name }
+const o = { name: 'obj' };
+console.log(who.call(o), who.bind({ name: 'bound' })(), who.apply({ name: 'applied' }, []));
+:end
+:iq call vs apply vs bind?
+`call(this, a, b)` invokes now with args; `apply(this, [a, b])` invokes now with an array; `bind(this)` returns a new function with `this` fixed.
+:mcq Arrow functions get `this` from...
+- The caller
++ The enclosing scope where they were written
+- Global always
+- Their prototype
+:trap
+Using arrow functions as object methods or prototype methods when you need dynamic `this`.
+
+=T js-duck-instanceof | Duck typing and instanceof | Judge objects by behaviour, not class | duck typing, instanceof, Symbol.hasInstance, typeof
+If it has `quack()` it can be used as a duck. JS favours duck typing; `instanceof` checks the prototype chain, `Array.isArray` is safer for arrays across realms. TypeScript adds structural typing at compile time.
+:code js
+const duck = { quack: () => 'Quack' }, robot = { quack: () => 'beep-quack' };
+const makeItQuack = d => typeof d.quack === 'function' ? d.quack() : 'cannot';
+console.log(makeItQuack(duck), makeItQuack(robot), makeItQuack({}));
+:end
+:iq Duck typing vs interfaces?
+Duck typing checks behaviour at runtime without declaring anything; interfaces declare the required contract and are checked at compile time.
+:trap
+`typeof null === 'object'`, and `instanceof` fails for objects from another iframe/realm.
+
+=T js-symbols-protocols | Symbols and protocols | Hook into language behaviour: iterators, toString, toPrimitive | Symbol.iterator, toStringTag, toPrimitive, iterable, protocol
+Well-known symbols let your class plug into syntax: `Symbol.iterator` for `for...of`, `Symbol.toPrimitive` for coercion, `Symbol.hasInstance` for `instanceof`, `Symbol.toStringTag` for `Object.prototype.toString`.
+:code js
+class Range {
+  constructor(a, b) { this.a = a; this.b = b; }
+  *[Symbol.iterator]() { for (let i = this.a; i <= this.b; i++) yield i; }
+}
+console.log([...new Range(1, 5)]);
+:end
+:iq How do you make an object iterable?
+Implement a `[Symbol.iterator]()` method returning an iterator (`next()` returning `{value, done}`), typically with a generator.
+:trap
+Forgetting that `for...in` iterates keys, `for...of` iterates values from the iterator.

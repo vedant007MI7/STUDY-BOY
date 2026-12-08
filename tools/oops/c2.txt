@@ -1,0 +1,344 @@
+=S Class mechanics
+=T abstract-interface | Abstract class vs interface | Partial blueprint with state vs a pure contract | abstract, interface, contract, default method
+An **abstract class** cannot be instantiated; it can hold state and shared code plus abstract methods subclasses must implement. An **interface** is a contract of methods (no state in most languages) that unrelated classes can implement. A class can implement many interfaces but extend only one class (Java/C#).
+Pick an interface for a capability (`Comparable`, `Closeable`); pick an abstract class when subclasses share real code or state (template method).
+:code js
+class Report {                        // abstract-style base with template method
+  constructor() { if (new.target === Report) throw new TypeError('abstract'); }
+  render() { return this.header() + this.body(); }
+  header() { return '[REPORT] '; }
+  body() { throw new Error('body() required'); }
+}
+class Sales extends Report { body() { return 'sales 42'; } }
+console.log(new Sales().render());
+try { new Report(); } catch (e) { console.log(e.message); }
+:end
+:iq Abstract class vs interface?
+Abstract class: single inheritance, can have fields, constructors and implemented methods. Interface: multiple implementation, defines a capability, historically no state (Java 8+ allows default/static methods).
+:iq Can an abstract class have a constructor?
+Yes. It runs when a subclass is constructed, to initialise the shared state.
+:mcq You need unrelated classes (File, Socket) to share a `close()` contract. Use...
++ An interface
+- An abstract class
+- A static class
+- A singleton
+:trap
+Making an interface with 15 methods. Fat interfaces force implementers to stub methods (violates ISP).
+
+=T method-overriding | Overriding, overloading and dynamic dispatch | Subclass replaces behaviour; the real type picks the method at runtime | virtual, vtable, late binding, super call, covariance
+When a subclass defines a method with the same signature, calls through a parent-typed reference run the subclass version. This is **dynamic (late) dispatch**; languages implement it with a **vtable** (table of method pointers per class). In C++ you need `virtual`; Java and JS methods are virtual by default.
+Rules of thumb: keep the same contract (LSP), call `super` when you extend rather than replace, use `@Override`/`override` so the compiler catches typos.
+:code js
+class Base { hello() { return 'base'; } run() { return this.hello(); } }
+class Child extends Base { hello() { return 'child'; } }
+console.log(new Child().run());    // child: dispatch on the real object
+:end
+:iq How does virtual dispatch work?
+Each object points to its class's vtable; a virtual call looks up the method slot in that table at runtime. Non-virtual calls are bound at compile time and are slightly faster.
+:iq Can you override a static method?
+No: static methods belong to the class and are hidden, not overridden.
+:mcq In C++, a method is overridden polymorphically only if the base method is...
++ virtual
+- static
+- const
+- inline
+:trap
+Forgetting `virtual` in a C++ base class gives slicing and static binding: the base version runs.
+
+=T final-sealed | final, sealed and const | Stop reassigning, overriding or subclassing | final, sealed, readonly, const, freeze
+`final` (Java), `sealed`/`readonly` (C#), `const` (C++/JS) lock something: a variable cannot be reassigned, a method cannot be overridden, a class cannot be extended. Sealing classes protects invariants and lets compilers optimise.
+Java 17 **sealed classes** list exactly which classes may extend a type, enabling exhaustive pattern matching.
+:code js
+const o = Object.freeze({ a: 1 });
+o.a = 2;                      // ignored (throws in strict mode)
+console.log(o.a);
+class Locked { constructor(){ if (new.target !== Locked) throw new Error('no subclassing'); } }
+try { new (class X extends Locked {})(); } catch (e) { console.log(e.message); }
+:end
+:iq Why make a class final?
+To prevent subclasses breaking its invariants (String), or because it was not designed for extension. Effective Java: design for inheritance or prohibit it.
+:mcq A `const` object in JS means...
+- Its properties cannot change
++ The binding cannot be reassigned
+- It is deep frozen
+- It is private
+:trap
+`const arr = []; arr.push(1)` works: const protects the variable, not the object.
+
+=T getters-setters | Getters, setters and properties | Controlled access to fields | accessors, properties, validation, computed
+Accessors let you validate on write, compute on read and change the internal representation later. In JS they look like properties but run code.
+Add them only where needed; prefer methods that express intent over blanket getters/setters.
+:code js
+class Temp {
+  #c = 0;
+  get f() { return this.#c * 9 / 5 + 32; }
+  set c(v) { if (v < -273.15) throw new RangeError('below absolute zero'); this.#c = v; }
+}
+const t = new Temp(); t.c = 100; console.log(t.f);
+:end
+:iq Why not make every field public?
+You lose the ability to validate, log, compute, make it read-only, or change representation without breaking every caller.
+:mcq A computed property like `area` should be...
++ A getter with no setter
+- A public mutable field
+- A static
+- A constructor
+:trap
+Getters with side effects or expensive work surprise callers; they look cheap.
+
+=T nested-inner | Nested, inner and anonymous classes | Classes declared inside other classes or expressions | inner class, static nested, anonymous, local class, class expression
+A **nested** class lives inside another to show the tight relation. In Java a non-static **inner** class holds a hidden reference to its outer instance; a **static nested** class does not. An **anonymous** class is a one-off subclass or implementation created inline. JS has class expressions and closures instead.
+:code js
+function makeCounter() {
+  return new (class { #n = 0; inc() { return ++this.#n; } })();   // anonymous class expression
+}
+const c = makeCounter(); c.inc(); console.log(c.inc());
+:end
+:iq Inner vs static nested class (Java)?
+Inner: tied to an outer instance and can access its members. Static nested: independent of any outer instance, just namespaced.
+:trap
+Inner classes keep the outer object alive: a classic memory leak with long-lived listeners.
+
+=T generics | Generics and templates | Write type-safe code once for many types | generic, template, type parameter, type erasure, bounded
+**Generics** (Java/C#/TypeScript) and **templates** (C++) let a class or function work over a type parameter: `Box<T>`, `List<String>`. You get compile-time type checks and no casts. Java erases generics at runtime; C# keeps them; C++ templates generate code per type.
+Bounded types (`T extends Comparable<T>`) restrict what T can be.
+:code js
+// JS has no static generics; TypeScript equivalent shown as a runtime-checked box
+class Box { #v; #type; constructor(type, v) { if (typeof v !== type) throw new TypeError('want ' + type); this.#v = v; this.#type = type; } get() { return this.#v; } }
+console.log(new Box('number', 5).get());
+try { new Box('number', 'x'); } catch (e) { console.log(e.message); }
+:end
+:iq What is type erasure?
+Java removes generic type information after compilation, so at runtime `List<String>` and `List<Integer>` are both just `List`. That is why you cannot do `new T()` or `instanceof List<String>`.
+:mcq Generics mainly give you...
++ Compile-time type safety and reuse
+- Faster loops
+- Multiple inheritance
+- Private fields
+:trap
+Raw types (`List` without `<T>`) turn off checking and cause ClassCastException later.
+
+=T enums | Enums | A fixed set of named constants, possibly with behaviour | enum, constants, sealed set, state
+An **enum** defines a closed set of values (Day, Status). In Java/C# enums can have fields and methods, which makes them a neat way to write small strategies or state machines.
+In JS, use a frozen object or class with static instances.
+:code js
+class Status {
+  static ACTIVE = new Status('ACTIVE', true);
+  static BLOCKED = new Status('BLOCKED', false);
+  constructor(name, canLogin) { this.name = name; this.canLogin = canLogin; Object.freeze(this); }
+}
+console.log(Status.ACTIVE.canLogin, Status.BLOCKED.name);
+:end
+:iq Why use an enum instead of strings or ints?
+Type safety, no typos, exhaustive switching, and the ability to attach behaviour.
+:mcq Enum-based singleton is considered safe in Java because...
++ JVM guarantees one instance and handles serialization
+- It is faster
+- It is mutable
+- It avoids interfaces
+:trap
+Comparing enum names as strings in business logic instead of using the enum itself.
+
+=T method-chaining | Method chaining and fluent interfaces | Return this to chain calls | fluent api, builder, chaining
+A method returns `this` (or a new object) so calls read like a sentence: `query.select('a').from('t').limit(5)`. Great for builders and DSLs; keep each step side-effect predictable.
+:code js
+class Query {
+  #parts = [];
+  select(c) { this.#parts.push('SELECT ' + c); return this; }
+  from(t) { this.#parts.push('FROM ' + t); return this; }
+  toString() { return this.#parts.join(' '); }
+}
+console.log(String(new Query().select('*').from('users')));
+:end
+:trap
+Mixing mutating and immutable chaining in one API confuses callers.
+
+=T equality-hash | equals, hashCode and identity | Identity vs value equality and why hash must match | equals, hashCode, ===, compare, map key, contract
+**Identity** asks "same object?" (`===`, `==` on references in Java). **Equality** asks "same value?" (`equals`). Contract: equal objects must have equal hash codes, otherwise HashMap/HashSet break. Override both together.
+JS has no `equals`; Map/Set use identity for objects, so use a stable string key or immutable value types.
+:code js
+class P { constructor(x,y){this.x=x;this.y=y} equals(o){ return o instanceof P && o.x===this.x && o.y===this.y; } key(){ return this.x+','+this.y; } }
+const a = new P(1,2), b = new P(1,2);
+console.log(a === b, a.equals(b));
+const m = new Map([[a.key(), 'found']]);
+console.log(m.get(b.key()));
+:end
+:iq What is the equals/hashCode contract?
+Reflexive, symmetric, transitive, consistent; and if a.equals(b) then a.hashCode() == b.hashCode(). Not the reverse.
+:iq What happens if you override equals but not hashCode?
+Equal objects land in different hash buckets, so HashMap.get fails to find a key you "know" is present.
+:mcq Two equal objects must...
++ Have the same hashCode
+- Be the same reference
+- Have different hashCode
+- Be immutable
+:trap
+Using mutable fields in hashCode and then mutating a key stored in a HashSet.
+
+=T copying-cloning | Shallow vs deep copy and cloning | Copy the object only or everything it points to | clone, structuredClone, copy constructor, prototype
+A **shallow copy** duplicates the top-level object but shares nested references. A **deep copy** duplicates the whole graph. Alternatives to Java's flawed `clone()`: copy constructor, static factory, serialization. In JS use `structuredClone` (not for functions/classes with private state).
+:code js
+const a = { n: { v: 1 } };
+const s = { ...a }, d = structuredClone(a);
+a.n.v = 2;
+console.log(s.n.v, d.n.v);   // 2 1
+:end
+:iq How do you deep copy an object?
+Copy constructor that copies children, serialization round trip, `structuredClone` in JS, or recursion with a cycle check.
+:trap
+JSON.parse(JSON.stringify(x)) drops Dates, undefined, functions, Maps and breaks on cycles.
+
+=T destructor-gc | Destructors, finalizers and cleanup | Releasing resources when an object dies | destructor, finalize, RAII, dispose, try with resources, close
+C++ uses **destructors** and **RAII**: resources are released when an object goes out of scope. Garbage-collected languages (Java, JS, C#) free memory automatically but not files or sockets, so use `try-with-resources` (Java), `using` (C#), `with` (Python), or `try/finally`. Finalizers are unreliable.
+:code js
+class Res {
+  open() { console.log('open'); } close() { console.log('close'); }
+}
+const r = new Res(); r.open();
+try { throw new Error('boom'); } catch (e) { console.log('handled'); } finally { r.close(); }
+:end
+:iq What is RAII?
+Resource Acquisition Is Initialization: acquire in the constructor, release in the destructor, so cleanup is guaranteed even on exceptions.
+:iq Why avoid finalize()?
+It runs at an unpredictable time (or never), slows GC and can resurrect objects. Use explicit close.
+:trap
+Relying on garbage collection to close files or database connections.
+
+=T operator-overloading | Operator overloading | Give +, ==, [] meaning for your types | operator overloading, dunder, __add__, spaceship
+C++, C#, Python, Kotlin let a class define operators (`a + b` on Vector). Java and JS do not. Use it only where the meaning is obvious (math types, money); otherwise a named method is clearer.
+:code js
+// JS has no operator overloading; valueOf/toString give limited coercion
+class V { constructor(n){this.n=n} valueOf(){ return this.n } }
+console.log(new V(2) + new V(3));
+:end
+:iq Which languages lack operator overloading?
+Java (except String +) and JavaScript.
+:trap
+`a == b` overloaded to mean something other than equality surprises readers.
+
+=T multiple-inheritance | Multiple inheritance and the diamond problem | A class with two parents and the ambiguity it causes | diamond, mro, virtual inheritance, c3, mixin
+If B and C both extend A and D extends B and C, D inherits A twice or must pick which `A.method` wins. C++ solves with **virtual inheritance**; Python uses **MRO (C3 linearization)**; Java forbids multiple class inheritance and allows multiple interfaces (with explicit resolution for default methods).
+:code js
+// JS mixins give a controlled form of multiple inheritance
+const Flyer = B => class extends B { fly() { return this.name + ' flies'; } };
+const Swimmer = B => class extends B { swim() { return this.name + ' swims'; } };
+class Animal { constructor(n){ this.name = n } }
+class Duck extends Swimmer(Flyer(Animal)) {}
+const d = new Duck('Donald'); console.log(d.fly(), '/', d.swim());
+:end
+:iq What is the diamond problem?
+Ambiguity when a class inherits the same base through two paths: which copy or implementation does it use?
+:iq How does Java avoid it?
+Classes have single inheritance; interfaces with conflicting default methods force the implementer to override and choose.
+:mcq Python resolves method order using...
+- Alphabetical order
++ C3 linearization (MRO)
+- Random order
+- Last import
+:trap
+Mixin chains with state in each mixin create hidden coupling.
+
+=T mixins-traits | Mixins and traits | Reusable behaviour slices composed into classes | mixin, trait, default methods, composition
+A **mixin** or **trait** packages methods that can be added to many classes without a parent-child relationship (Scala traits, Rust traits, PHP traits, Java default methods, JS mixin functions). It reuses code without deep hierarchies.
+:code js
+const Serializable = Base => class extends Base { serialize() { return JSON.stringify(this); } };
+const Comparable = Base => class extends Base { compareTo(o) { return this.v - o.v; } };
+class Item { constructor(v){ this.v = v } }
+class Smart extends Comparable(Serializable(Item)) {}
+const x = new Smart(3), y = new Smart(9);
+console.log(x.compareTo(y), x.serialize());
+:end
+:iq Trait vs abstract class?
+A trait can be mixed into several unrelated classes and usually carries no instance state or constructor; an abstract class sits in a single-inheritance chain.
+:trap
+Name clashes when two mixins define the same method: last one wins silently in JS.
+
+=T friend-protected | friend, package-private and internal | Controlled exceptions to visibility | friend class, internal, assembly, package
+C++ `friend` lets another class or function access private members. Java uses package-private, C# uses `internal`. Use sparingly: it weakens encapsulation but helps for tightly coupled pairs like iterator and container.
+:iq Does friend break encapsulation?
+It grants special access, so yes if overused; it is acceptable when two classes are one conceptual unit.
+:trap
+Friendship is not inherited and not mutual in C++.
+
+=T exceptions-oop | Exceptions in OOP | Model errors as objects and handle them where you can | checked, unchecked, custom exception, try catch finally, throw, error handling
+Exceptions are objects thrown to unwind to a handler. Java has **checked** (must declare/handle) and **unchecked** exceptions; others have only unchecked. Create custom exception classes for domain errors, keep the cause chain, never swallow silently, use `finally` for cleanup.
+:code js
+class InsufficientFunds extends Error {
+  constructor(need) { super('need ' + need + ' more'); this.name = 'InsufficientFunds'; this.need = need; }
+}
+try { throw new InsufficientFunds(30); }
+catch (e) { if (e instanceof InsufficientFunds) console.log(e.name, e.need); else throw e; }
+:end
+:iq Checked vs unchecked?
+Checked exceptions are verified by the compiler and must be caught or declared; unchecked (RuntimeException/Error) are not. Use checked for recoverable conditions, unchecked for programming errors.
+:iq finally vs finalize vs final?
+finally: block that always runs; finalize: legacy GC hook; final: cannot change/override/extend.
+:trap
+Catching `Exception`/`Error` broadly and logging nothing hides bugs.
+
+=S Relationships and design vocabulary
+=T assoc-agg-comp | Association, aggregation, composition | How objects relate: uses, has, owns | has-a, uml, diamond, lifecycle, part-of
+- **Association**: objects know each other (Teacher teaches Student).
+- **Aggregation**: has-a, parts can outlive the whole (Department has Professors).
+- **Composition**: strong has-a, parts die with the whole (House has Rooms).
+- **Dependency**: temporary use (a method takes a Logger).
+- **Realization**: class implements an interface. **Generalization**: inheritance.
+:code js
+class Engine {}
+class Car { constructor() { this.engine = new Engine(); } }          // composition: Car owns Engine
+class Driver { constructor(car) { this.car = car; } }               // aggregation/association: Driver references a Car
+console.log(new Driver(new Car()).car.engine instanceof Engine);
+:end
+:iq Aggregation vs composition?
+Both are has-a. In composition the part cannot exist without the whole and is destroyed with it; in aggregation the part has an independent lifecycle.
+:mcq A Room that is destroyed when its House is destroyed shows...
+- Aggregation
++ Composition
+- Inheritance
+- Dependency
+:trap
+Using inheritance where composition fits (`Car extends Engine`).
+
+=T composition-over-inheritance | Composition over inheritance | Build behaviour by combining objects instead of extending classes | favor composition, delegation, strategy
+Inheritance fixes the relationship at compile time and exposes the parent's internals. **Composition** holds other objects and **delegates** to them, so behaviour can be swapped at runtime and hierarchies stay flat.
+:code js
+const canFly = s => ({ fly: () => s.name + ' flies' });
+const canSwim = s => ({ swim: () => s.name + ' swims' });
+const makeDuck = name => { const s = { name }; return Object.assign(s, canFly(s), canSwim(s)); };
+const d = makeDuck('Donald'); console.log(d.fly(), d.swim());
+:end
+:iq When is inheritance still right?
+For a true is-a relation where the subclass can be substituted anywhere the parent is used (LSP) and shares real implementation.
+:trap
+"Penguin extends Bird" with `fly()` is the classic LSP violation.
+
+=T coupling-cohesion | Coupling and cohesion | Low dependency between modules, high focus inside them | loose coupling, tight coupling, cohesive, modularity
+**Cohesion**: how closely the responsibilities inside one class belong together (want high). **Coupling**: how much a class depends on others' details (want low). Techniques: interfaces, dependency injection, events, small APIs.
+:iq How do you reduce coupling?
+Depend on abstractions, inject dependencies, avoid reaching through chains (`a.b.c.d()`), use events or mediators, keep public APIs minimal.
+:trap
+Chasing "loose coupling" with so many layers that nothing is readable.
+
+=T law-of-demeter | Law of Demeter and Tell Don't Ask | Talk only to your close friends; tell objects to act | principle of least knowledge, train wreck, feature envy
+A method should call only: its own methods, its parameters, objects it creates, its direct fields. Avoid `order.getCustomer().getAddress().getCity()`. **Tell, don't ask**: instead of pulling data out and deciding, tell the object to do it (`order.ship()`).
+:iq Why is a.getB().getC().doX() bad?
+The caller depends on the internal structure of A and B; any change in that chain breaks it.
+:trap
+Wrapping every chain in pass-through methods bloats the API; apply it where the structure is likely to change.
+
+=T dependency-injection | Dependency injection and IoC | Give an object its collaborators instead of letting it create them | di, ioc, constructor injection, container, spring, testability
+**Inversion of Control**: a framework or caller controls object creation and flow. **Dependency Injection** is a technique: pass dependencies via the constructor (preferred), setter or method. Benefits: swappable implementations, easy mocks, clear dependencies.
+:code js
+class UserService {
+  constructor(repo, mailer) { this.repo = repo; this.mailer = mailer; }
+  signup(u) { this.repo.save(u); this.mailer.send('welcome ' + u); return 'ok'; }
+}
+const fakeRepo = { save: u => console.log('saved', u) }, fakeMail = { send: m => console.log('mail', m) };
+console.log(new UserService(fakeRepo, fakeMail).signup('asha'));
+:end
+:iq DI vs IoC vs Dependency Inversion?
+Dependency Inversion (the D in SOLID) is a design principle: depend on abstractions. IoC is the general idea of handing control to a framework. DI is a concrete way to supply dependencies.
+:iq Constructor vs setter injection?
+Constructor injection makes dependencies mandatory and the object immutable and fully built; setter injection is for optional ones but allows a half-initialised object.
+:trap
+Service locator or global singletons hide dependencies and defeat the point of DI.

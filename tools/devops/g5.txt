@@ -1,0 +1,242 @@
+=S Docker and containers
+=T dk-basics | Containers vs virtual machines | What a container really is | container, image, vm, namespaces, cgroups, docker engine, containerd, oci
+A **container** is an isolated process using the host kernel, with its own filesystem, network and process view (Linux **namespaces**) and limited resources (**cgroups**). An **image** is the read-only template; a container is a running instance. VMs virtualise hardware and run a full OS each, so they are heavier. Standard: **OCI** images, runtimes **containerd**/**runc**.
+:iq Container vs VM?
+Containers share the host kernel (light, fast start, less isolation); VMs have their own guest OS on a hypervisor (stronger isolation, heavier).
+:iq Image vs container?
+An image is an immutable layered template; a container is a running (or stopped) instance with a writable layer on top.
+:mcq Containers get isolation mainly from...
+- Hypervisors
++ Kernel namespaces and cgroups
+- Separate kernels
+- Firewalls only
+
+=T dk-dockerfile | Dockerfile and multi-stage builds | Build small, secure images | dockerfile, from, run, copy, entrypoint, cmd, multi stage build, layer caching, dockerignore, .net dockerfile
+Each instruction creates a **layer**; order from least to most frequently changing to maximise **cache**. **Multi-stage builds** compile in a SDK image and copy only the output into a small runtime image. Use `.dockerignore`, pin versions, run as non-root.
+:code dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY *.csproj ./
+RUN dotnet restore
+COPY . .
+RUN dotnet publish -c Release -o /app
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
+WORKDIR /app
+COPY --from=build /app .
+USER app
+ENTRYPOINT ["dotnet", "Portal.dll"]
+:end
+:iq CMD vs ENTRYPOINT?
+ENTRYPOINT is the fixed executable; CMD supplies default arguments that can be overridden at `docker run`.
+:iq Why copy the csproj and restore first?
+So the restore layer is cached until dependencies change, speeding rebuilds.
+:iq Why multi-stage?
+The final image contains only the runtime and published output (smaller, fewer vulnerabilities).
+:mcq The best order of Dockerfile steps for caching is:
+- Copy all source then restore
++ Copy dependency manifests, restore, then copy source
+- Run tests first
+- Random
+
+=T dk-layers-registry | Images, layers, tags and registries | How images are stored and shared | image layer, tag, digest, latest tag, registry, docker hub, acr, pull, push, immutable tag
+Images are stacks of read-only **layers** shared between images. A **tag** (`app:1.4.2`) is a movable label; a **digest** (`sha256:...`) identifies exact content. Avoid relying on `latest`; use unique tags (build id/commit SHA) and deploy by tag/digest. Registries: Docker Hub, **ACR**, GHCR.
+:iq Tag vs digest?
+Tags can be re-pointed; a digest is an immutable content hash.
+:iq Why avoid the latest tag in production?
+It is ambiguous and mutable: you cannot know or reproduce which version runs.
+
+=T dk-storage-network | Volumes, bind mounts and networking | Persistent data and container communication | volume, bind mount, tmpfs, bridge network, host network, port mapping, dns, docker network
+Container filesystems are ephemeral; persist data with **volumes** (managed by Docker) or **bind mounts** (host path). Networks: default **bridge**, user-defined bridge (DNS by container name), **host**, **none**. Publish ports with `-p host:container`.
+:iq Volume vs bind mount?
+Volumes are managed by Docker and portable; bind mounts map a specific host path (handy in development).
+:iq How do containers find each other?
+On a user-defined network via DNS by container/service name.
+
+=T dk-compose | Docker Compose | Multi-container local environments | docker compose, services, depends_on, healthcheck, env file, override, profiles
+`docker-compose.yml` defines services, networks and volumes for a multi-container app; one command starts everything. Good for local development and integration tests (API + SQL Server + Redis), not a production orchestrator.
+:code yaml
+services:
+  api:
+    build: .
+    ports: ["8080:8080"]
+    environment: [ConnectionStrings__Db=Server=db;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=true]
+    depends_on: [db]
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment: [ACCEPT_EULA=Y, "MSSQL_SA_PASSWORD=${SA_PASSWORD}"]
+:end
+:iq depends_on guarantees readiness?
+No, only start order; use healthchecks (`condition: service_healthy`) or retries.
+:iq Compose vs Kubernetes?
+Compose is single-host and simple; Kubernetes orchestrates across a cluster with self-healing, scaling and rollouts.
+
+=T dk-security | Container security | Least privilege and supply chain | non root, read only filesystem, image scanning, distroless, trivy, secrets in images, capabilities, sbom, signed images
+Run as **non-root**, **read-only root filesystem**, drop capabilities, use minimal base images (distroless/alpine/chiseled), **scan** images (Trivy, Defender for Containers), never bake secrets into layers, pin and sign images, keep images patched, produce an **SBOM**.
+:iq Why not put secrets in an image?
+Layers are readable by anyone with the image; secrets in history leak. Inject at runtime (env, mounted secret, Key Vault).
+:iq What is a distroless image?
+An image containing only the app and runtime dependencies, no shell/package manager, reducing attack surface.
+
+=T dk-debug | Troubleshooting containers | Logs, exec, inspect, exit codes | docker logs, docker exec, inspect, exit code 137, oomkilled, crashloop, healthcheck, stats
+Tools: `docker logs`, `docker exec -it`, `docker inspect`, `docker stats`. Exit code **137** = killed (often OOM), **139** segfault, **1** app error. Check the entrypoint, environment variables, ports bound to 0.0.0.0, file permissions and memory limits.
+:iq Container exits immediately. What do you check?
+Logs, the entrypoint/command, exit code, missing env/config, and whether the main process runs in the foreground.
+:iq Why can't I reach my container from the host?
+App listening on localhost inside the container instead of 0.0.0.0, or port not published.
+
+=S Kubernetes
+=T k8s-arch | Kubernetes architecture | Control plane and nodes | control plane, api server, etcd, scheduler, controller manager, kubelet, kube proxy, container runtime, node, cluster
+**Control plane**: **API server** (front door), **etcd** (state store), **scheduler** (assigns pods to nodes), **controller manager** (reconciliation loops). **Nodes** run **kubelet**, **kube-proxy** and a container runtime. Everything is **declarative**: you state desired state; controllers continually reconcile actual to desired.
+:iq What happens when you run kubectl apply?
+kubectl sends the object to the API server, it is stored in etcd, controllers/scheduler act (create ReplicaSet, schedule pods), kubelets start containers.
+:iq What is etcd?
+The consistent key-value store holding all cluster state; back it up.
+:iq Declarative vs imperative?
+Declarative: describe the desired end state in YAML and let Kubernetes converge; imperative: run commands for each step.
+:mcq Which component places pods on nodes?
+- kubelet
++ scheduler
+- etcd
+- kube-proxy
+
+=T k8s-pods | Pods | The smallest deployable unit | pod, container, sidecar, init container, pod lifecycle, restart policy, ephemeral, pod ip
+A **pod** is one or more containers sharing network (one IP) and storage. Pods are **ephemeral**; do not treat them as pets. **Init containers** run before the app; **sidecars** add logging/proxy. Phases: Pending, Running, Succeeded, Failed. You rarely create bare pods; use controllers.
+:code yaml
+apiVersion: v1
+kind: Pod
+metadata: { name: api }
+spec:
+  containers:
+    - name: api
+      image: myacr.azurecr.io/portal:1.4.2
+      ports: [{ containerPort: 8080 }]
+:end
+:iq Why multiple containers in a pod?
+Tightly coupled helpers sharing localhost/volumes: sidecars (log shipper, proxy), init tasks.
+:iq Pod IP stability?
+Pod IPs change when pods are recreated; use a Service for a stable endpoint.
+
+=T k8s-deploy | Deployments, ReplicaSets and rollouts | Run replicas and update safely | deployment, replicaset, rolling update, maxsurge, maxunavailable, rollback, rollout status, revision history, recreate
+A **Deployment** manages a **ReplicaSet** which keeps N pod replicas running. **Rolling update** replaces pods gradually (`maxSurge`, `maxUnavailable`); `kubectl rollout status/undo` monitors and reverts. Strategy `Recreate` stops all first.
+:code yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: portal }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: portal } }
+  strategy: { rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
+  template:
+    metadata: { labels: { app: portal } }
+    spec:
+      containers:
+        - name: portal
+          image: myacr.azurecr.io/portal:1.4.2
+:end
+:iq How does a rolling update work?
+A new ReplicaSet scales up while the old one scales down, respecting surge/unavailable limits and readiness probes.
+:iq How roll back?
+`kubectl rollout undo deployment/portal` (to the previous or a specific revision).
+:iq Deployment vs StatefulSet vs DaemonSet?
+Deployment: stateless replicas; StatefulSet: stable identity + storage per pod; DaemonSet: one pod per node.
+:mcq `maxUnavailable: 0` means during rollout...
++ No old pod is removed until a new one is ready
+- All pods restart at once
+- Rollouts are blocked
+- Nodes drain
+
+=T k8s-services | Services and kube-proxy | Stable networking to pods | service, clusterip, nodeport, loadbalancer, externalname, headless, endpoints, selector, coredns
+A **Service** gives a stable virtual IP/DNS name and load balances to pods matching a label **selector**. Types: **ClusterIP** (internal), **NodePort**, **LoadBalancer** (cloud LB), **ExternalName**, **headless** (no VIP; DNS returns pod IPs, used by StatefulSets). DNS: `svc.namespace.svc.cluster.local`.
+:iq ClusterIP vs NodePort vs LoadBalancer?
+ClusterIP: inside the cluster; NodePort: opens a port on every node; LoadBalancer: provisions a cloud load balancer with a public/private IP.
+:iq How do services find pods?
+Via label selectors maintained as Endpoints/EndpointSlices of ready pods.
+
+=T k8s-ingress | Ingress and Gateway API | HTTP routing into the cluster | ingress, ingress controller, nginx, tls, host rule, path rule, cert manager, gateway api, application gateway for containers
+An **Ingress** defines HTTP(S) routing rules (host/path) to Services; an **Ingress controller** (NGINX, App Gateway) implements it. TLS via secrets/**cert-manager** (Let's Encrypt). **Gateway API** is the newer, more expressive model.
+:iq Ingress vs LoadBalancer service?
+One LoadBalancer exposes one service on a dedicated IP; one Ingress routes many hosts/paths through a single entry point.
+:iq How do you get automatic TLS certificates?
+cert-manager with an issuer (Let's Encrypt/ACME) that provisions and renews certificates.
+
+=T k8s-config | ConfigMaps and Secrets | Externalise configuration | configmap, secret, env, volume mount, base64, sealed secrets, external secrets, csi driver, key vault
+**ConfigMap** holds non-secret config; **Secret** holds sensitive data (base64-encoded, not encrypted by default: enable encryption at rest and RBAC). Consume as env vars or mounted files. Prefer **Key Vault** via the **Secrets Store CSI driver** / External Secrets over storing secrets in Git.
+:iq Are Kubernetes Secrets secure?
+Only base64-encoded by default; protect with etcd encryption, RBAC, and ideally an external secret store.
+:iq Env var vs mounted file for config?
+Mounted files can update without restart (eventually); env vars need a pod restart.
+
+=T k8s-probes | Liveness, readiness and startup probes | Health checking | liveness probe, readiness probe, startup probe, httpget, initialdelayseconds, crashloopbackoff
+**Readiness**: should the pod receive traffic? (fails remove it from Service endpoints). **Liveness**: is it stuck? (fails restart the container). **Startup**: gives slow starters time before liveness applies. Keep liveness cheap and independent of dependencies.
+:code yaml
+readinessProbe: { httpGet: { path: /health/ready, port: 8080 }, periodSeconds: 5 }
+livenessProbe:  { httpGet: { path: /health/live,  port: 8080 }, initialDelaySeconds: 10 }
+:end
+:iq Why not make liveness check the database?
+A DB outage would restart every pod (making things worse); put dependency checks in readiness instead.
+:iq What is CrashLoopBackOff?
+The container keeps crashing so kubelet backs off between restarts; check `kubectl logs --previous` and describe events.
+
+=T k8s-resources | Requests, limits, QoS and HPA | Sizing and autoscaling | requests, limits, cpu throttling, oomkilled, qos class, hpa, vpa, cluster autoscaler, keda, resource quota, limitrange
+**Requests** are what the scheduler reserves; **limits** are caps (CPU throttled, memory exceeded = **OOMKilled**). QoS: Guaranteed, Burstable, BestEffort. **HPA** scales replicas on CPU/memory/custom metrics; **VPA** adjusts requests; **Cluster Autoscaler** adds nodes; **KEDA** scales on events (queue length). **ResourceQuota/LimitRange** constrain namespaces.
+:iq What happens when a container exceeds its memory limit?
+It is OOMKilled and restarted.
+:iq Requests vs limits?
+Requests influence scheduling and guarantees; limits enforce maximum use.
+:iq HPA needs what?
+Resource requests defined and a metrics source (metrics-server/Prometheus adapter).
+:mcq CPU over the limit leads to...
+- OOMKill
++ Throttling
+- Pod deletion
+- Node reboot
+
+=T k8s-storage | Persistent storage: PV, PVC, StorageClass, StatefulSet | State in Kubernetes | persistent volume, pvc, storageclass, csi, statefulset, volumeclaimtemplate, access mode, readwriteonce, azure disk, azure files
+A **PersistentVolumeClaim** requests storage; a **StorageClass** provisions a **PersistentVolume** dynamically via CSI (Azure Disk RWO, Azure Files RWX). **StatefulSet** gives pods stable names/identity and per-pod volumes (`volumeClaimTemplates`) with ordered rollout. For databases prefer managed services (Azure SQL) over running them in the cluster.
+:iq PV vs PVC?
+PV is actual storage; PVC is a request for storage by a pod.
+:iq When use StatefulSet?
+Workloads needing stable identity and storage (databases, Kafka, Zookeeper).
+
+=T k8s-rbac-ns | Namespaces, RBAC and service accounts | Multi-tenancy and permissions | namespace, rbac, role, rolebinding, clusterrole, serviceaccount, least privilege, resource quota, network policy
+**Namespaces** partition resources. **RBAC**: `Role`/`ClusterRole` list verbs on resources; `RoleBinding`/`ClusterRoleBinding` attach them to users/groups/service accounts. Pods use **ServiceAccounts**. Combine with **ResourceQuota** and **NetworkPolicy** for isolation. On AKS integrate with Entra ID.
+:iq Role vs ClusterRole?
+Role is namespaced; ClusterRole is cluster-wide (or reusable across namespaces).
+:iq How do you give a CI pipeline deploy access?
+A service account/identity with a Role limited to the target namespace's deployments, not cluster-admin.
+
+=T k8s-netpol | Networking model and NetworkPolicy | Pod networking and isolation | cni, pod network, networkpolicy, default deny, calico, cilium, kube-proxy, coredns, service mesh, istio
+Every pod gets its own IP; pods can reach each other across nodes without NAT (via the **CNI** plugin). **CoreDNS** provides service discovery. By default everything can talk to everything; **NetworkPolicy** restricts it (use default-deny then allow). Service meshes (Istio, Linkerd) add mTLS, retries, traffic splitting.
+:iq How do you restrict which pods can reach the database pod?
+NetworkPolicy allowing ingress to the DB pod only from labelled app pods, with a default-deny baseline.
+:iq What does a service mesh add?
+mTLS between services, observability, traffic management (canary, retries) via sidecars/ambient proxies, at operational cost.
+
+=T k8s-helm | Helm and Kustomize | Package and customise manifests | helm, chart, values, release, template, kustomize, overlay, helm upgrade, helm rollback
+**Helm** packages manifests as **charts** with templated YAML and `values.yaml`; a **release** is an installed chart (`helm upgrade --install`, `helm rollback`). **Kustomize** patches plain YAML with overlays per environment, no templating. Both fit GitOps.
+:iq Helm vs Kustomize?
+Helm: templating + packaging + release management; Kustomize: template-free overlays built into kubectl.
+:iq How do you roll back a bad release?
+`helm rollback <release> <revision>` or `kubectl rollout undo`.
+
+=T k8s-jobs | Jobs, CronJobs, DaemonSets and scheduling | Batch work and placement | job, cronjob, daemonset, node selector, affinity, taint, toleration, pod disruption budget, priority class, topology spread
+**Job**: run to completion; **CronJob**: scheduled. **DaemonSet**: one pod per node (agents). Placement: **nodeSelector**, **affinity/anti-affinity**, **taints and tolerations** (dedicated nodes), **topology spread** across zones. **PodDisruptionBudget** limits voluntary evictions during upgrades.
+:iq Taint vs toleration?
+A taint repels pods from a node; a pod with a matching toleration may be scheduled there (it does not force it).
+:iq Why PodDisruptionBudgets?
+To keep minimum available replicas during node drains/upgrades.
+
+=T k8s-troubleshoot | Troubleshooting Kubernetes | Commands and common failures | kubectl describe, kubectl logs, imagepullbackoff, pending, crashloopbackoff, evicted, events, kubectl get events, exec, port-forward, top
+Workflow: `kubectl get pods -o wide` > `describe pod` (events) > `logs` (`--previous`) > `exec` > `port-forward`. Common states: **Pending** (no resources/taints/PVC), **ImagePullBackOff** (bad image/credentials), **CrashLoopBackOff** (app crashes/probe fails), **OOMKilled**, **Evicted** (node pressure), **service has no endpoints** (selector/readiness mismatch).
+:iq Pod stuck in Pending. What do you check?
+`describe pod` events: insufficient CPU/memory, node selectors/taints, unbound PVC, quota limits.
+:iq Service works inside cluster but not externally.
+Check Service type/LB provisioning, Ingress rules/controller, NSG/firewall, DNS, readiness (no ready endpoints).
+:iq ImagePullBackOff causes?
+Wrong image name/tag, registry auth missing (ACR not attached/permissions), network egress blocked.
+:mcq Which command shows why a pod is not starting?
+- kubectl get nodes
++ kubectl describe pod <name>
+- kubectl version
+- kubectl config view

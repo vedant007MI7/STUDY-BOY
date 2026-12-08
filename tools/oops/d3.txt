@@ -1,0 +1,463 @@
+=S Low-level design (LLD)
+=T lldc-parking | Full solution: Parking lot | Complete code with pricing strategy and slot allocation | machine coding, parking lot code, strategy, ticket
+**Requirements**: multiple floors, slot types (bike, car, truck), park returns a ticket, unpark computes the fee. **Design**: `ParkingLot` orchestrates; `SlotAllocator` and `PricingStrategy` are interfaces so rules change without editing the lot; `Ticket` is a value object. **Patterns**: Strategy x2, Factory for vehicles.
+**Follow-ups**: EV charging slots (new slot type + allocator rule), reservation, multi-entry gates with concurrency (lock per slot or atomic claim), pay-per-minute vs flat.
+:code js
+class Slot { constructor(id, type) { this.id = id; this.type = type; this.free = true; } }
+class FirstFree { pick(slots, type) { return slots.find(s => s.free && s.type === type); } }
+class Hourly { constructor(rate) { this.rate = rate; } fee(mins) { return Math.max(1, Math.ceil(mins / 60)) * this.rate; } }
+class ParkingLot {
+  #slots; #alloc; #price; #tickets = new Map(); #seq = 1;
+  constructor(slots, alloc, price) { this.#slots = slots; this.#alloc = alloc; this.#price = price; }
+  park(plate, type, now = Date.now()) {
+    const s = this.#alloc.pick(this.#slots, type);
+    if (!s) throw new Error('no free ' + type + ' slot');
+    s.free = false;
+    const t = Object.freeze({ id: this.#seq++, plate, slot: s.id, in: now });
+    this.#tickets.set(t.id, t); return t;
+  }
+  unpark(id, now = Date.now()) {
+    const t = this.#tickets.get(id); if (!t) throw new Error('bad ticket');
+    this.#slots.find(s => s.id === t.slot).free = true; this.#tickets.delete(id);
+    return this.#price.fee((now - t.in) / 60000);
+  }
+}
+const lot = new ParkingLot([new Slot(1, 'car'), new Slot(2, 'car'), new Slot(3, 'bike')], new FirstFree(), new Hourly(20));
+const t = lot.park('KA01', 'car', 0);
+console.log('ticket', t.id, 'slot', t.slot, 'fee', lot.unpark(t.id, 90 * 60000));
+try { lot.park('A', 'truck'); } catch (e) { console.log(e.message); }
+:end
+:code cpp
+#include <iostream>
+#include <map>
+#include <memory>
+#include <vector>
+struct Slot { int id; std::string type; bool free = true; };
+struct Allocator { virtual Slot* pick(std::vector<Slot>&, const std::string&) = 0; virtual ~Allocator() = default; };
+struct FirstFree : Allocator {
+    Slot* pick(std::vector<Slot>& s, const std::string& t) override { for (auto& x : s) if (x.free && x.type == t) return &x; return nullptr; }
+};
+struct Pricing { virtual int fee(int mins) const = 0; virtual ~Pricing() = default; };
+struct Hourly : Pricing { int rate; explicit Hourly(int r) : rate(r) {} int fee(int m) const override { return std::max(1, (m + 59) / 60) * rate; } };
+struct Ticket { int id; int slot; int in; };
+class ParkingLot {
+    std::vector<Slot> slots; std::unique_ptr<Allocator> alloc; std::unique_ptr<Pricing> price; std::map<int, Ticket> tickets; int seq = 1;
+public:
+    ParkingLot(std::vector<Slot> s, std::unique_ptr<Allocator> a, std::unique_ptr<Pricing> p) : slots(std::move(s)), alloc(std::move(a)), price(std::move(p)) {}
+    Ticket park(const std::string& type, int now) {
+        Slot* s = alloc->pick(slots, type); if (!s) throw std::runtime_error("no free slot");
+        s->free = false; Ticket t{seq++, s->id, now}; tickets[t.id] = t; return t;
+    }
+    int unpark(int id, int now) {
+        auto it = tickets.find(id); if (it == tickets.end()) throw std::runtime_error("bad ticket");
+        for (auto& s : slots) if (s.id == it->second.slot) s.free = true;
+        int f = price->fee(now - it->second.in); tickets.erase(it); return f;
+    }
+};
+int main() {
+    ParkingLot lot({{1, "car"}, {2, "car"}, {3, "bike"}}, std::make_unique<FirstFree>(), std::make_unique<Hourly>(20));
+    Ticket t = lot.park("car", 0);
+    std::cout << "ticket " << t.id << " fee " << lot.unpark(t.id, 90) << "\n";
+}
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+class Slot { public int Id; public string Type; public bool Free = true; }
+interface IAllocator { Slot Pick(List<Slot> s, string type); }
+class FirstFree : IAllocator { public Slot Pick(List<Slot> s, string t) => s.FirstOrDefault(x => x.Free && x.Type == t); }
+interface IPricing { int Fee(int mins); }
+class Hourly : IPricing { readonly int rate; public Hourly(int r) { rate = r; } public int Fee(int m) => Math.Max(1, (m + 59) / 60) * rate; }
+record Ticket(int Id, int Slot, int In);
+class ParkingLot {
+    readonly List<Slot> slots; readonly IAllocator alloc; readonly IPricing price; readonly Dictionary<int, Ticket> tickets = new(); int seq = 1;
+    public ParkingLot(List<Slot> s, IAllocator a, IPricing p) { slots = s; alloc = a; price = p; }
+    public Ticket Park(string type, int now) {
+        var s = alloc.Pick(slots, type) ?? throw new InvalidOperationException("no free slot");
+        s.Free = false; var t = new Ticket(seq++, s.Id, now); tickets[t.Id] = t; return t;
+    }
+    public int Unpark(int id, int now) {
+        var t = tickets[id]; slots.First(s => s.Id == t.Slot).Free = true; tickets.Remove(id); return price.Fee(now - t.In);
+    }
+}
+class Program {
+    static void Main() {
+        var lot = new ParkingLot(new() { new Slot { Id = 1, Type = "car" }, new Slot { Id = 2, Type = "car" }, new Slot { Id = 3, Type = "bike" } }, new FirstFree(), new Hourly(20));
+        var t = lot.Park("car", 0); Console.WriteLine($"ticket {t.Id} fee {lot.Unpark(t.Id, 90)}");
+    }
+}
+:end
+:iq How would you make parking thread safe?
+Make slot claiming atomic: a lock per slot or a compare-and-set on `free` (or a concurrent queue of free slots per type), and keep the ticket map concurrent. Never check-then-act without a lock.
+:iq How do you add EV charging slots?
+Add a new slot type and a charging-aware allocator; pricing gets an extra strategy for energy. No change to ParkingLot (OCP).
+:iq Why is Ticket immutable?
+It is a value record of what happened at entry; mutating it later would corrupt fee calculation.
+
+=T lldc-vending | Full solution: Vending machine (State pattern) | Idle, HasMoney, Dispensing, OutOfStock | vending machine code, state pattern, inventory
+**Requirements**: select item, insert coins, dispense, refund, handle out of stock. **Design**: `VendingMachine` holds `state`, inventory, balance. Each state class implements `insert`, `select`, `cancel`, and moves the machine to the next state. This replaces a nest of `if(state==...)`.
+**Follow-ups**: change calculation (greedy coins), admin refill, card payments (Strategy), maintenance state.
+:code js
+class Idle {
+  insert(m, c) { m.balance += c; m.set(new HasMoney()); return 'inserted ' + c; }
+  select() { return 'insert money first'; }
+  cancel() { return 'nothing to refund'; }
+}
+class HasMoney {
+  insert(m, c) { m.balance += c; return 'balance ' + m.balance; }
+  select(m, code) {
+    const it = m.items[code];
+    if (!it || it.qty === 0) return 'sold out';
+    if (m.balance < it.price) return 'need ' + (it.price - m.balance) + ' more';
+    it.qty--; const change = m.balance - it.price; m.balance = 0; m.set(new Idle());
+    return 'dispensed ' + it.name + (change ? ', change ' + change : '');
+  }
+  cancel(m) { const b = m.balance; m.balance = 0; m.set(new Idle()); return 'refund ' + b; }
+}
+class Machine {
+  balance = 0; state = new Idle();
+  items = { A1: { name: 'Chips', price: 20, qty: 1 }, B1: { name: 'Cola', price: 35, qty: 5 } };
+  set(s) { this.state = s; }
+  insert(c) { return this.state.insert(this, c); }
+  select(c) { return this.state.select(this, c); }
+  cancel() { return this.state.cancel(this); }
+}
+const m = new Machine();
+console.log(m.select('A1'), '|', m.insert(10), '|', m.select('A1'), '|', m.insert(15), '|', m.select('A1'), '|', m.insert(50), '|', m.select('A1'));
+:end
+:code cpp
+#include <iostream>
+#include <map>
+#include <memory>
+class Machine;
+struct State { virtual std::string insert(Machine&, int) = 0; virtual std::string select(Machine&, const std::string&) = 0; virtual ~State() = default; };
+struct Item { std::string name; int price, qty; };
+class Machine {
+public:
+    int balance = 0; std::unique_ptr<State> state; std::map<std::string, Item> items{{"A1", {"Chips", 20, 1}}};
+    Machine();
+    void set(std::unique_ptr<State> s) { state = std::move(s); }
+};
+struct Idle : State {
+    std::string insert(Machine& m, int c) override;
+    std::string select(Machine&, const std::string&) override { return "insert money first"; }
+};
+struct HasMoney : State {
+    std::string insert(Machine& m, int c) override { m.balance += c; return "balance " + std::to_string(m.balance); }
+    std::string select(Machine& m, const std::string& code) override {
+        auto& it = m.items.at(code);
+        if (it.qty == 0) return "sold out";
+        if (m.balance < it.price) return "need " + std::to_string(it.price - m.balance) + " more";
+        it.qty--; int change = m.balance - it.price; m.balance = 0; m.set(std::make_unique<Idle>());
+        return "dispensed " + it.name + " change " + std::to_string(change);
+    }
+};
+std::string Idle::insert(Machine& m, int c) { m.balance += c; m.set(std::make_unique<HasMoney>()); return "inserted " + std::to_string(c); }
+Machine::Machine() : state(std::make_unique<Idle>()) {}
+int main() {
+    Machine m;
+    std::cout << m.state->select(m, "A1") << "|" << m.state->insert(m, 10) << "|" << m.state->select(m, "A1") << "|"
+              << m.state->insert(m, 15) << "|" << m.state->select(m, "A1") << "\n";
+}
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+class Item { public string Name; public int Price, Qty; }
+class Machine {
+    public int Balance; public IState State; public Dictionary<string, Item> Items = new() { ["A1"] = new Item { Name = "Chips", Price = 20, Qty = 1 } };
+    public Machine() { State = new Idle(); }
+}
+interface IState { string Insert(Machine m, int c); string Select(Machine m, string code); }
+class Idle : IState {
+    public string Insert(Machine m, int c) { m.Balance += c; m.State = new HasMoney(); return "inserted " + c; }
+    public string Select(Machine m, string code) => "insert money first";
+}
+class HasMoney : IState {
+    public string Insert(Machine m, int c) { m.Balance += c; return "balance " + m.Balance; }
+    public string Select(Machine m, string code) {
+        var it = m.Items[code];
+        if (it.Qty == 0) return "sold out";
+        if (m.Balance < it.Price) return "need " + (it.Price - m.Balance) + " more";
+        it.Qty--; int change = m.Balance - it.Price; m.Balance = 0; m.State = new Idle();
+        return $"dispensed {it.Name} change {change}";
+    }
+}
+class Program { static void Main() { var m = new Machine(); Console.WriteLine(m.State.Select(m, "A1") + "|" + m.State.Insert(m, 10) + "|" + m.State.Select(m, "A1") + "|" + m.State.Insert(m, 15) + "|" + m.State.Select(m, "A1")); } }
+:end
+:iq Why State instead of if/else on a status field?
+Each state's rules live in one class; adding a state (Maintenance) adds a class instead of touching every method, and illegal transitions become impossible by construction.
+:iq How do you compute change?
+Greedy over coin denominations (valid for canonical coin systems) with an inventory of coins; if exact change is impossible, refuse the purchase.
+
+=T lldc-lru | Full solution: LRU cache (and LFU follow-up) | Hash map plus doubly linked list, O(1) get and put | lru cache code, linked list, hashmap, lfu, eviction
+**Requirements**: `get(key)` and `put(key, value)` in O(1); evict the least recently used when full. **Design**: a hash map from key to node, and a doubly linked list ordered by recency (head = most recent). A get moves the node to the head; put adds or updates at the head and evicts the tail if over capacity. In JS a `Map` keeps insertion order, which gives a short version.
+**Follow-ups**: LFU (map key to frequency, map frequency to ordered set, track min frequency), TTL expiry, thread safety (lock or segmented locks), write-through vs write-back.
+:code js
+class Node { constructor(k, v) { this.k = k; this.v = v; this.p = this.n = null; } }
+class LRU {
+  #cap; #map = new Map(); #head = new Node(); #tail = new Node();
+  constructor(cap) { this.#cap = cap; this.#head.n = this.#tail; this.#tail.p = this.#head; }
+  #unlink(x) { x.p.n = x.n; x.n.p = x.p; }
+  #front(x) { x.n = this.#head.n; x.p = this.#head; this.#head.n.p = x; this.#head.n = x; }
+  get(k) { const x = this.#map.get(k); if (!x) return -1; this.#unlink(x); this.#front(x); return x.v; }
+  put(k, v) {
+    let x = this.#map.get(k);
+    if (x) { x.v = v; this.#unlink(x); this.#front(x); return; }
+    if (this.#map.size === this.#cap) { const last = this.#tail.p; this.#unlink(last); this.#map.delete(last.k); }
+    x = new Node(k, v); this.#map.set(k, x); this.#front(x);
+  }
+}
+const c = new LRU(2); c.put(1, 'a'); c.put(2, 'b'); c.get(1); c.put(3, 'c');
+console.log(c.get(2), c.get(1), c.get(3));
+:end
+:code cpp
+#include <iostream>
+#include <list>
+#include <unordered_map>
+class LRU {
+    size_t cap; std::list<std::pair<int, int>> l; std::unordered_map<int, std::list<std::pair<int, int>>::iterator> m;
+public:
+    explicit LRU(size_t c) : cap(c) {}
+    int get(int k) {
+        auto it = m.find(k); if (it == m.end()) return -1;
+        l.splice(l.begin(), l, it->second); return it->second->second;       // O(1) move to front
+    }
+    void put(int k, int v) {
+        auto it = m.find(k);
+        if (it != m.end()) { it->second->second = v; l.splice(l.begin(), l, it->second); return; }
+        if (m.size() == cap) { m.erase(l.back().first); l.pop_back(); }
+        l.emplace_front(k, v); m[k] = l.begin();
+    }
+};
+int main() { LRU c(2); c.put(1, 10); c.put(2, 20); c.get(1); c.put(3, 30); std::cout << c.get(2) << c.get(1) << c.get(3) << "\n"; }
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+class LRU {
+    private readonly int cap; private readonly Dictionary<int, LinkedListNode<(int k, int v)>> map = new(); private readonly LinkedList<(int k, int v)> list = new();
+    public LRU(int cap) { this.cap = cap; }
+    public int Get(int k) {
+        if (!map.TryGetValue(k, out var n)) return -1;
+        list.Remove(n); list.AddFirst(n); return n.Value.v;
+    }
+    public void Put(int k, int v) {
+        if (map.TryGetValue(k, out var n)) { list.Remove(n); n.Value = (k, v); list.AddFirst(n); return; }
+        if (map.Count == cap) { var last = list.Last; list.RemoveLast(); map.Remove(last.Value.k); }
+        map[k] = list.AddFirst((k, v));
+    }
+}
+class Program { static void Main() { var c = new LRU(2); c.Put(1, 10); c.Put(2, 20); c.Get(1); c.Put(3, 30); Console.WriteLine(c.Get(2) + " " + c.Get(1) + " " + c.Get(3)); } }
+:end
+:iq Why a doubly linked list and not a singly linked one?
+To unlink an arbitrary node in O(1) you need its previous pointer. A singly linked list would need an O(n) walk.
+:iq How do you make an LRU cache thread safe?
+One lock around get/put (simple), or sharded caches each with its own lock. Note that `get` mutates order, so even reads need exclusive access.
+:iq How would you implement LFU?
+Map key to node (value, frequency); map frequency to a linked list of keys ordered by recency; track the minimum frequency; on access move the key to the next frequency list; evict from the minimum frequency list's oldest end.
+
+=T lldc-ratelimiter | Full solution: Rate limiter | Token bucket and sliding window as strategies | rate limiter code, token bucket, sliding window, strategy
+**Requirements**: allow at most N requests per user per time window. **Design**: `RateLimiter` holds per-key state and delegates the decision to a `Strategy` (token bucket, fixed window, sliding log). Inject a clock so tests are deterministic.
+**Follow-ups**: distributed limit (Redis with atomic Lua script, or sticky routing), burst vs steady rate, returning `Retry-After`, per-tier limits.
+:code js
+class TokenBucket {
+  constructor(cap, perSec, clock) { this.cap = cap; this.rate = perSec; this.clock = clock; this.b = new Map(); }
+  allow(key) {
+    const now = this.clock.now(); let s = this.b.get(key) ?? { tokens: this.cap, ts: now };
+    s.tokens = Math.min(this.cap, s.tokens + (now - s.ts) / 1000 * this.rate); s.ts = now;
+    const ok = s.tokens >= 1; if (ok) s.tokens -= 1; this.b.set(key, s); return ok;
+  }
+}
+class SlidingLog {
+  constructor(limit, windowMs, clock) { this.l = limit; this.w = windowMs; this.clock = clock; this.logs = new Map(); }
+  allow(key) {
+    const now = this.clock.now(), q = (this.logs.get(key) ?? []).filter(t => now - t < this.w);
+    const ok = q.length < this.l; if (ok) q.push(now); this.logs.set(key, q); return ok;
+  }
+}
+const clock = { t: 0, now() { return this.t; } };
+const tb = new TokenBucket(2, 1, clock), sl = new SlidingLog(2, 1000, clock);
+console.log([1, 2, 3].map(() => tb.allow('u')), [1, 2, 3].map(() => sl.allow('u')));
+clock.t = 1100; console.log(tb.allow('u'), sl.allow('u'));
+:end
+:code cpp
+#include <algorithm>
+#include <iostream>
+#include <unordered_map>
+class TokenBucket {
+    struct S { double tokens; double ts; };
+    double cap, rate; std::unordered_map<std::string, S> m;
+public:
+    TokenBucket(double c, double r) : cap(c), rate(r) {}
+    bool allow(const std::string& k, double nowSec) {
+        auto it = m.find(k); if (it == m.end()) it = m.emplace(k, S{cap, nowSec}).first;
+        S& s = it->second; s.tokens = std::min(cap, s.tokens + (nowSec - s.ts) * rate); s.ts = nowSec;
+        if (s.tokens >= 1) { s.tokens -= 1; return true; } return false;
+    }
+};
+int main() {
+    TokenBucket tb(2, 1);
+    std::cout << tb.allow("u", 0) << tb.allow("u", 0) << tb.allow("u", 0) << tb.allow("u", 1.1) << "\n";   // 1101
+}
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+class TokenBucket {
+    private readonly double cap, rate; private readonly Dictionary<string, (double tokens, double ts)> m = new();
+    public TokenBucket(double cap, double rate) { this.cap = cap; this.rate = rate; }
+    public bool Allow(string key, double nowSec) {
+        var s = m.TryGetValue(key, out var v) ? v : (cap, nowSec);
+        double tokens = Math.Min(cap, s.tokens + (nowSec - s.ts) * rate); bool ok = tokens >= 1;
+        m[key] = (ok ? tokens - 1 : tokens, nowSec); return ok;
+    }
+}
+class Program { static void Main() { var tb = new TokenBucket(2, 1); Console.WriteLine($"{tb.Allow("u", 0)} {tb.Allow("u", 0)} {tb.Allow("u", 0)} {tb.Allow("u", 1.1)}"); } }
+:end
+:iq Token bucket vs fixed window?
+Fixed window allows a burst of 2N across a boundary (end of one window plus start of the next). Token bucket smooths traffic and allows a controlled burst up to capacity.
+:iq How do you rate limit across many servers?
+Keep the counters in a shared store (Redis) with atomic increment-and-expire or a Lua script, or use consistent hashing so each user always hits the same limiter node.
+
+=T lldc-splitwise | Full solution: Splitwise (expense sharing) | Split strategies and simplifying debts | splitwise code, split strategy, balance sheet, settle
+**Requirements**: users add expenses paid by one user and split among others (equal, exact, percent); show who owes whom; simplify debts. **Design**: `Split` strategies compute each share; `Ledger` keeps a net balance per user (positive = is owed). Simplify by repeatedly matching the largest creditor with the largest debtor using two heaps.
+**Follow-ups**: groups, currency conversion, expense edits (store expenses, recompute balances), rounding (put the remainder on the payer).
+:code js
+const Equal = (amt, users) => users.map(u => [u, amt / users.length]);
+const Percent = pct => (amt, users) => users.map(u => [u, amt * pct[u] / 100]);
+class Ledger {
+  net = new Map();
+  add(payer, amt, users, split = Equal) {
+    this.net.set(payer, (this.net.get(payer) ?? 0) + amt);
+    for (const [u, share] of split(amt, users)) this.net.set(u, (this.net.get(u) ?? 0) - share);
+  }
+  settle() {
+    const cr = [], de = [];
+    for (const [u, b] of this.net) { if (b > 0.005) cr.push([u, b]); else if (b < -0.005) de.push([u, -b]); }
+    const out = [];
+    while (cr.length && de.length) {
+      cr.sort((a, b) => b[1] - a[1]); de.sort((a, b) => b[1] - a[1]);
+      const x = Math.min(cr[0][1], de[0][1]);
+      out.push(`${de[0][0]} pays ${cr[0][0]} ${x.toFixed(2)}`);
+      cr[0][1] -= x; de[0][1] -= x;
+      if (cr[0][1] < 0.005) cr.shift(); if (de[0][1] < 0.005) de.shift();
+    }
+    return out;
+  }
+}
+const L = new Ledger();
+L.add('A', 300, ['A', 'B', 'C']);
+L.add('B', 90, ['A', 'B', 'C'], Percent({ A: 50, B: 30, C: 20 }));
+console.log(L.settle());
+:end
+:iq Why store a net balance instead of pairwise debts?
+Net balances are O(users) and order independent; pairwise debts grow quadratically and must be updated for every expense. Simplification only needs the nets.
+:iq Is greedy matching optimal in number of transactions?
+It gives at most n-1 transfers and is usually near minimal; the true minimum is NP-hard (partition into zero-sum groups).
+:iq How do you handle rounding?
+Use integers (paise/cents), distribute the remainder one unit at a time, assign leftovers to the payer.
+
+=T lldc-elevator | Full solution: Elevator controller | Dispatch and LOOK scheduling | elevator code, look algorithm, scheduler, state machine
+**Requirements**: several elevators, requests from floors and inside cars, minimise wait. **Design**: `Controller` assigns an external request to the best `Elevator` (lowest cost: moving the same way and will pass the floor, else nearest idle). Each elevator keeps sorted stop sets and uses **LOOK**: continue in the current direction serving stops, reverse when none remain ahead.
+**Follow-ups**: peak-hour strategy, capacity, maintenance mode, priority (VIP/fire mode).
+:code js
+class Elevator {
+  floor = 0; dir = 0; up = new Set(); down = new Set();
+  add(f) { if (f > this.floor) this.up.add(f); else if (f < this.floor) this.down.add(f); }
+  cost(f) {
+    if (this.dir === 0) return Math.abs(f - this.floor);
+    if (this.dir === 1 && f >= this.floor) return f - this.floor;
+    if (this.dir === -1 && f <= this.floor) return this.floor - f;
+    return 100 + Math.abs(f - this.floor);
+  }
+  step() {
+    if (this.dir === 0) this.dir = this.up.size ? 1 : this.down.size ? -1 : 0;
+    if (this.dir === 1) {
+      const ahead = [...this.up].filter(f => f >= this.floor);
+      if (!ahead.length) { this.dir = this.down.size ? -1 : 0; return; }
+      this.floor++; this.up.delete(this.floor);
+    } else if (this.dir === -1) {
+      const ahead = [...this.down].filter(f => f <= this.floor);
+      if (!ahead.length) { this.dir = this.up.size ? 1 : 0; return; }
+      this.floor--; this.down.delete(this.floor);
+    }
+  }
+}
+class Controller {
+  constructor(n) { this.els = Array.from({ length: n }, () => new Elevator()); }
+  request(f) { const e = this.els.reduce((a, b) => (a.cost(f) <= b.cost(f) ? a : b)); e.add(f); return this.els.indexOf(e); }
+  tick() { this.els.forEach(e => e.step()); }
+}
+const c = new Controller(2);
+console.log('assigned to', c.request(3), c.request(1));
+for (let i = 0; i < 6; i++) c.tick();
+console.log(c.els.map(e => e.floor));
+:end
+:iq Which scheduling policy would you use?
+LOOK/SCAN for fairness and low travel; nearest-car for simple cases. Real systems use cost functions with wait time, direction and load.
+:iq How do you model states?
+Idle, MovingUp, MovingDown, DoorOpen, Maintenance as State objects, so door-open rules (do not move) live in one place.
+:iq How do you prevent starvation?
+SCAN guarantees every floor is reached in a sweep; add aging (priority grows with waiting time) for nearest-car policies.
+
+=T lldc-bookmyshow | Full solution: Seat booking (BookMyShow) | Seat locking with expiry to avoid double booking | bookmyshow code, seat lock, double booking, hold, concurrency
+**Requirements**: users select seats for a show, pay within a few minutes, seats must never be double-booked. **Design**: `Seat` states AVAILABLE -> LOCKED(owner, expiresAt) -> BOOKED. `lock(seats, user)` is **all or nothing** and atomic; confirm after payment; a sweeper (or lazy check on access) releases expired locks.
+**Follow-ups**: payment failure (release), scale (shard by show, DB row locks or optimistic version), waiting list, surge.
+:code js
+class Show {
+  constructor(seats) { this.s = new Map(seats.map(x => [x, { st: 'AVAILABLE' }])); }
+  #expire(now) { for (const v of this.s.values()) if (v.st === 'LOCKED' && v.until <= now) { v.st = 'AVAILABLE'; delete v.by; } }
+  lock(seats, user, now, ttl = 5000) {
+    this.#expire(now);
+    if (!seats.every(x => this.s.get(x)?.st === 'AVAILABLE')) return false;        // all or nothing
+    seats.forEach(x => Object.assign(this.s.get(x), { st: 'LOCKED', by: user, until: now + ttl }));
+    return true;
+  }
+  confirm(seats, user, now) {
+    this.#expire(now);
+    if (!seats.every(x => this.s.get(x).st === 'LOCKED' && this.s.get(x).by === user)) return false;
+    seats.forEach(x => (this.s.get(x).st = 'BOOKED')); return true;
+  }
+}
+const sh = new Show(['A1', 'A2', 'A3']);
+console.log(sh.lock(['A1', 'A2'], 'u1', 0), sh.lock(['A2', 'A3'], 'u2', 100), sh.confirm(['A1', 'A2'], 'u1', 200));
+console.log(sh.lock(['A3'], 'u2', 300));
+:end
+:iq How do you guarantee no double booking in a database?
+Atomic update with a condition: `UPDATE seats SET status='LOCKED', owner=? WHERE id=? AND status='AVAILABLE'` and check affected rows, or row locks (`SELECT ... FOR UPDATE`), inside a transaction.
+:iq Why a lock expiry?
+A user may abandon payment. Without TTL the seat would be blocked forever. Expire lazily on read or with a scheduled sweeper.
+:iq What if payment succeeds after the lock expired?
+Check ownership and expiry at confirm; if lost, refund automatically (saga with compensation).
+
+=T lldc-library | Full solution: Library management | Books vs copies, members, loans, fines | library code, book copy, loan, fine, reservation
+**Requirements**: search books, borrow and return copies, due dates, fines, reservations. **Design**: `Book` (metadata) vs `BookCopy` (barcode, status); `Loan` links member and copy; `FinePolicy` strategy; `Member` enforces a borrow limit. Reservations use an Observer: when a copy returns, notify the first reserver.
+**Follow-ups**: multiple branches, renewals, different member tiers (Strategy for limits/fines), search by many fields (Specification).
+:code js
+class Book { constructor(isbn, title) { this.isbn = isbn; this.title = title; } }
+class Copy { constructor(id, book) { this.id = id; this.book = book; this.out = false; } }
+class Library {
+  copies = []; loans = new Map(); counts = new Map(); limit = 2; perDay = 5;
+  add(copy) { this.copies.push(copy); }
+  borrow(member, isbn, day) {
+    if ((this.counts.get(member) ?? 0) >= this.limit) throw new Error('limit reached');
+    const c = this.copies.find(c => c.book.isbn === isbn && !c.out);
+    if (!c) throw new Error('no copy available');
+    c.out = true; this.loans.set(c.id, { member, due: day + 14 }); this.counts.set(member, (this.counts.get(member) ?? 0) + 1); return c.id;
+  }
+  giveBack(copyId, day) {
+    const l = this.loans.get(copyId); const c = this.copies.find(c => c.id === copyId);
+    c.out = false; this.loans.delete(copyId); this.counts.set(l.member, this.counts.get(l.member) - 1);
+    return Math.max(0, day - l.due) * this.perDay;
+  }
+}
+const lib = new Library(); const b = new Book('111', 'Clean Code');
+lib.add(new Copy('c1', b)); lib.add(new Copy('c2', b));
+const id = lib.borrow('asha', '111', 0); console.log(id, 'fine', lib.giveBack(id, 20));
+:end
+:iq Why separate Book and Copy?
+Many copies share one title; availability, location and condition belong to the copy.
+:iq How do you notify a member when a reserved book returns?
+Observer: the library publishes a "copy returned" event; a reservation listener assigns the copy to the first waiter and notifies them.

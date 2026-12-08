@@ -1,0 +1,283 @@
+=S Foundations
+=T oop-what | What is OOP | Model software as objects that hold data and behaviour together | paradigm, object oriented programming, procedural, class based
+OOP organises a program around **objects**: small units that bundle **state** (data) with the **behaviour** (methods) that works on that state. Instead of a long list of functions passing data around (procedural style), you ask objects to do things: `account.withdraw(50)`.
+The four pillars are **encapsulation, abstraction, inheritance, polymorphism**. The goal is code that is easier to change, test and reason about as it grows.
+- Procedural: data and functions are separate, easy for small scripts.
+- OOP: data and the rules that protect it live together, so changes stay local.
+- OOP is a way to manage complexity, not a goal. Bad OOP (deep hierarchies, God classes) is harder than plain functions.
+:code js
+class Account {
+  #balance = 0;                 // hidden state
+  deposit(x) { if (x <= 0) throw new Error('bad amount'); this.#balance += x; }
+  get balance() { return this.#balance; }
+}
+const a = new Account();
+a.deposit(100);
+console.log(a.balance);
+:end
+:iq What problem does OOP solve?
+It keeps related data and behaviour together and hides internals, so a change in one place does not ripple through the whole program. It also lets you swap implementations behind a common interface.
+:iq Is JavaScript object oriented?
+Yes, but prototype based: objects inherit directly from other objects. The `class` keyword is syntax over prototypes. It also supports functional style, so it is multi-paradigm.
+:mcq Which is NOT one of the four pillars of OOP?
+- Encapsulation
+- Polymorphism
++ Compilation
+- Inheritance
+:trap
+Treating "uses classes" as the same as "is well designed". Classes alone do not give you encapsulation or loose coupling.
+
+=T class-object | Class vs object | A class is a blueprint; an object is one instance built from it | instance, blueprint, new, instantiate
+A **class** describes the shape (fields) and abilities (methods) of a kind of thing. An **object** (instance) is a concrete value created from it with `new`, with its own copy of the fields.
+Many objects can come from one class, each with different state but sharing the same methods.
+:code js
+class Dog {
+  constructor(name) { this.name = name; }
+  bark() { return this.name + ' says woof'; }
+}
+const d1 = new Dog('Rex'), d2 = new Dog('Fido');
+console.log(d1.bark(), '|', d2.bark());
+console.log(d1.bark === d2.bark);   // true: methods shared via prototype
+:end
+:iq Difference between class and object?
+Class is the definition (no data of its own, apart from static members); an object is a runtime instance holding actual values and living in memory.
+:iq Does a class occupy memory?
+The class definition exists in memory (as metadata or a constructor function) but instance data only exists once you create objects. Static members exist once per class.
+:mcq In `new Dog('Rex')`, what does `new` do?
+- Copies the class
++ Creates an object, links it to the class prototype, runs the constructor and returns the object
+- Declares a variable
+- Deletes the class
+:trap
+Calling a class without `new` in JS throws a TypeError. Old constructor functions silently set globals instead.
+
+=T constructor | Constructors | Special method that initialises a new object | default constructor, copy constructor, parameterized, init
+A **constructor** runs once when an object is created and puts it in a valid state. Types in other languages: **default** (no args), **parameterised**, **copy** (builds from another object), and in some languages private constructors (used for singletons and factories).
+In JS a class has one `constructor`; emulate overloads with default params or static factory methods.
+:code js
+class Point {
+  constructor(x = 0, y = 0) { this.x = x; this.y = y; }
+  static from(o) { return new Point(o.x, o.y); }   // copy / factory style
+}
+console.log(new Point(), new Point(2, 3), Point.from({x: 9, y: 8}));
+:end
+:iq Can a constructor be inherited?
+No. A subclass must define its own and call the parent's (`super(...)` in JS/Java, base initialiser in C#/C++).
+:iq Why call super() before using this in a derived constructor?
+The parent constructor creates and initialises the object; until it runs, `this` is not valid in JS (ReferenceError).
+:mcq Which language feature replaces constructor overloading in JS?
+- Method overloading keyword
++ Default parameters and static factory methods
+- Operator overloading
+- Templates
+:trap
+Doing heavy work or calling overridable methods inside a constructor: the subclass fields may not be set yet.
+
+=T this-keyword | this, self and super | this is the current object, super reaches the parent | this binding, arrow, call apply bind
+`this` refers to the object a method was called on. `super` refers to the parent class, used to call the parent's constructor or methods.
+In JS, `this` is decided by **how** a function is called, not where it is defined. Arrow functions capture `this` from the surrounding scope.
+:code js
+class Counter {
+  n = 0;
+  inc() { this.n++; return this; }
+  later() { setTimeout(() => console.log('arrow keeps this:', this.n), 0); }
+}
+const c = new Counter().inc().inc();
+c.later();
+const f = c.inc;               // detached
+try { f(); } catch (e) { console.log('lost this ->', e.constructor.name); }
+:end
+:iq Why does this become undefined when I pass a method as a callback?
+The call no longer has an object before the dot, so `this` is not bound (undefined in strict/class code). Use an arrow function, `bind`, or define the method as an arrow class field.
+:mcq In JS, what decides the value of `this` for a normal function?
+- Where it is defined
++ How it is called
+- The file name
+- Its parameter count
+:trap
+Passing `obj.method` as a callback. Bind it: `obj.method.bind(obj)`.
+
+=T static-members | Static members | Belong to the class itself, not to instances | static method, static field, class variable, utility
+A **static** member exists once on the class. Use it for things that do not depend on one object's state: counters, constants, factory methods, helpers.
+Static methods cannot use `this` instance data. They are often a sign of procedural code when overused, and they are hard to mock in tests.
+:code js
+class IdGen {
+  static #next = 1;
+  static next() { return IdGen.#next++; }
+}
+console.log(IdGen.next(), IdGen.next());
+:end
+:iq Can a static method access instance fields?
+Not directly: it has no instance. It can only if you pass an instance in.
+:iq Static vs instance method: when would you pick static?
+When the behaviour needs no object state (pure helper, factory, shared registry). Prefer instance methods when behaviour depends on state or must be overridden.
+:mcq Static fields are stored...
+- Once per object
++ Once per class
+- Once per method
+- Only on the stack
+:trap
+Static mutable state is global state in disguise: it breaks test isolation and thread safety.
+
+=T access-modifiers | Access modifiers | public, protected, private control who can touch members | visibility, private, protected, internal, package-private, hash private
+Access modifiers define **visibility**: public (anyone), protected (class and subclasses), private (class only). Java adds package-private; C# adds internal; Python uses `_name` / `__name` by convention.
+JS has real privacy with `#field` and `#method()`; `_name` is only a convention.
+:code js
+class Safe {
+  #code = 1234;
+  _hint = 'convention only';
+  check(x) { return x === this.#code; }
+}
+const s = new Safe();
+console.log(s.check(1234), s._hint, s.code);   // s.code is undefined: the real field is #code
+:end
+:iq Why make fields private?
+So only the class can change them, which lets it enforce invariants (valid state) and change internals later without breaking callers.
+:iq Difference between private and protected?
+Private: only the declaring class. Protected: the class and its subclasses (and same package in Java).
+:mcq Which JS syntax gives true private fields?
+- _field
+- private field
++ #field
+- Symbol only
+:trap
+Writing `s.#code` outside the class is a SyntaxError (not undefined): private names only exist inside the class body.
+
+=T object-memory | Objects in memory | Stack, heap, references and garbage collection | heap, stack, reference, garbage collector, gc, memory leak
+Primitive values are copied; objects are stored on the **heap** and variables hold a **reference**. Assigning an object copies the reference, so two variables can point to one object.
+A garbage collector frees objects that are no longer reachable. Leaks happen when you keep references you no longer need (caches, listeners, closures).
+:code js
+const a = { n: 1 };
+const b = a;           // same object
+b.n = 99;
+console.log(a.n);      // 99
+const c = { ...a };    // shallow copy
+c.n = 5;
+console.log(a.n, c.n);
+:end
+:iq Pass by value or reference in JS?
+Always pass by value, but for objects the value is a reference. You can mutate the object through it, but reassigning the parameter does not affect the caller.
+:iq What causes memory leaks in garbage-collected languages?
+Unintended live references: forgotten event listeners, growing caches/maps, global registries, closures capturing big objects, timers never cleared.
+:mcq `const b = a` where a is an object. What is copied?
+- The whole object
++ The reference
+- Only the methods
+- Nothing
+:trap
+Spread `{...a}` and `Object.assign` are shallow: nested objects are still shared.
+
+=T immutability | Immutability and value objects | Objects that never change after creation | immutable, value object, freeze, defensive copy
+An **immutable** object cannot change after construction; to change it you create a new one. Benefits: thread safety, no hidden side effects, safe as map keys, easy caching.
+A **value object** is defined by its values (Money, Point, Email), not by identity.
+:code js
+class Money {
+  #amt; #cur;
+  constructor(amt, cur) { this.#amt = amt; this.#cur = cur; Object.freeze(this); }
+  add(o) { return new Money(this.#amt + o.#amt, this.#cur); }
+  toString() { return this.#amt + ' ' + this.#cur; }
+}
+const m = new Money(5, 'INR').add(new Money(7, 'INR'));
+console.log(String(m));
+:end
+:iq Why are Strings immutable in Java/JS?
+Safe sharing, hash caching, thread safety, security (a validated string cannot change later), and string pooling.
+:mcq `Object.freeze` is...
+- Deep
++ Shallow
+- Only for arrays
+- A no-op in strict mode
+:trap
+Making a class "immutable" but returning a reference to its internal array from a getter. Return a copy.
+
+=S The four pillars
+=T encapsulation | Encapsulation | Bundle data with methods and hide internals behind a controlled interface | data hiding, information hiding, getters setters, invariants
+**Encapsulation** keeps an object's state private and lets the outside world interact only through methods. The class guards its **invariants** (rules that must always hold, like "balance never below zero").
+Different from abstraction: encapsulation is *how* you hide (access control); abstraction is *what* you choose to show.
+:code js
+class BankAccount {
+  #balance = 0;
+  deposit(x) { if (x <= 0) throw new RangeError('positive only'); this.#balance += x; }
+  withdraw(x) { if (x > this.#balance) throw new Error('insufficient'); this.#balance -= x; }
+  get balance() { return this.#balance; }
+}
+const acc = new BankAccount(); acc.deposit(100); acc.withdraw(30);
+console.log(acc.balance);
+:end
+:iq Encapsulation vs abstraction?
+Encapsulation: hiding data and restricting access to protect state. Abstraction: exposing only the essential behaviour and hiding implementation complexity. One is mechanism, the other is design level.
+:iq Are getters/setters on every field real encapsulation?
+No. A public getter and setter for each field exposes the internals just as much as a public field. Expose behaviour (`withdraw`) not raw data.
+:mcq What does encapsulation protect?
+- The class name
++ Invariants of the object's state
+- Compile time
+- The file system
+:trap
+Anemic classes: private fields plus a getter and setter for each, and all logic elsewhere.
+
+=T abstraction | Abstraction | Expose what an object does, hide how it does it | abstract class, interface, essential details
+**Abstraction** means presenting a simple model and hiding complexity. You drive a car with a steering wheel without knowing the engine.
+In code it appears as **interfaces**, **abstract classes**, and well-named public methods. Callers depend on the abstraction, so the implementation can change.
+:code js
+class Notifier { send(msg) { throw new Error('implement me'); } }
+class Email extends Notifier { send(m) { console.log('EMAIL:', m); } }
+class Sms extends Notifier { send(m) { console.log('SMS:', m); } }
+function alertUser(n, msg) { n.send(msg); }   // knows only the abstraction
+alertUser(new Email(), 'hi'); alertUser(new Sms(), 'hi');
+:end
+:iq How do you achieve abstraction?
+Using interfaces and abstract classes, and by keeping the public API small and focused on intent while internals stay private.
+:mcq Abstraction is mainly about...
++ Hiding complexity behind a simple interface
+- Making fields private only
+- Copying objects
+- Speeding up code
+:trap
+Leaky abstraction: callers must know implementation details (order of calls, hidden side effects) to use it correctly.
+
+=T inheritance | Inheritance | A class reuses and extends another class (is-a) | extends, superclass, subclass, base class, derived, is-a
+**Inheritance** lets a subclass get the fields and methods of a parent and add or override behaviour. It models an **is-a** relationship: a `Dog` is an `Animal`.
+Types: single, multilevel, hierarchical, multiple (not in Java/JS classes), hybrid. Overuse creates fragile, tightly coupled hierarchies, so prefer composition when the relation is "has-a" or just reuse.
+:code js
+class Animal {
+  constructor(n) { this.name = n; }
+  speak() { return this.name + ' makes a sound'; }
+}
+class Dog extends Animal {
+  speak() { return super.speak() + ': woof'; }
+}
+console.log(new Dog('Rex').speak(), new Dog('x') instanceof Animal);
+:end
+:iq Types of inheritance?
+Single, multilevel, hierarchical, multiple, hybrid. Java and JS do not allow multiple class inheritance (Java uses interfaces; JS uses mixins), C++ and Python do.
+:iq What is the fragile base class problem?
+A change in the parent can break subclasses that depended on its internal behaviour.
+:mcq Inheritance models which relation?
+- has-a
++ is-a
+- uses-a
+- knows-a
+:trap
+Inheriting just to reuse code (a `Stack extends ArrayList` exposes insert-in-middle). Use composition.
+
+=T polymorphism | Polymorphism | One interface, many behaviours | overriding, overloading, dynamic dispatch, compile time, runtime
+**Polymorphism** lets the same call do different things depending on the object. Two kinds: **compile-time** (overloading, operators; chosen by the compiler) and **runtime** (overriding via dynamic dispatch; chosen by the object's real type).
+It removes `if/else` chains on type: add a new subclass instead of editing the caller.
+:code js
+class Shape { area() { return 0; } }
+class Circle extends Shape { constructor(r){super();this.r=r} area(){ return +(Math.PI*this.r**2).toFixed(2); } }
+class Rect extends Shape { constructor(w,h){super();this.w=w;this.h=h} area(){ return this.w*this.h; } }
+for (const s of [new Circle(1), new Rect(2,3)]) console.log(s.constructor.name, s.area());
+:end
+:iq Overloading vs overriding?
+Overloading: same name, different parameters in one class, resolved at compile time. Overriding: subclass redefines a parent method with the same signature, resolved at runtime.
+:iq Does JS support overloading?
+Not natively: a later definition with the same name replaces the earlier. Emulate with argument checks or default parameters.
+:mcq Runtime polymorphism is achieved through...
+- Overloading
++ Overriding with dynamic dispatch
+- Static methods
+- Constants
+:trap
+Overloading is not polymorphism through the object's type; it is resolved by declared argument types at compile time.

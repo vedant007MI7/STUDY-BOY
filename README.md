@@ -3,7 +3,7 @@
 **Start with GUIDE.md** (click-by-click, local + live).
 
 
-One retro game-console menu. Five games = your five apps:
+One retro game-console menu. Eight games = your five apps plus ALGO TREE, OOPS and DEVOPS:
 
 | Button | Opens |
 |---|---|
@@ -75,7 +75,7 @@ See **GUIDE.md**: free Neon Postgres database + Render web service. Set `DATABAS
 server.js        the server + database + login
 shim.js          injected into each app; saves/loads its data
 public/index.html  the retro console menu
-apps/*.html      your five apps, unchanged
+apps/*.html      your five apps, unchanged, plus algotree.html (generated, see tools/algotree/)
 data/arcade.db   created on first run
 ```
 To update an app later, just replace its file in `apps/` and restart. Your saved data is kept.

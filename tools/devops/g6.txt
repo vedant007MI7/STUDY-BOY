@@ -1,0 +1,186 @@
+=S CI/CD, IaC and Git
+=T cd-basics | CI, CD and continuous deployment | What each term means | continuous integration, continuous delivery, continuous deployment, pipeline, artifact, build once deploy many, trunk based
+**CI**: merge small changes often; every commit is built and tested automatically. **Continuous Delivery**: every passing build is releasable, deployment needs a manual approval. **Continuous Deployment**: every passing build ships automatically. Principle: **build once, deploy the same artifact to every environment**; only config differs.
+:iq CD: delivery vs deployment?
+Delivery keeps the build always deployable with a human gate; deployment has no gate and releases automatically.
+:iq Why build once?
+So what you tested is exactly what you ship; rebuilding per environment can introduce differences.
+:mcq Which is true of continuous delivery?
+- Every commit auto-deploys to production
++ Every build is releasable, release may need approval
+- No tests are needed
+- Only for monoliths
+
+=T cd-azdo-yaml | Azure DevOps YAML pipelines | Triggers, stages, jobs, steps | azure pipelines, azure-pipelines.yml, trigger, pr trigger, stages, jobs, steps, pool, task, template, dotnet build
+A pipeline is **stages > jobs > steps**. Triggers: branch (`trigger`), PR (`pr`), schedule. Jobs run on an **agent** from a **pool**. Reuse with **templates**. Stages can depend on each other.
+:code yaml
+trigger: [main]
+pool: { vmImage: ubuntu-latest }
+stages:
+- stage: Build
+  jobs:
+  - job: Build
+    steps:
+    - task: UseDotNet@2
+      inputs: { version: 8.x }
+    - script: dotnet test --configuration Release
+    - script: dotnet publish -c Release -o $(Build.ArtifactStagingDirectory)
+    - publish: $(Build.ArtifactStagingDirectory)
+      artifact: drop
+- stage: DeployDev
+  dependsOn: Build
+  jobs:
+  - deployment: Deploy
+    environment: dev
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - script: echo deploy
+:end
+:iq Stage vs job vs step?
+Stage: major phase (build, deploy); job: runs on one agent; step: a task or script.
+:iq How reuse pipeline logic?
+YAML templates (steps/jobs/stages) and extends templates for enforced standards.
+:iq Classic release pipelines vs YAML?
+YAML is version-controlled and reviewable (preferred); classic UI pipelines are legacy.
+
+=T cd-env-approvals | Environments, approvals, variables and secrets | Gating deployments | environment, approval, check, variable group, key vault task, secret variable, service connection, branch policy, protected branch
+**Environments** model targets (dev/test/prod) with **approvals and checks** (manual approval, business hours, branch control). **Variable groups** share variables; link to **Key Vault** for secrets. **Service connections** authenticate to Azure (use workload identity federation). **Branch policies** require PR review, build validation and linked work items.
+:iq How do you protect production deployments?
+Environment approvals/checks, branch policies, restricted service connection permissions, separation of duties.
+:iq Where store secrets for pipelines?
+Key Vault-linked variable groups or secure variables, never in YAML or repo; mask in logs.
+
+=T cd-strategies | Deployment strategies | Rolling, blue-green, canary, feature flags | blue green, canary, rolling, recreate, feature flag, dark launch, ab testing, rollback, slot swap, zero downtime
+- **Recreate**: stop old, start new (downtime).
+- **Rolling**: replace gradually.
+- **Blue-green**: two identical environments, switch traffic (App Service slots).
+- **Canary**: route a small % to the new version, then widen.
+- **Feature flags** decouple deploy from release.
+:iq Blue-green vs canary?
+Blue-green switches all traffic at once with instant rollback; canary shifts traffic gradually to limit blast radius.
+:iq DB schema changes with zero downtime?
+Expand/contract: add backward-compatible changes first, deploy code, then remove old structures later; avoid breaking migrations.
+:iq Fastest rollback?
+Redeploy last known good artifact or swap slots back; flags can disable a feature instantly.
+:mcq Which strategy limits blast radius best?
+- Recreate
+- Big bang
++ Canary
+- Manual copy
+
+=T cd-quality | Quality gates in pipelines | Tests, scanning, coverage | unit test, integration test, sonarqube, sast, dast, dependency scan, code coverage, test pyramid, smoke test, quality gate
+Pipeline gates: **unit tests**, **integration tests**, static analysis (SonarQube), **SAST**, dependency/vulnerability scanning, container image scanning, secret scanning, coverage thresholds, post-deploy **smoke tests**. Follow the **test pyramid**: many unit, fewer integration, few end-to-end.
+:iq What is shift-left?
+Moving testing/security earlier in the lifecycle so defects are found cheaper.
+:iq SAST vs DAST?
+SAST analyses source/binaries statically; DAST attacks a running application.
+
+=T cd-gha | GitHub Actions | Workflows, jobs, runners | github actions, workflow, on push, runner, matrix, secrets, oidc, reusable workflow, environment, azure login
+Workflows live in `.github/workflows/*.yml`: **events** trigger **jobs** on **runners**; **steps** use actions or run scripts. Features: matrix builds, caching, reusable workflows, environments with approvals, **OIDC** login to Azure (no stored secret).
+:code yaml
+on: { push: { branches: [main] } }
+permissions: { id-token: write, contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.x }
+      - run: dotnet test -c Release
+:end
+:iq How does GitHub authenticate to Azure without secrets?
+OIDC federated credentials: the job's token is trusted by an Entra app/managed identity.
+:iq Why pin actions to a SHA?
+Tags can be moved; pinning prevents supply-chain tampering.
+
+=T cd-gitops | GitOps | Git as the source of truth | gitops, argo cd, flux, reconciliation, drift, pull based deployment, declarative
+Desired state lives in Git; an in-cluster agent (**Argo CD**, **Flux**) continuously **pulls** and reconciles the cluster, detecting **drift**. Benefits: audit trail, easy rollback (git revert), no cluster credentials in CI. CI builds and updates the manifest/image tag; the agent deploys.
+:iq Push vs pull deployment?
+Push: the pipeline applies changes using cluster credentials; pull: an agent in the cluster fetches from Git (more secure, self-healing).
+:iq How do you roll back in GitOps?
+Revert the commit; the controller reconciles to the previous state.
+
+=T iac-concepts | Infrastructure as Code | Why and how | iac, declarative, idempotent, state, drift, immutable infrastructure, terraform, bicep, arm template, pulumi
+Define infrastructure in versioned files: repeatable, reviewable, testable. **Declarative** (describe end state: Terraform, Bicep) vs imperative scripts. Properties: **idempotent**, drift detection, environment parity, **immutable** infrastructure (replace, do not patch).
+:iq Why IaC?
+Consistency, speed, audit via Git, peer review, disaster recovery by re-creation.
+:iq Declarative vs imperative?
+Declarative states what you want and the tool computes the changes; imperative lists the steps to run.
+
+=T iac-terraform | Terraform | Providers, state, plan and apply | terraform, provider, resource, module, state file, remote backend, plan, apply, workspace, import, lifecycle, tfvars
+Workflow: `init` > `plan` > `apply`. **State** maps config to real resources; store it in a **remote backend** (Azure Storage with locking), never in Git. **Modules** package reusable infra; **variables/outputs** parametrise. `terraform import` adopts existing resources.
+:code hcl
+resource "azurerm_resource_group" "rg" {
+  name     = "rg-portal-dev"
+  location = "centralindia"
+}
+resource "azurerm_service_plan" "plan" {
+  name                = "plan-portal"
+  resource_group_name = azurerm_resource_group.rg.name
+  location            = azurerm_resource_group.rg.location
+  os_type             = "Linux"
+  sku_name            = "P1v3"
+}
+:end
+:iq Why remote state with locking?
+So teams share one source of truth and avoid concurrent applies corrupting state.
+:iq What is drift and how handle it?
+Real infra differing from code/state; run `plan` to detect and apply or import to reconcile.
+:iq Terraform state contains secrets?
+Often yes; protect the backend with access control and encryption.
+:mcq Terraform plan does what?
+- Applies changes
++ Shows the changes it would make
+- Deletes state
+- Builds images
+
+=T iac-bicep | Bicep and ARM templates | Azure native IaC | bicep, arm template, what-if, deployment scope, module, param, output, az deployment group create, incremental mode
+**Bicep** is a concise DSL that compiles to ARM JSON; no state file (Azure tracks deployments). `what-if` previews changes; deployment mode is **incremental** by default. Supports modules, parameters, outputs and scopes (resource group, subscription).
+:code bicep
+param location string = resourceGroup().location
+resource sa 'Microsoft.Storage/storageAccounts@2023-01-01' = {
+  name: 'stportal${uniqueString(resourceGroup().id)}'
+  location: location
+  sku: { name: 'Standard_LRS' }
+  kind: 'StorageV2'
+}
+:end
+:iq Bicep vs Terraform?
+Bicep: Azure-only, no state to manage, day-one feature support; Terraform: multi-cloud with state and a large provider ecosystem.
+:iq Incremental vs complete mode?
+Incremental adds/updates only listed resources; complete also deletes resources not in the template.
+
+=T git-basics | Git essentials | Core commands and mental model | git, commit, branch, merge, rebase, stash, cherry pick, reset, revert, reflog, fetch vs pull, head
+Git stores snapshots as a graph of commits; branches are movable pointers. Areas: working tree > staging (index) > local repo > remote. `fetch` downloads; `pull` = fetch + merge/rebase. `reset` moves branch pointer (rewrites), `revert` creates an inverse commit (safe on shared branches). `reflog` recovers lost commits.
+:iq merge vs rebase?
+Merge keeps history with a merge commit; rebase replays commits for linear history (never rebase shared branches).
+:iq reset vs revert?
+Reset rewrites history locally; revert adds a new commit undoing changes, safe for shared history.
+:iq How undo a pushed bad commit?
+`git revert <sha>` and push; avoid force-push on shared branches.
+:iq I deleted a branch by mistake.
+Find the commit in `git reflog` and recreate the branch there.
+
+=T git-branching | Branching strategies | Trunk-based, GitFlow, GitHub flow | trunk based development, gitflow, github flow, release branch, hotfix, feature branch, pull request, squash merge, branch policy
+**Trunk-based**: short-lived branches/feature flags, merge to main daily (best for CI/CD). **GitFlow**: develop/release/hotfix branches (heavier). **GitHub flow**: feature branch > PR > main. Use PRs, required reviews, build validation, squash or rebase merges for tidy history, semantic versioning and tags.
+:iq Why does trunk-based suit CI/CD?
+Small frequent merges reduce conflicts and keep main deployable.
+:iq How handle a production hotfix?
+Branch from the released tag/main, fix, test, deploy, and merge back to main (and release branches).
+
+=T pkg-versioning | Artifacts, versioning and package feeds | NuGet, Azure Artifacts, SemVer | semver, nuget, azure artifacts, feed, npm, container registry, build number, changelog, tags
+**SemVer** MAJOR.MINOR.PATCH. Publish packages to **Azure Artifacts/NuGet** feeds and images to **ACR** with immutable versions (build id/commit SHA). Keep a changelog; tag releases in Git; keep a software bill of materials.
+:iq Why immutable versions?
+You can always reproduce and roll back to an exact version.
+:iq What is semantic versioning?
+MAJOR for breaking changes, MINOR for backward-compatible features, PATCH for fixes.
+
+=T cd-dotnet-pipeline | End-to-end .NET to AKS flow | Putting it together | dotnet build, docker build, acr, helm, aks, pipeline, end to end, smoke test, migration
+Typical flow: commit > PR build (restore, build, test, scan) > merge > build Docker image tagged with commit SHA > push to **ACR** > deploy to **dev** (Helm/manifests) > smoke tests > approval > **prod**; DB migrations as a controlled step (EF bundle or DACPAC); monitor and auto-rollback on failed health checks.
+:iq How apply database migrations safely in CD?
+Generate scripts/bundles, run as a gated step before or alongside deployment, keep changes backward compatible, back up first for risky changes.
+:iq How do you do a rollback in this flow?
+Redeploy the previous image tag (helm rollback) and use backward-compatible schema so old code still works.

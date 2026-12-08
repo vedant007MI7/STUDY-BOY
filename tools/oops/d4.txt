@@ -1,0 +1,285 @@
+=S SDE-2 level design
+=T s2-expect | What SDE-2 interviews expect | Beyond correct classes: trade-offs, concurrency, evolution | sde2, senior, expectations, design review
+SDE-1 shows you can model the problem with clean classes. SDE-2 adds:
+- **Trade-offs said aloud**: why Strategy here and a plain function there; why composition; what you are choosing not to build.
+- **Concurrency and failure**: races, idempotency, partial failure, retries.
+- **Evolution**: how the design absorbs the next three requirements without a rewrite.
+- **Boundaries**: layers, ports and adapters, API stability, testing seams.
+- **Operational thinking**: logging, metrics, config, performance hot spots.
+Use a checklist: requirements and scale, entities and invariants, API, main flow, patterns with reasons, concurrency, extension points, testing, failure modes.
+:iq How do you show seniority in an LLD round?
+State assumptions, name trade-offs, call out concurrency and failure handling without being asked, keep the first version small, and show exactly where the next requirement plugs in.
+:iq When should you NOT use a design pattern?
+When the variation does not exist yet (YAGNI). A function or a conditional is clearer than a Strategy hierarchy with one implementation.
+:trap
+Over-engineering: five interfaces for a problem with two cases reads as junior, not senior.
+
+=T s2-concurrent | Concurrent design: bounded blocking queue | Producer-consumer with locks and condition variables | blocking queue, producer consumer, mutex, condition variable, monitor, backpressure
+A **bounded blocking queue** lets producers wait when full and consumers wait when empty. Needs a mutex, two conditions (not-full, not-empty) and a **while** loop around `wait` (spurious wakeups). It gives **backpressure**: slow consumers slow producers instead of exhausting memory.
+:code js
+// JS is single threaded, so we model blocking with promises
+class BlockingQueue {
+  #q = []; #cap; #takers = []; #putters = [];
+  constructor(cap) { this.#cap = cap; }
+  async put(x) {
+    while (this.#q.length >= this.#cap) await new Promise(r => this.#putters.push(r));
+    this.#q.push(x); this.#takers.shift()?.();
+  }
+  async take() {
+    while (this.#q.length === 0) await new Promise(r => this.#takers.push(r));
+    const x = this.#q.shift(); this.#putters.shift()?.(); return x;
+  }
+}
+(async () => {
+  const q = new BlockingQueue(2), out = [];
+  const prod = (async () => { for (let i = 1; i <= 5; i++) await q.put(i); })();
+  const cons = (async () => { for (let i = 0; i < 5; i++) out.push(await q.take()); })();
+  await Promise.all([prod, cons]); console.log(out);
+})();
+:end
+:code cpp
+#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+template <typename T>
+class BlockingQueue {
+    std::queue<T> q; size_t cap; std::mutex m; std::condition_variable notFull, notEmpty;
+public:
+    explicit BlockingQueue(size_t c) : cap(c) {}
+    void put(T x) {
+        std::unique_lock<std::mutex> l(m);
+        notFull.wait(l, [&] { return q.size() < cap; });         // predicate form loops for you
+        q.push(std::move(x)); notEmpty.notify_one();
+    }
+    T take() {
+        std::unique_lock<std::mutex> l(m);
+        notEmpty.wait(l, [&] { return !q.empty(); });
+        T x = std::move(q.front()); q.pop(); notFull.notify_one(); return x;
+    }
+};
+int main() {
+    BlockingQueue<int> q(2); long sum = 0;
+    std::thread prod([&] { for (int i = 1; i <= 100; ++i) q.put(i); });
+    std::thread cons([&] { for (int i = 0; i < 100; ++i) sum += q.take(); });
+    prod.join(); cons.join(); std::cout << sum << "\n";          // 5050
+}
+:end
+:code cs
+using System;
+using System.Collections.Concurrent;
+using System.Threading.Tasks;
+class Program {
+    static void Main() {
+        var q = new BlockingCollection<int>(boundedCapacity: 2);   // built-in bounded blocking queue
+        long sum = 0;
+        var prod = Task.Run(() => { for (int i = 1; i <= 100; i++) q.Add(i); q.CompleteAdding(); });
+        var cons = Task.Run(() => { foreach (var x in q.GetConsumingEnumerable()) sum += x; });
+        Task.WaitAll(prod, cons); Console.WriteLine(sum);          // 5050
+    }
+}
+:end
+:iq Why wait inside a while loop?
+Spurious wakeups and multiple waiters mean the condition may be false when you wake. Re-check after every wakeup.
+:iq What happens if you notify before the other thread waits?
+With condition variables the state change is protected by the mutex and the waiter checks the predicate first, so no lost wakeup. Notifying without a state change is the bug.
+:iq How would you shut it down cleanly?
+Add a closed flag (poison pill or CompleteAdding): consumers drain remaining items and exit; producers get an error after close.
+:mcq Why use a bounded queue between a fast producer and a slow consumer?
+- To make the consumer faster
++ To apply backpressure and cap memory
+- To avoid locks
+- To keep order random
+:mcq `wait` must be wrapped in a loop (or predicate) because of...
+- Garbage collection
++ Spurious wakeups and changed conditions
+- Priority inversion
+- Stack overflow
+
+=T s2-ddd | Domain-driven design basics | Entities, value objects, aggregates, repositories, domain events | ddd, aggregate, aggregate root, entity, value object, repository, domain event, bounded context
+- **Entity**: identity matters (Order #42); state changes over time.
+- **Value object**: defined by value, immutable (Money, Address).
+- **Aggregate**: cluster treated as a unit with one **root**; outside code talks only to the root, which enforces invariants ("order total never negative"). One transaction per aggregate.
+- **Repository**: collection-like interface to load and save aggregates.
+- **Domain event**: something that happened (`OrderPlaced`), published after the change.
+- **Bounded context**: a boundary where terms have one meaning (a Customer in Billing differs from a Customer in Support).
+:code js
+class Money { constructor(c) { this.cents = c; Object.freeze(this); } plus(o) { return new Money(this.cents + o.cents); } }
+class Order {                                            // aggregate root
+  #lines = []; #status = 'DRAFT'; #events = [];
+  constructor(id) { this.id = id; }
+  add(sku, price, qty) {
+    if (this.#status !== 'DRAFT') throw new Error('order is locked');
+    if (qty <= 0) throw new RangeError('qty must be positive');
+    this.#lines.push({ sku, price, qty });
+  }
+  get total() { return this.#lines.reduce((t, l) => t.plus(new Money(l.price.cents * l.qty)), new Money(0)); }
+  place() {
+    if (!this.#lines.length) throw new Error('empty order');
+    this.#status = 'PLACED'; this.#events.push({ type: 'OrderPlaced', id: this.id, total: this.total.cents });
+  }
+  pullEvents() { const e = this.#events; this.#events = []; return e; }
+}
+const o = new Order(42); o.add('pen', new Money(500), 2); o.place();
+console.log(o.total.cents, o.pullEvents());
+try { o.add('x', new Money(1), 1); } catch (e) { console.log(e.message); }
+:end
+:iq Why an aggregate root?
+It is the single entry point that guards invariants across its children, and defines the transaction and consistency boundary.
+:iq Anemic vs rich domain model?
+Anemic: data bags with logic in services. Rich: entities contain behaviour and enforce their own rules. DDD prefers rich models for complex domains; simple CRUD does not need it.
+:iq When is DDD overkill?
+Simple CRUD apps with little business logic. The benefit comes with complex rules and many collaborators.
+
+=T s2-clean | Clean and hexagonal architecture | Dependencies point inward; ports and adapters | clean architecture, hexagonal, ports and adapters, dependency rule, use case, layers
+**Dependency rule**: source code dependencies point inward. Domain (entities) knows nothing; **use cases** orchestrate domain objects through **ports** (interfaces); **adapters** (DB, HTTP, queues) implement ports at the edge. You can swap the database or framework and test use cases with fakes.
+Layers: Domain -> Application (use cases, ports) -> Adapters (controllers, repositories) -> Frameworks.
+:code js
+// domain
+class User { constructor(id, email) { this.id = id; this.email = email; } }
+// port (interface the use case needs)
+class UserRepoPort { save(u) { throw 0; } byEmail(e) { throw 0; } }
+// use case (application layer): depends only on the port
+class RegisterUser {
+  constructor(repo, mailer) { this.repo = repo; this.mailer = mailer; }
+  run(email) {
+    if (this.repo.byEmail(email)) throw new Error('already registered');
+    const u = new User(Date.now() % 1000, email); this.repo.save(u); this.mailer.send(email, 'welcome'); return u.id >= 0;
+  }
+}
+// adapters
+class MemRepo extends UserRepoPort { m = new Map(); save(u) { this.m.set(u.email, u); } byEmail(e) { return this.m.get(e); } }
+const mailer = { send: (to, msg) => console.log('mail to', to, ':', msg) };
+const uc = new RegisterUser(new MemRepo(), mailer);
+console.log(uc.run('a@x.com')); try { uc.run('a@x.com'); } catch (e) { console.log(e.message); }
+:end
+:iq Hexagonal vs layered architecture?
+Layered often lets the domain depend on the persistence layer below it. Hexagonal inverts that: the domain defines ports and the infrastructure adapts to them.
+:iq What belongs in the domain layer?
+Business rules and entities with no framework, DB or HTTP code. If you must import an ORM annotation there, the dependency is pointing the wrong way.
+:mcq In clean architecture, the database adapter depends on...
+- Nothing
++ The port interface defined by the inner layer
+- The UI
+- The framework only
+
+=T s2-tradeoffs | Trade-offs and design decisions | Say why you chose it and what it costs | trade off, decision, inheritance vs composition, pattern choice, singleton vs di, sync vs async
+| Decision | Choose A when | Choose B when | Cost of the choice |
+|---|---|---|---|
+| Inheritance vs composition | True is-a, shared implementation, stable hierarchy | Behaviour varies or must change at runtime | Inheritance: tight coupling; composition: more wiring |
+| Strategy vs switch | New variants appear regularly | Two stable cases | Strategy: more classes; switch: edits for each variant |
+| Singleton vs DI-managed single instance | Never (prefer DI) | Hard global like logging façade | Singleton hides dependencies |
+| Mutable vs immutable | Hot path, large state | Shared across threads, value types | Immutable: allocation cost |
+| Eager vs lazy init | Cheap, always needed | Costly or rarely used | Lazy: thread-safety and first-call latency |
+| Observer vs direct call | Many unknown listeners | One known collaborator | Observer: hidden control flow, leaks |
+| Interface per class | Multiple implementations or test seams | Single stable implementation | Extra indirection |
+:iq How do you decide between abstract class and interface?
+Interface for a capability many unrelated types can have; abstract class for a family sharing state and a template algorithm. Default: start with an interface, add an abstract base only when duplication appears.
+:iq A team puts an interface on every class. Is that good?
+Not automatically. Add interfaces at boundaries that vary or need test seams; otherwise they are noise that makes navigation harder.
+
+=T s2-refactor | Refactoring drill: replace conditionals with polymorphism | From a switch on type to open/closed code | refactoring, replace conditional, switch, polymorphism, before after, code smell
+**Before**: a function with a `switch(type)` grows with every new employee type and risks missed cases. **After**: each type implements `pay()`. New type = new class; the caller never changes.
+Steps: (1) write tests for current behaviour, (2) extract the branch bodies into small functions, (3) move each into a class, (4) create objects via a factory or map, (5) delete the switch.
+:code js
+// BEFORE
+function payBefore(e) {
+  switch (e.type) {
+    case 'salaried': return e.salary / 12;
+    case 'hourly': return e.rate * e.hours;
+    case 'commission': return e.base + e.sales * 0.05;
+    default: throw new Error('unknown');
+  }
+}
+// AFTER
+class Salaried { constructor(s) { this.s = s; } pay() { return this.s / 12; } }
+class Hourly { constructor(r, h) { this.r = r; this.h = h; } pay() { return this.r * this.h; } }
+class Commission { constructor(b, s) { this.b = b; this.s = s; } pay() { return this.b + this.s * 0.05; } }
+const make = e => new ({ salaried: Salaried, hourly: Hourly, commission: Commission }[e.type])(...e.args);
+const emps = [{ type: 'salaried', args: [120000] }, { type: 'hourly', args: [500, 8] }, { type: 'commission', args: [1000, 20000] }];
+console.log(emps.map(e => make(e).pay()));
+console.log(payBefore({ type: 'hourly', rate: 500, hours: 8 }));
+:end
+:iq What are the risks of this refactor?
+Behavioural drift. Protect it with characterization tests first, and move one branch at a time.
+:iq When is the switch fine?
+For a small, stable set with no behaviour growth, especially at a boundary (parsing, mapping to an enum).
+
+=T s2-extend | Extensibility drills: "now add X" | How a good design absorbs the next requirement | follow up, extensibility, add new feature, open closed, requirement change
+Interviewers ask follow-ups to test whether your design bends or breaks. Practise answering with *where the change goes*:
+- **Parking lot: add EV slots** - new slot type + allocator rule + pricing strategy; ParkingLot unchanged.
+- **Vending machine: add card payments** - `PaymentStrategy`; the states call `payment.charge()`.
+- **LRU: add TTL** - store expiry in the node; check on get; add a lazy or background sweeper.
+- **Rate limiter: per-tier limits** - key the strategy by tier: `Map<Tier, Limiter>`.
+- **Splitwise: groups** - `Group` owns a Ledger; simplification runs per group.
+- **Elevator: fire mode** - a new State overriding dispatch rules; Controller consults state.
+- **Notification service: new channel** - implement `Channel`, register in a map; no changes to senders.
+:iq Interviewer says "now support multiple currencies". Where does it go?
+In a `Money` value object (amount + currency) with a `CurrencyConverter` port; all arithmetic stays in Money so callers cannot add INR to USD by accident.
+:iq "Now make it thread safe." First move?
+Identify the shared mutable state and the invariants; pick the narrowest lock that protects each invariant (or make the data immutable); mention deadlock ordering and lock-free options for hot counters.
+
+=T s2-api | Designing class APIs | Make correct use easy and misuse hard | api design, invariants, builder, immutability, backward compatibility, defensive copy, null
+- **Small surface**: expose behaviour, not internals. Every public member is a promise.
+- **Make illegal states unrepresentable**: constructors that validate; types such as `Email`, `Money`.
+- **Fail fast with clear errors**; do not return null for "empty" (return empty collections or Optional).
+- **Defensive copies** at the boundaries for mutable inputs and outputs.
+- **Consistent naming and units** (`timeoutMs`).
+- **Backward compatibility**: add, do not change; deprecate before removing; versioned wire formats.
+- **Idempotency** for retried operations (idempotency keys).
+:code js
+class Email {
+  #v;
+  constructor(v) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) throw new TypeError('invalid email: ' + v); this.#v = v.toLowerCase(); Object.freeze(this); }
+  toString() { return this.#v; } equals(o) { return o instanceof Email && o.#v === this.#v; }
+}
+class Group { #members = []; add(e) { this.#members.push(e); } list() { return [...this.#members]; } }   // defensive copy
+const g = new Group(); g.add(new Email('A@x.com')); g.list().push('hack');
+console.log(String(g.list()[0]), g.list().length);
+try { new Email('nope'); } catch (e) { console.log(e.message); }
+:end
+:iq What is an idempotent operation and why does it matter?
+Doing it twice has the same effect as once. Networks retry, so payment and order APIs accept an idempotency key and return the original result on repeats.
+:iq Why avoid returning null collections?
+Callers must null-check and forget. An empty collection removes a whole class of bugs.
+
+=T s2-events | Events, idempotency and the outbox | Decoupling with events without losing messages | event driven, event bus, outbox pattern, idempotent consumer, at least once, eventual consistency
+An in-process **event bus** decouples publishers and handlers (Observer at scale). Across services use a broker (Kafka, SQS). Delivery is usually **at least once**, so consumers must be **idempotent**. To update the database *and* publish an event reliably, use the **transactional outbox**: write the event to an outbox table in the same transaction, and a relay publishes it afterwards.
+:code js
+class Bus {
+  #h = new Map();
+  on(t, f) { (this.#h.get(t) ?? this.#h.set(t, []).get(t)).push(f); }
+  emit(t, e) { (this.#h.get(t) ?? []).forEach(f => f(e)); }
+}
+const seen = new Set(), bus = new Bus(), log = [];
+bus.on('OrderPlaced', e => { if (seen.has(e.id)) return; seen.add(e.id); log.push('email for ' + e.id); });   // idempotent consumer
+bus.emit('OrderPlaced', { id: 1 }); bus.emit('OrderPlaced', { id: 1 }); bus.emit('OrderPlaced', { id: 2 });
+console.log(log);
+:end
+:iq Why is exactly-once delivery hard?
+Failures can happen after processing but before the acknowledgement, so brokers retry. Practical systems use at-least-once delivery plus idempotent consumers.
+:iq What problem does the outbox pattern solve?
+The dual-write problem: committing to the DB and publishing to a broker cannot be atomic across two systems, so you persist the event in the DB transaction and publish from there.
+
+=T s2-qbank | SDE-2 rapid-fire design questions | Short answers to common senior OOP/LLD questions | sde2 interview, senior questions, design questions
+:iq How do you test code that uses the clock and randomness?
+Inject them as dependencies (a Clock and a Random port) and use fakes in tests.
+:iq What is the difference between a service and an entity?
+An entity has identity and state with behaviour; a domain service holds operations that do not belong to a single entity.
+:iq How do you avoid a God service?
+Split by use case (one class per action) or by aggregate; keep services thin and push rules into the domain objects.
+:iq How do you handle versioning of a public API class?
+Add new methods, deprecate old ones, keep behaviour stable, and use semantic versioning; for wire formats keep optional fields and ignore unknown ones.
+:iq What is optimistic vs pessimistic locking?
+Pessimistic locks the row before editing (blocking others). Optimistic reads a version, writes `WHERE version = ?` and retries on a conflict; better for low contention.
+:iq How do you design for testability in a large codebase?
+Constructor injection, small interfaces at boundaries, pure functions for logic, fakes over mocks, and architecture tests that forbid inner layers importing outer ones.
+:iq What is the difference between a mock and a fake?
+A fake is a lightweight working implementation (in-memory repo); a mock is configured with expectations and verifies interactions.
+:iq When would you choose composition AND an interface together?
+When behaviour varies independently of identity: inject an interface (Strategy) and hold it as a field.
+:iq How do you reduce coupling between modules in a monolith?
+Define module boundaries with public interfaces, forbid reaching into internals, communicate via events or facades, and enforce with dependency checks.
+:iq How do you decide class vs function?
+Use a class when you have state with invariants or several operations sharing that state; use a plain function for stateless transformation.

@@ -91,6 +91,9 @@ const APPS = {
   localcode: { file: 'localcode.html', name: 'CODE ARENA' },
   dsalab:    { file: 'dsalab.html',    name: 'DSA LAB' },
   algoviz:   { file: 'algoviz.html',   name: 'ALGO VISUAL' },
+  algotree:  { file: 'algotree.html',  name: 'ALGO TREE' },
+  oops:      { file: 'oops.html',      name: 'OOPS' },
+  devops:    { file: 'devops.html',    name: 'DEVOPS' },
   sdlab:     { file: 'sdlab.html',     name: 'SYSTEM DESIGN' },
 };
 const SHIM = fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8');

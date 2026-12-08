@@ -81,8 +81,8 @@ main [class*="card"] h2,main [class*="card"] h3,#app [class*="card"] h2,#app [cl
   html.sbc #app{grid-template-columns:1fr!important}
   html.sbc .layout{grid-template-columns:1fr!important}
   /* make room for the button */
-  html[data-arc-app=dsalab] #side .brand,html[data-arc-app=sdlab] #side .brand,html[data-arc-app=algoviz] #side .brand{padding-left:50px}
-  html.sbc[data-arc-app=dsalab] #main,html.sbc[data-arc-app=sdlab] #main,html.sbc[data-arc-app=algoviz] #app>main{padding-left:64px!important}
+  html[data-arc-app=dsalab] #side .brand,html[data-arc-app=sdlab] #side .brand,html[data-arc-app=algoviz] #side .brand,html[data-arc-app=algotree] #side .brand,html[data-arc-app=oops] #side .brand,html[data-arc-app=devops] #side .brand{padding-left:50px}
+  html.sbc[data-arc-app=algotree] #main,html.sbc[data-arc-app=oops] #main,html.sbc[data-arc-app=devops] #main,html.sbc[data-arc-app=dsalab] #main,html.sbc[data-arc-app=sdlab] #main,html.sbc[data-arc-app=algoviz] #app>main{padding-left:64px!important}
   html[data-arc-app=jslab] #top #menu{display:none!important}
   html[data-arc-app=jslab] #top,html[data-arc-app=localcode] #top{padding-left:58px!important}
 }

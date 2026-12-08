@@ -1,0 +1,211 @@
+=S SQL Server and SSMS
+=T sql-ssms | SSMS and SQL Server architecture | Tools and engine components | ssms, sql server management studio, database engine, ssis, ssrs, ssas, azure data studio, instance, sql agent
+**SSMS** is the GUI to manage SQL Server and Azure SQL: query editor, Object Explorer, execution plans, Activity Monitor, Query Store, jobs (SQL Server **Agent**). An **instance** hosts databases; each database has data files (.mdf/.ndf) and a transaction log (.ldf). Related: **SSIS** (ETL), **SSRS** (reports), **SSAS** (analytics). **Azure Data Studio** is a lighter cross-platform tool.
+:iq What files make up a SQL Server database?
+Primary data file (.mdf), optional secondary (.ndf), and the transaction log (.ldf).
+:iq What does SQL Server Agent do?
+Schedules and runs jobs (backups, index maintenance, ETL) and alerts.
+:iq Instance vs database?
+An instance is a running SQL Server service; it contains system databases (master, model, msdb, tempdb) and user databases.
+
+=T sql-datatypes | Data types and choosing them | int, bigint, decimal, nvarchar, datetime2, uniqueidentifier | data type, varchar vs nvarchar, decimal, datetime2, guid, money, bit, sequence, identity
+Pick the smallest correct type. `INT`/`BIGINT` keys, `DECIMAL(p,s)` for money (not float), `NVARCHAR` for Unicode vs `VARCHAR` for ASCII (2 bytes/char), `DATETIME2` over `DATETIME`, `DATETIMEOFFSET` for time zones, `BIT` for booleans, `UNIQUEIDENTIFIER` for GUIDs (use `NEWSEQUENTIALID()` to avoid fragmentation). `IDENTITY` or `SEQUENCE` generates ids.
+:iq varchar vs nvarchar?
+varchar stores single-byte code pages (ASCII-like); nvarchar stores Unicode (2 bytes per char) needed for multi-language text.
+:iq Why not use float for money?
+Floating point is approximate; use DECIMAL for exact arithmetic.
+:iq Why can GUID clustered keys hurt performance?
+Random GUIDs cause page splits and fragmentation; use sequential GUIDs or an integer key.
+
+=T sql-keys-constraints | Keys and constraints | Primary, foreign, unique, check, default | primary key, foreign key, unique, check, default, not null, referential integrity, cascade
+A **primary key** uniquely identifies rows (creates a unique clustered index by default). A **foreign key** enforces referential integrity (with `ON DELETE CASCADE/SET NULL`). **UNIQUE**, **CHECK**, **DEFAULT** and **NOT NULL** keep data valid at the database level, the last line of defence.
+:code sql
+CREATE TABLE dbo.Orders (
+  Id INT IDENTITY PRIMARY KEY,
+  CustomerId INT NOT NULL REFERENCES dbo.Customers(Id),
+  Total DECIMAL(10,2) NOT NULL CHECK (Total >= 0),
+  CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+:end
+:iq Primary key vs unique key?
+PK: one per table, not null; unique constraint: many allowed, one NULL allowed (in SQL Server). 
+:iq Should you add foreign keys?
+Yes in OLTP: they protect integrity and help the optimiser; index the foreign key columns.
+
+=T sql-normalization | Normalization and denormalization | 1NF, 2NF, 3NF and when to break them | normalization, 1nf, 2nf, 3nf, bcnf, denormalization, star schema
+**1NF**: atomic values; **2NF**: no partial dependency on part of a composite key; **3NF**: no transitive dependencies (non-key columns depend only on the key). Normalising removes redundancy and update anomalies. **Denormalise** deliberately for read performance (reporting, caching), accepting duplication.
+:iq Explain 3NF in one line.
+Every non-key attribute depends on the key, the whole key and nothing but the key.
+:iq When denormalise?
+Heavy read workloads/reporting where joins are the bottleneck, using materialised/indexed views or summary tables.
+
+=T sql-joins | Joins and set operations | INNER, LEFT, RIGHT, FULL, CROSS, UNION | inner join, left join, full outer join, cross join, self join, union, intersect, except, apply
+`INNER` returns matches; `LEFT` keeps all left rows; `FULL OUTER` keeps all; `CROSS` is a Cartesian product; **self join** joins a table to itself. `UNION` removes duplicates (`UNION ALL` is faster); `INTERSECT`, `EXCEPT`. `CROSS/OUTER APPLY` runs a function/subquery per row.
+:code sql
+SELECT c.Name, COUNT(o.Id) AS Orders
+FROM dbo.Customers c LEFT JOIN dbo.Orders o ON o.CustomerId = c.Id
+GROUP BY c.Name HAVING COUNT(o.Id) = 0;     -- customers with no orders
+:end
+:iq UNION vs UNION ALL?
+UNION removes duplicates (sorts/distincts, slower); UNION ALL keeps everything.
+:iq WHERE vs HAVING?
+WHERE filters rows before grouping; HAVING filters groups after aggregation.
+:iq Find customers without orders.
+LEFT JOIN orders and filter where order id IS NULL, or use NOT EXISTS.
+:mcq Which join keeps all rows from the left table?
+- INNER
++ LEFT
+- CROSS
+- None
+
+=T sql-window-cte | CTEs and window functions | ROW_NUMBER, RANK, LAG, running totals | cte, recursive cte, window function, row_number, rank, dense_rank, lag, lead, partition by, over
+**CTE** (`WITH`) names a subquery and supports recursion (hierarchies). **Window functions** compute across related rows without collapsing them: `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `LAG/LEAD`, `SUM() OVER (ORDER BY ...)` running total.
+:code sql
+WITH r AS (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY CustomerId ORDER BY CreatedAt DESC) rn FROM dbo.Orders)
+SELECT * FROM r WHERE rn = 1;                -- latest order per customer
+:end
+:iq ROW_NUMBER vs RANK vs DENSE_RANK?
+ROW_NUMBER is unique sequential; RANK gives ties the same rank and skips numbers; DENSE_RANK gives ties the same rank without gaps.
+:iq Second highest salary?
+`SELECT MAX(Salary) FROM T WHERE Salary < (SELECT MAX(Salary) FROM T)` or DENSE_RANK() = 2.
+:iq Delete duplicate rows?
+Use a CTE with ROW_NUMBER() OVER (PARTITION BY key columns ORDER BY id) and delete rows where rn > 1.
+
+=T sql-indexes | Indexes: clustered and nonclustered | How lookups become fast | clustered index, nonclustered, covering index, include, seek, scan, fragmentation, fill factor, columnstore, filtered
+A **clustered index** defines the physical order of the table (one per table; the leaf level is the data). **Nonclustered** indexes are separate structures with a pointer (key or RID) to the row; add `INCLUDE` columns to make them **covering**. **Seek** (navigate the B-tree) beats **scan**. Costs: slower writes, storage, fragmentation (rebuild/reorganise). Others: filtered, columnstore (analytics), unique.
+:code sql
+CREATE NONCLUSTERED INDEX IX_Orders_Customer ON dbo.Orders(CustomerId, CreatedAt) INCLUDE (Total);
+:end
+:iq Clustered vs nonclustered?
+Clustered = the table itself ordered by the key (one). Nonclustered = a separate sorted copy of selected columns pointing to rows (many).
+:iq What is a covering index?
+An index that contains all columns a query needs, so no key lookup into the table is needed.
+:iq Why does column order in a composite index matter?
+It is usable for filters on the leading column(s); a query on only the second column cannot seek.
+:iq Why not index everything?
+Every index slows inserts/updates/deletes and uses space.
+:mcq A query that must read every row of a table uses a...
+- Index seek
++ Table or index scan
+- Key lookup
+- Merge join
+
+=T sql-execution-plan | Execution plans and query tuning | Read the plan, find the bottleneck | execution plan, estimated actual, key lookup, sargable, statistics, parameter sniffing, table scan, query store
+In SSMS press *Include Actual Execution Plan*. Look for scans on big tables, **key lookups**, large estimate vs actual row differences (stale **statistics**), spills, expensive sorts. Make predicates **SARGable** (no functions on indexed columns: `WHERE CreatedAt >= @d`, not `WHERE YEAR(CreatedAt) = 2025`). **Parameter sniffing**: plan built for the first parameter value is slow for others (`OPTION (RECOMPILE)`, `OPTIMIZE FOR`). **Query Store** tracks plans/regressions.
+:iq What does SARGable mean?
+Search ARGument able: the predicate can use an index seek; wrapping the column in a function prevents it.
+:iq What is parameter sniffing?
+SQL Server compiles a plan using the parameter values of the first execution and reuses it; bad for skewed data. Fix with recompile hints, OPTIMIZE FOR, or plan guides.
+:iq How do you find the slowest queries?
+Query Store, `sys.dm_exec_query_stats`, Extended Events, Activity Monitor, then inspect the plan.
+:mcq Which predicate is SARGable?
+- WHERE YEAR(CreatedAt) = 2025
+- WHERE UPPER(Name) = 'A'
++ WHERE CreatedAt >= '2025-01-01' AND CreatedAt < '2026-01-01'
+- WHERE Id + 1 = 5
+
+=T sql-transactions | Transactions and ACID | Atomic, consistent, isolated, durable | transaction, acid, begin tran, commit, rollback, savepoint, xact_abort, try catch
+A transaction is a unit of work: **A**tomic, **C**onsistent, **I**solated, **D**urable (the log makes commits durable). Use `BEGIN TRAN ... COMMIT/ROLLBACK` with `TRY...CATCH` and `SET XACT_ABORT ON`. Keep transactions short.
+:code sql
+SET XACT_ABORT ON;
+BEGIN TRY
+  BEGIN TRAN;
+    UPDATE dbo.Accounts SET Bal -= 100 WHERE Id = 1;
+    UPDATE dbo.Accounts SET Bal += 100 WHERE Id = 2;
+  COMMIT;
+END TRY
+BEGIN CATCH
+  IF @@TRANCOUNT > 0 ROLLBACK; THROW;
+END CATCH;
+:end
+:iq Explain ACID.
+Atomicity: all or nothing. Consistency: valid state to valid state. Isolation: concurrent transactions do not interfere. Durability: committed changes survive a crash.
+:iq What does XACT_ABORT do?
+If a runtime error occurs the whole transaction is rolled back automatically.
+
+=T sql-isolation | Isolation levels, locking and deadlocks | Read committed, snapshot, blocking | isolation level, read committed, serializable, snapshot, rcsi, nolock, dirty read, phantom, deadlock, blocking, lock escalation
+Levels: **Read Uncommitted** (dirty reads), **Read Committed** (default), **Repeatable Read**, **Serializable** (no phantoms), **Snapshot** / **RCSI** (row versioning, readers do not block writers). Anomalies: dirty read, non-repeatable read, phantom read. **Blocking**: a session waits for another's lock. **Deadlock**: two sessions wait on each other; SQL Server kills one victim (error 1205): retry it.
+:iq What is NOLOCK and why risky?
+It reads uncommitted data (dirty reads), may skip or duplicate rows; use RCSI/Snapshot instead.
+:iq How to reduce deadlocks?
+Access objects in the same order, keep transactions short, index properly, use row versioning isolation, retry on 1205.
+:iq Blocking vs deadlock?
+Blocking resolves when the holder finishes; a deadlock is a cycle that never resolves without a victim being chosen.
+:mcq Readers don't block writers under...
+- Serializable
++ Snapshot / RCSI
+- Repeatable Read
+- Read Uncommitted only
+
+=T sql-procs-views | Stored procedures, functions, views, triggers | Server-side code objects | stored procedure, function, view, indexed view, trigger, scalar function, table valued function, sp_executesql
+**Stored procedures**: compiled/cached plans, parameterised, security boundary, can return result sets. **Functions**: scalar or table-valued (inline TVFs are fast; scalar UDFs can be slow). **Views** simplify queries (indexed views materialise). **Triggers** run on DML (use sparingly: hidden logic). Use `sp_executesql` with parameters for dynamic SQL, never concatenation.
+:iq Stored procedure vs function?
+Procedures can modify data and return multiple results; functions must be deterministic-ish, usable inside queries, and cannot change data.
+:iq Why avoid triggers for business logic?
+They hide side effects, complicate debugging and performance; prefer explicit application/procedure logic.
+:iq How prevent SQL injection in dynamic SQL?
+Use `sp_executesql` with parameters and QUOTENAME for identifiers.
+
+=T sql-temp | Temp tables, table variables, derived tables | Choosing temporary storage | temp table, table variable, tempdb, #temp, @table, cte vs temp table
+`#Temp` tables live in tempdb, have statistics and indexes (good for larger sets). **Table variables** (`@t`) have limited statistics (fine for small sets). CTEs are just named queries, not materialised. Large intermediate results are often faster in temp tables with indexes.
+:iq Temp table vs table variable?
+Temp tables support statistics and indexes and are better for large data; table variables are lightweight for small data and are not affected by transaction rollback.
+:iq Is a CTE materialised?
+No; it is expanded into the query and may be evaluated multiple times.
+
+=T sql-paging-json | Pagination, JSON and dynamic data | OFFSET FETCH, JSON functions, STRING_AGG | offset fetch, top, json_value, openjson, for json, string_agg, pivot, merge
+Pagination: `ORDER BY ... OFFSET @n ROWS FETCH NEXT @size ROWS ONLY` (keyset for deep pages). JSON: `OPENJSON`, `JSON_VALUE`, `FOR JSON PATH`. Aggregates: `STRING_AGG`, `PIVOT`. `MERGE` (upsert) has known pitfalls; many prefer explicit UPDATE/INSERT.
+:code sql
+SELECT Id, Total FROM dbo.Orders ORDER BY Id OFFSET 40 ROWS FETCH NEXT 20 ROWS ONLY;
+:end
+:iq Is MERGE safe?
+It can cause concurrency issues and bugs; use with HOLDLOCK or prefer separate statements.
+
+=T sql-backup-recovery | Backup, restore and recovery models | Full, differential, log backups | backup, restore, full backup, differential, transaction log backup, recovery model, simple, full, point in time, rpo, rto
+Recovery models: **Simple** (no log backups, no point-in-time), **Full** (log backups, point-in-time restore), **Bulk-logged**. Strategy: full + differential + frequent log backups. Test restores regularly. **RPO** = acceptable data loss, **RTO** = acceptable downtime. Azure SQL has automatic backups with point-in-time restore.
+:iq Why does my log file keep growing?
+In Full recovery the log is only truncated after a log backup; long-running transactions or replication can also hold it.
+:iq Differential vs transaction log backup?
+Differential: changes since last full. Log: all log records since last log backup, enabling point-in-time recovery.
+
+=T sql-ha-dr | High availability and disaster recovery | Always On AGs, failover clusters, log shipping | always on, availability group, failover cluster, log shipping, replication, mirroring, geo replication, failover group
+Options: **Failover Cluster Instance** (shared storage), **Always On Availability Groups** (replicated databases, readable secondaries), **log shipping**, **replication**. Azure SQL: zone redundancy, **active geo-replication**, **auto-failover groups**. Choose by RPO/RTO and budget.
+:iq Always On AG vs failover cluster?
+AG replicates databases with separate storage and readable replicas; FCI protects the instance with shared storage.
+:iq What is a failover group in Azure SQL?
+A managed group of databases replicated to another region with a listener endpoint that follows the primary on failover.
+
+=T sql-security | SQL Server security | Logins, users, roles, TDE, always encrypted, row-level security | login, user, role, permissions, least privilege, tde, always encrypted, dynamic data masking, row level security, auditing, sql injection
+A **login** (server) maps to a **user** (database); grant permissions through **roles**, least privilege. Encryption: **TDE** (at rest), TLS (in transit), **Always Encrypted** (client-side). **Row-Level Security**, **Dynamic Data Masking**, auditing. In Azure prefer **Entra ID auth / managed identity** over SQL passwords.
+:iq Login vs user?
+A login authenticates to the server; a user is the login's identity inside one database.
+:iq TDE vs Always Encrypted?
+TDE encrypts files on disk, transparent to apps; Always Encrypted keeps data encrypted from even the DBA, decrypted only in the client driver.
+
+=T sql-perf-ops | Maintenance and performance monitoring | Statistics, index maintenance, DMVs, waits | statistics, index rebuild, reorganize, dmv, wait stats, tempdb, deadlock graph, extended events, query store, ola hallengren
+Keep **statistics** updated (auto-update + maintenance), rebuild/reorganise fragmented indexes (based on thresholds), check **wait stats** (`sys.dm_os_wait_stats`), `sys.dm_exec_requests`, blocking sessions, missing-index DMVs (with caution), tempdb contention. Use Query Store and Extended Events; a common maintenance solution is Ola Hallengren's scripts.
+:iq How diagnose a sudden slowdown?
+Check blocking/active requests, wait stats, recent plan changes in Query Store, stats freshness, resource pressure (CPU, memory, IO), then the specific query's plan.
+:iq Rebuild vs reorganize?
+Rebuild recreates the index (more thorough, can be online with edition support); reorganize defragments leaf pages in place, lighter.
+
+=T sql-azure | Azure SQL options | Azure SQL Database, Managed Instance, SQL on VM | azure sql database, managed instance, sql server on vm, elastic pool, dtu, vcore, serverless, hyperscale, geo replication
+- **Azure SQL Database**: PaaS single database/elastic pool; DTU or vCore; serverless; Hyperscale.
+- **Managed Instance**: near 100% SQL Server compatibility (Agent, cross-db queries) for lift-and-shift.
+- **SQL Server on Azure VM**: full control (IaaS).
+:iq Azure SQL DB vs Managed Instance?
+SQL DB: database-scoped PaaS, cheapest to operate; MI: instance-scoped PaaS with SQL Agent and cross-database features for migrations.
+:iq What is an elastic pool?
+A shared resource pool for many databases with unpredictable, non-overlapping usage to save cost.
+
+=T sql-design-qs | Classic SQL interview queries | Patterns that keep appearing | top n per group, running total, gaps and islands, pivot, recursive, delete duplicates, nth highest
+Patterns: **top N per group** (ROW_NUMBER), **running totals** (SUM OVER), **gaps and islands**, **hierarchy traversal** (recursive CTE), **nth highest** (DENSE_RANK), **delete duplicates** (CTE + ROW_NUMBER), **pivot** rows to columns, **anti-join** (NOT EXISTS).
+:code sql
+-- employees earning more than their manager
+SELECT e.Name FROM Emp e JOIN Emp m ON e.ManagerId = m.Id WHERE e.Salary > m.Salary;
+:end
+:iq NOT IN vs NOT EXISTS?
+NOT IN returns no rows if the subquery contains a NULL; NOT EXISTS handles NULLs correctly and is usually preferred.
+:iq COUNT(*) vs COUNT(col)?
+COUNT(*) counts rows; COUNT(col) skips NULLs.

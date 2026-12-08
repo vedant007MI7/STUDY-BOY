@@ -1,0 +1,186 @@
+=S Low-level design (LLD)
+=T lld-approach | How to approach an LLD interview | Requirements, entities, relationships, patterns, code | lld, interview, steps, uml, use case
+1. **Clarify requirements** (users, features, scale, what is out of scope). 2. **List entities** (nouns become classes) and **actions** (verbs become methods). 3. **Define relationships** (is-a, has-a). 4. **Apply principles**: SRP, DIP, small interfaces. 5. **Pick patterns** only where they fit (Strategy for pricing, State for lifecycle, Observer for notifications, Factory for creation). 6. **Sketch classes and sequences**, then code the core flow. 7. Discuss **extensibility, concurrency, edge cases**.
+:iq What do interviewers look for?
+Clean entity modelling, correct relationships, extensibility without rewriting, sensible use of patterns, handling of edge cases and concurrency, and clear communication.
+:trap
+Starting with patterns before understanding requirements.
+
+=T uml-basics | UML class diagrams | Boxes and arrows for classes and relations | uml, class diagram, sequence, use case, multiplicity
+A class box has three parts: name, attributes, methods; visibility `+ public`, `- private`, `# protected`. Arrows: solid line with open arrow = association; hollow diamond = aggregation; filled diamond = composition; dashed arrow = dependency; hollow triangle solid line = inheritance; hollow triangle dashed = implements. Multiplicity `1`, `0..*`. Sequence diagrams show message order over time.
+:iq Which arrow means composition?
+Solid line with a filled diamond at the owner's side.
+:mcq A dashed line with a hollow triangle means...
+- Inheritance
++ Interface realization
+- Composition
+- Association
+:trap
+Drawing every field and getter; show only what supports the design discussion.
+
+=T lld-parking | LLD: Parking lot | Entities, flow and patterns for a parking system | parking lot, ticket, slot, strategy
+**Entities**: ParkingLot, Floor, Slot (type: compact/large/bike), Vehicle (Car, Bike, Truck), Ticket, Payment, Gate. **Flow**: entry gate finds a free slot (SlotAllocationStrategy), issues a Ticket; exit calculates fee (PricingStrategy by duration/vehicle type), takes payment, frees the slot.
+**Patterns**: Strategy (slot allocation, pricing), Factory (vehicle/slot creation), Singleton (lot), Observer (display board). **Concurrency**: two cars must not get the same slot (lock or atomic compare-and-set per slot).
+:code js
+class Slot { constructor(id,type){ this.id=id; this.type=type; this.taken=false } }
+class Lot {
+  constructor(slots){ this.slots = slots; this.tickets = new Map(); }
+  park(plate, type){
+    const s = this.slots.find(s => !s.taken && s.type === type);
+    if (!s) throw new Error('full');
+    s.taken = true; const t = { id: this.tickets.size + 1, plate, slot: s.id, at: Date.now() };
+    this.tickets.set(t.id, t); return t;
+  }
+  leave(id){ const t = this.tickets.get(id); this.slots.find(s=>s.id===t.slot).taken = false; this.tickets.delete(id); return 'fee 20'; }
+}
+const lot = new Lot([new Slot(1,'car'), new Slot(2,'car')]);
+const t = lot.park('KA01', 'car'); console.log(t.slot, lot.leave(t.id));
+:end
+:iq How do you handle different pricing rules?
+A PricingStrategy interface (hourly, flat, peak) injected into the lot, chosen per vehicle type.
+
+=T lld-library | LLD: Library management | Books, members, lending and fines | library, book copy, member, loan, fine
+**Entities**: Library, Book (title, ISBN) vs **BookCopy** (barcode, status), Member, Librarian, Loan (copy, member, due date), Fine, Reservation, Catalog with search. Separate Book from BookCopy since many copies share one title. **Rules**: borrow limit, due date, fine per day, reserve if all copies out. **Patterns**: Observer (notify when reserved copy returns), Strategy (fine calculation), Repository.
+:iq Why separate Book and BookCopy?
+Metadata (title, author) is shared; status and location differ per physical copy.
+
+=T lld-atm | LLD: ATM | State machine around cards, PINs and cash | atm, state pattern, chain of responsibility, cash dispenser
+**Entities**: ATM, Card, Account, Bank (interface), CashDispenser, Transaction (Withdraw, Deposit, BalanceCheck). **States**: Idle, CardInserted, PinVerified, Transaction, OutOfService (State pattern). **Cash dispensing**: chain of handlers for 2000, 500, 200, 100 notes (Chain of Responsibility). Use a transaction with commit/rollback with the bank.
+:iq Which patterns fit ATM?
+State (machine states), Chain of Responsibility (note dispensing), Command (transactions with logging/undo), Facade (bank API).
+
+=T lld-elevator | LLD: Elevator system | Request scheduling and state | elevator, scheduler, look algorithm, strategy
+**Entities**: Elevator (floor, direction, state, door), Controller/Dispatcher, Request (internal and external), Button. **Scheduling**: strategy to pick the elevator (nearest idle, same direction), SCAN/LOOK to serve stops along the way. **Patterns**: State (Idle, MovingUp, MovingDown, DoorOpen, Maintenance), Strategy (dispatch), Observer (floor display).
+:iq Elevator algorithm?
+LOOK/SCAN: keep going in the current direction serving stops, then reverse; the dispatcher assigns requests to the elevator with the lowest cost.
+
+=T lld-tictactoe-chess | LLD: Tic-tac-toe, Chess and board games | Board, pieces, rules, win checks | tic tac toe, chess, board, game, piece, move validation
+**Entities**: Game, Board, Cell, Player, Piece, Move, GameStatus. Put move rules inside pieces (polymorphism: `Rook.canMove`) not in a giant switch. Tic-tac-toe wins can be checked in O(1) with row/column/diagonal counters per player. Add **undo** via Command/Memento.
+:code js
+class Game {
+  constructor(n=3){ this.n=n; this.r=[{},{}]; this.c=[{},{}]; this.d=[0,0]; this.a=[0,0]; this.turn=0; this.cells=new Set(); }
+  play(i,j){
+    const k=i+','+j; if(this.cells.has(k)) throw new Error('taken'); this.cells.add(k);
+    const p=this.turn, n=this.n;
+    this.r[p][i]=(this.r[p][i]||0)+1; this.c[p][j]=(this.c[p][j]||0)+1;
+    if(i===j)this.d[p]++; if(i+j===n-1)this.a[p]++;
+    const win = this.r[p][i]===n||this.c[p][j]===n||this.d[p]===n||this.a[p]===n;
+    this.turn^=1; return win ? 'player '+p+' wins' : 'continue';
+  }
+}
+const g = new Game(); g.play(0,0); g.play(1,0); g.play(0,1); g.play(1,1); console.log(g.play(0,2));
+:end
+
+=T lld-vending-splitwise | LLD: Vending machine, Splitwise, BookMyShow | Common machine, ledger and booking designs | vending machine, splitwise, bookmyshow, ledger, seat locking
+- **Vending machine**: State pattern (Idle, HasMoney, Dispensing, OutOfStock), Inventory, Coin handling.
+- **Splitwise**: Users, Groups, Expense with Split strategies (equal, exact, percent); keep a balance matrix and simplify debts with a min-heap of creditors/debtors.
+- **BookMyShow**: Movie, Theatre, Screen, Show, Seat, Booking; seat locking with a timed hold to avoid double booking; payment as a saga.
+- **Rate limiter / LRU cache / Logger / Notification**: Strategy, Decorator, Observer, Chain.
+:iq How avoid double booking?
+Atomic hold on a seat (DB row lock or compare-and-set with expiry) before payment; release on timeout.
+
+=S Smells, anti-patterns, testing, concurrency
+=T anti-patterns | Code smells and anti-patterns | Symptoms that a design is going wrong | god class, anemic domain model, spaghetti, shotgun surgery, feature envy, primitive obsession, refactoring
+- **God class**: does everything; split by responsibility.
+- **Anemic domain model**: entities are data bags, logic lives in services.
+- **Feature envy**: a method uses another class's data more than its own.
+- **Shotgun surgery**: one change touches many classes.
+- **Divergent change**: one class changes for many reasons.
+- **Primitive obsession**: strings/ints instead of small value types (`Email`, `Money`).
+- **Long parameter list**, **data clumps**, **speculative generality**, **singleton abuse**, **magic numbers**, **deep inheritance**.
+Fixes: extract class/method, move method, replace conditional with polymorphism, introduce parameter object.
+:iq Spot the smell: a method with a big switch on type.
+Replace conditional with polymorphism (Strategy/State) so adding a type does not edit the method.
+:mcq Method that mostly calls getters of another object suffers from...
+- Shotgun surgery
++ Feature envy
+- God class
+- Lazy class
+:trap
+Calling every pattern an anti-pattern; they are fine when they solve a real problem.
+
+=T testing-oop | Designing for testability | Mocks, stubs, fakes and seams | unit test, mock, stub, fake, spy, tdd
+Testable OOP: inject dependencies, depend on interfaces, avoid statics and `new` inside business logic, keep methods small and deterministic (inject clocks and random). **Stub** returns canned values, **mock** verifies interactions, **fake** is a simple working implementation (in-memory repo), **spy** records calls.
+:code js
+const fakeClock = { now: () => 1000 };
+class Session { constructor(clock){ this.clock = clock; this.start = clock.now() } expired(){ return this.clock.now() - this.start > 500 } }
+const clock = { t: 1000, now(){ return this.t } };
+const s = new Session(clock); clock.t = 1600; console.log(s.expired());
+:end
+:iq Mock vs stub?
+A stub supplies data to the code under test; a mock also asserts that certain calls happened.
+:trap
+Over-mocking: tests that mirror the implementation break on every refactor.
+
+=T concurrency-oop | Concurrency and OOP | Thread safety, immutability, locks | thread safe, synchronized, mutex, race condition, deadlock, atomic, volatile
+Shared mutable state is the enemy. Make classes **immutable**, or guard state with a lock/`synchronized`, use atomic types, thread-confinement, or message passing. Deadlock needs four conditions (mutual exclusion, hold and wait, no preemption, circular wait); break one (lock ordering, timeouts). JS is single threaded per event loop, but async code still interleaves between awaits.
+:code js
+class Counter {
+  #n = 0; #lock = Promise.resolve();
+  inc() { this.#lock = this.#lock.then(async () => { const v = this.#n; await null; this.#n = v + 1; }); return this.#lock; }
+  get n() { return this.#n; }
+}
+const c = new Counter(); Promise.all([c.inc(), c.inc(), c.inc()]).then(() => console.log(c.n));
+:end
+:iq Race condition example?
+Two threads read counter=5, both write 6; one increment is lost. Fix with atomic increment or a lock.
+:iq How make a class thread safe?
+Immutability, confinement, locks around all accesses to shared state, atomic variables, or concurrent collections.
+:trap
+Double-checked locking without `volatile` can expose a half-built object.
+
+=S Language comparison and Q bank
+=T lang-compare | OOP across Java, C++, Python, JavaScript, C# | What differs between languages | java vs c++, python oop, javascript classes, c#
+| Feature | Java | C++ | Python | JavaScript | C# |
+|---|---|---|---|---|---|
+| Multiple inheritance | interfaces only | yes | yes (MRO) | mixins | interfaces only |
+| Method default | virtual | non-virtual | virtual | virtual | non-virtual |
+| Private | `private` | `private` | `_x` convention, `__x` mangling | `#x` | `private` |
+| Destructor | none (GC, close) | yes (RAII) | `__del__`, `with` | none | `IDisposable` |
+| Operator overload | no | yes | yes | no | yes |
+| Generics | erased | templates | duck typing | none (TS has) | reified |
+| Abstract | `abstract`, interface | pure virtual | `abc.ABC` | by convention | `abstract`, interface |
+:iq Why is Python called duck typed?
+Types are checked at runtime by what operations the object supports, not by declared inheritance.
+
+=T qbank-rapid | Rapid-fire interview questions | Short answers to the most asked OOP questions | interview questions, quick answers
+:iq What is the difference between an abstract class and an interface?
+Abstract class: state, constructors, partial implementation, single inheritance. Interface: contract, multiple implementation, no instance state.
+:iq Can we override a private or static method?
+No. Private methods are not visible to subclasses; static methods are hidden, not overridden.
+:iq What is method hiding?
+Defining a static method (or field) with the same name in a subclass: the version chosen depends on the reference type, not the object.
+:iq Difference between == and equals()?
+`==` compares references (or primitives); `equals()` compares logical value if overridden.
+:iq What is coupling vs cohesion?
+Coupling: how dependent classes are on each other (want low). Cohesion: how related the things inside a class are (want high).
+:iq What is an immutable class? How create one?
+One whose state cannot change after construction: final class, private final fields, no setters, defensive copies of mutable inputs/outputs.
+:iq What is the Liskov Substitution Principle in one line?
+Anywhere you use a parent, you must be able to use a child without breaking correctness.
+:iq What is a pure virtual function?
+A virtual function with no body (`= 0` in C++) that makes the class abstract.
+:iq What is a virtual destructor and why?
+Needed in C++ when deleting a derived object through a base pointer; otherwise only the base destructor runs (leak, undefined behaviour).
+:iq What is object slicing?
+Copying a derived object into a base object by value in C++ discards the derived part.
+:iq Static vs dynamic binding?
+Static (early): decided at compile time (overloads, static, private, final methods). Dynamic (late): decided at runtime by the object's type (overridden virtual methods).
+:iq What is the difference between composition and inheritance?
+Composition: has-a, flexible, runtime swappable. Inheritance: is-a, compile-time, tight coupling.
+:iq What are marker interfaces?
+Interfaces with no methods that tag a class (Serializable, Cloneable); annotations replace them today.
+:iq Can an interface extend another interface? Can a class extend multiple interfaces?
+Yes to both (interfaces extend with `extends`, classes `implements` many).
+:iq Why is multiple inheritance not supported in Java?
+To avoid the diamond problem and complexity; interfaces cover the need.
+:iq What is the Rule of Three / Five in C++?
+If you define a destructor, copy constructor or copy assignment, define all three (five with move constructor and move assignment).
+:iq What is a singleton and how break it?
+One-instance class; reflection, serialization, cloning and multiple classloaders can create more unless guarded (enum singleton is safe).
+:iq What is the difference between an object and a class instance?
+They are the same thing: an object is an instance of a class.
+:iq What is cohesion in a good class?
+All its methods and fields serve one purpose.
+:iq What is the Open/Closed principle example?
+Adding a new payment method by adding a new class implementing PaymentStrategy, without changing Checkout.

@@ -2,8 +2,8 @@
 (function () {
   var A = window.__ARCADE; if (!A) return;
   var APP = A.app, RAW = window.__arcadeRaw || { get: function () { return null; }, set: function () {} };
-  var NAMES = { jslab: 'JS LAB', localcode: 'CODE ARENA', sdlab: 'SYSTEM DESIGN', dsalab: 'DSA LAB', algoviz: 'ALGO VISUAL' };
-  var ORDER = ['jslab', 'localcode', 'dsalab', 'sdlab', 'algoviz'];
+  var NAMES = { jslab: 'JS LAB', localcode: 'CODE ARENA', sdlab: 'SYSTEM DESIGN', dsalab: 'DSA LAB', algoviz: 'ALGO VISUAL', algotree: 'ALGO TREE', oops: 'OOPS', devops: 'DEVOPS' };
+  var ORDER = ['jslab', 'localcode', 'dsalab', 'sdlab', 'algoviz', 'algotree', 'oops', 'devops'];
   var COLORS = ['#fff3a8', '#ffd1dc', '#c9f2d3', '#cfe6ff', '#ffddb3', '#e3d6ff'];
   var notes = [], route = '', editor = null, widgetOpen = false, sideMode = RAW.get('arcade-nmode') === 'notes', scope = RAW.get('arcade-nscope') || 'all', q = '';
   var fr = false; try { fr = window.parent !== window; } catch (e) { fr = true; }

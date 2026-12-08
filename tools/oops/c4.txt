@@ -1,0 +1,293 @@
+=S Design patterns: creational
+=T pat-singleton | Singleton | Exactly one instance with a global access point | singleton, global, lazy, thread safe, enum singleton
+Ensure a class has one instance (config, logger, connection pool). Implement with a private constructor and a static accessor. In multithreaded languages make creation thread-safe (eager init, holder idiom, `synchronized`, double-checked locking with `volatile`, or an enum in Java).
+:code js
+class Config {
+  static #inst = null;
+  constructor() { if (Config.#inst) throw new Error('use getInstance'); this.env = 'prod'; }
+  static getInstance() { return Config.#inst ??= new Config(); }
+}
+console.log(Config.getInstance() === Config.getInstance());
+:end
+:iq Why is Singleton often called an anti-pattern?
+Hidden global state, hard to test (cannot swap or reset), tight coupling, concurrency traps. Prefer dependency injection with a single instance managed by the container.
+:iq Thread-safe lazy singleton in Java?
+Initialization-on-demand holder class, or double-checked locking with a `volatile` instance field, or an enum.
+:mcq In JS, a module that exports one object is effectively...
++ A singleton
+- A prototype
+- A factory
+- An adapter
+:trap
+Serialization, reflection and multiple classloaders can create a second instance.
+
+=T pat-factory | Factory Method and Simple Factory | Let a method decide which concrete class to create | factory, creator, new, product
+Callers ask for a product through an interface; the factory chooses the class. **Factory Method**: a base class defines `create()` and subclasses decide which product. It removes `new ConcreteClass()` from client code.
+:code js
+class Circle { draw(){ return 'circle' } }
+class Square { draw(){ return 'square' } }
+const ShapeFactory = { create(t){ const m = { circle: Circle, square: Square }; if(!m[t]) throw new Error('unknown'); return new m[t]() } };
+console.log(ShapeFactory.create('square').draw());
+:end
+:iq Factory vs Abstract Factory?
+Factory Method creates one product via inheritance; Abstract Factory creates families of related products via an object with several factory methods.
+:trap
+A giant switch inside the factory violates OCP; use a registry map.
+
+=T pat-abstract-factory | Abstract Factory | Create families of related objects | abstract factory, family, theme, cross platform
+One factory interface with methods like `createButton()` and `createCheckbox()`; each concrete factory (Windows, Mac) returns a matching set so products from different families never mix.
+:code js
+const WinUI = { button: () => 'WinButton', box: () => 'WinCheckbox' };
+const MacUI = { button: () => 'MacButton', box: () => 'MacCheckbox' };
+const render = ui => ui.button() + '+' + ui.box();
+console.log(render(WinUI), render(MacUI));
+:end
+:iq When use Abstract Factory?
+When objects must be created in consistent families (themes, database drivers, cross-platform widgets).
+:trap
+Adding a new product type forces changes in every factory.
+
+=T pat-builder | Builder | Construct complex objects step by step | builder, telescoping constructor, fluent, director
+Avoids constructors with 10 parameters. A builder collects optional parts through fluent calls and `build()` returns the finished (often immutable) object, validating at the end.
+:code js
+class Pizza { constructor(b){ this.size=b.size; this.toppings=b.toppings; Object.freeze(this) } }
+class PizzaBuilder {
+  size = 'M'; toppings = [];
+  setSize(s){ this.size = s; return this }
+  add(t){ this.toppings.push(t); return this }
+  build(){ if(!this.toppings.length) throw new Error('need a topping'); return new Pizza(this) }
+}
+console.log(new PizzaBuilder().setSize('L').add('olives').add('corn').build());
+:end
+:iq Builder vs Factory?
+Factory returns a ready object in one call and chooses a type; Builder assembles one complex object across many steps.
+:trap
+A mutable builder reused across builds shares state; make `build()` copy the lists.
+
+=T pat-prototype | Prototype | Clone an existing object instead of creating from scratch | prototype, clone, registry, copy
+Useful when construction is expensive or the object has many configured states. The object offers `clone()`; a registry stores ready prototypes.
+:code js
+const template = { type: 'orc', hp: 100, gear: { weapon: 'axe' } };
+const make = () => structuredClone(template);
+const o1 = make(); o1.gear.weapon = 'club';
+console.log(o1.gear.weapon, template.gear.weapon);
+:end
+:iq How does JS relate to the Prototype pattern?
+Its object model is prototype based: `Object.create(proto)` links new objects to an existing one.
+:trap
+Shallow clones share nested objects.
+
+=S Design patterns: structural
+=T pat-adapter | Adapter | Make an incompatible interface fit the one you expect | adapter, wrapper, legacy
+Wraps an existing class and translates calls to the interface your code wants (plugging a legacy payment SDK into your `PaymentGateway`).
+:code js
+class OldPrinter { printText(t){ return 'OLD:' + t } }
+class PrinterAdapter { constructor(old){ this.old = old } print(msg){ return this.old.printText(msg) } }
+console.log(new PrinterAdapter(new OldPrinter()).print('hello'));
+:end
+:iq Adapter vs Facade?
+Adapter changes an interface to match another; Facade provides a simpler interface over a whole subsystem.
+:trap
+Adapters that leak the adapted class's quirks defeat the purpose.
+
+=T pat-decorator | Decorator | Add behaviour by wrapping an object | decorator, wrapper, middleware, stream
+Wrap an object in another with the same interface that adds behaviour before/after delegating. Stack them freely at runtime (Java `BufferedReader(new FileReader())`, Express middleware).
+:code js
+const coffee = () => ({ cost: 50, desc: 'coffee' });
+const milk = c => ({ cost: c.cost + 10, desc: c.desc + '+milk' });
+const sugar = c => ({ cost: c.cost + 5, desc: c.desc + '+sugar' });
+console.log(sugar(milk(coffee())));
+:end
+:iq Decorator vs inheritance?
+Decorators add behaviour dynamically and in combination without a subclass explosion (`MilkSugarCoffee` etc.).
+:trap
+Many tiny wrappers make debugging stacks hard.
+
+=T pat-facade | Facade | One simple entry point to a complex subsystem | facade, simplify
+A single class offers a few easy methods (`orderMovie()`) and coordinates many subsystem classes (payment, seats, email).
+:code js
+const payment = { pay: () => 'paid' }, seats = { hold: () => 'held' }, mail = { send: () => 'mailed' };
+const BookingFacade = { book(){ return [seats.hold(), payment.pay(), mail.send()].join(',') } };
+console.log(BookingFacade.book());
+:end
+:trap
+A facade that grows business logic turns into a God class.
+
+=T pat-proxy | Proxy | A stand-in that controls access to another object | proxy, lazy loading, caching, protection, remote
+Same interface as the real object but adds control: lazy creation, access checks, caching, logging, remote calls. JS has a built-in `Proxy` object.
+:code js
+const real = { secret: 'xyz', public: 'hi' };
+const guarded = new Proxy(real, { get(t, k) { if (k === 'secret') throw new Error('denied'); return t[k]; } });
+console.log(guarded.public);
+try { guarded.secret } catch (e) { console.log(e.message) }
+:end
+:iq Proxy vs Decorator?
+Both wrap; a proxy controls access to the same object (often creates it), a decorator adds new responsibilities.
+:trap
+Proxies add overhead and surprise with identity (`proxy !== target`).
+
+=T pat-composite | Composite | Treat single items and groups the same way | composite, tree, part whole, file system
+Build a tree where leaves and containers share an interface, so clients call `size()` on a file or a folder alike.
+:code js
+class File { constructor(n, s){ this.n=n; this.s=s } size(){ return this.s } }
+class Folder { constructor(){ this.kids=[] } add(k){ this.kids.push(k); return this } size(){ return this.kids.reduce((t,k)=>t+k.size(),0) } }
+console.log(new Folder().add(new File('a',10)).add(new Folder().add(new File('b',5))).size());
+:end
+:trap
+Operations that make no sense on leaves (`add`) pollute the shared interface.
+
+=T pat-bridge | Bridge | Separate an abstraction from its implementation | bridge, two hierarchies, avoid class explosion
+Instead of `RedCircle, BlueCircle, RedSquare...`, keep a `Shape` hierarchy holding a reference to a `Color` implementor. Both vary independently.
+:code js
+const Red = { fill: () => 'red' }, Blue = { fill: () => 'blue' };
+class Shape { constructor(c){ this.color = c } }
+class Circle extends Shape { draw(){ return this.color.fill() + ' circle' } }
+console.log(new Circle(Blue).draw());
+:end
+:trap
+Confused with Adapter; Bridge is designed up front, Adapter retrofits.
+
+=T pat-flyweight | Flyweight | Share common state to save memory | flyweight, intern, cache, pool
+Many similar objects share immutable **intrinsic** state (glyph shape) while **extrinsic** state (position) is passed in. Examples: string interning, tile maps, characters in an editor.
+:code js
+const cache = new Map();
+const glyph = ch => cache.get(ch) ?? (cache.set(ch, { ch, shape: 'shape-' + ch }), cache.get(ch));
+console.log(glyph('a') === glyph('a'), cache.size);
+:end
+:trap
+Shared state must be immutable or you create spooky action at a distance.
+
+=S Design patterns: behavioural
+=T pat-strategy | Strategy | Swap algorithms at runtime behind one interface | strategy, policy, replace if else
+Define a family of interchangeable algorithms and let the context pick one: payment methods, sorting rules, pricing. Replaces long `if/else` chains.
+:code js
+const strategies = { cash: a => 'cash ' + a, upi: a => 'upi ' + a, card: a => 'card ' + a * 1.02 };
+class Checkout { constructor(s){ this.s = s } pay(a){ return this.s(a) } }
+console.log(new Checkout(strategies.upi).pay(100), new Checkout(strategies.card).pay(100));
+:end
+:iq Strategy vs State?
+Both delegate to an object. Strategy is chosen by the client and the strategies do not know each other; State changes itself as the object moves between states.
+:trap
+Clients must know the differences between strategies to choose.
+
+=T pat-observer | Observer | Notify many dependents when something changes | observer, publish subscribe, event, listener, mvc
+A subject keeps a list of observers and calls them on change. Powers event listeners, UI binding, stock tickers. Pub/Sub adds a broker so publishers and subscribers do not know each other.
+:code js
+class Subject {
+  #subs = new Set();
+  subscribe(f) { this.#subs.add(f); return () => this.#subs.delete(f); }
+  notify(x) { this.#subs.forEach(f => f(x)); }
+}
+const s = new Subject(); const off = s.subscribe(v => console.log('got', v));
+s.notify(1); off(); s.notify(2);
+:end
+:iq Observer vs Pub/Sub?
+Observer: the subject knows its observers directly. Pub/Sub: a message broker decouples them; they never reference each other.
+:trap
+Forgetting to unsubscribe leaks memory and fires stale handlers.
+
+=T pat-command | Command | Wrap a request as an object | command, undo redo, queue, macro
+Encapsulates an action with its parameters in an object with `execute()` (and `undo()`), enabling queues, logging, undo/redo, scheduling.
+:code js
+class Light { on=false }
+const cmdOn = l => ({ exec(){ l.on = true }, undo(){ l.on = false } });
+const l = new Light(), hist = [];
+const run = c => { c.exec(); hist.push(c) };
+run(cmdOn(l)); console.log(l.on); hist.pop().undo(); console.log(l.on);
+:end
+:trap
+Undo for commands with side effects outside the object (emails) needs compensation, not just reverse.
+
+=T pat-state | State | Behaviour changes with internal state | state machine, finite state, vending machine, traffic light
+Each state is an object implementing the same methods; the context delegates to the current state, which can switch the context to another state. Cleans up big `switch(status)` blocks.
+:code js
+const states = {
+  idle: { insert: m => (m.state = 'ready', 'coin in'), press: () => 'insert coin first' },
+  ready: { insert: () => 'already paid', press: m => (m.state = 'idle', 'dispensed') }
+};
+const m = { state: 'idle', do(a){ return states[this.state][a](this) } };
+console.log(m.do('press'), m.do('insert'), m.do('press'));
+:end
+:iq Where is State pattern used in interviews?
+Vending machine, ATM, traffic light, order lifecycle, elevator.
+:trap
+State explosion when every state needs unique behaviour for every event.
+
+=T pat-template | Template Method | Fixed algorithm skeleton with overridable steps | template method, hook, hollywood principle
+The base class defines the order of steps in a method; subclasses override individual steps. Hollywood principle: "don't call us, we'll call you."
+:code js
+class Meal { make(){ return [this.prep(), this.cook(), 'serve'].join(' > ') } prep(){ return 'wash' } cook(){ throw new Error('cook?') } }
+class Pasta extends Meal { cook(){ return 'boil' } }
+console.log(new Pasta().make());
+:end
+:trap
+Inheritance-based, so changes to the skeleton affect all subclasses.
+
+=T pat-iterator | Iterator | Walk a collection without exposing its structure | iterator, iterable, cursor, generator
+Provide `next()` / `hasNext()` over any collection (list, tree, graph) in a uniform way. Built into `for...of`, Java `Iterable`, C# `IEnumerable`.
+:code js
+class Tree { constructor(v,l,r){ this.v=v; this.l=l; this.r=r }
+  *[Symbol.iterator]() { if(this.l) yield* this.l; yield this.v; if(this.r) yield* this.r; } }
+console.log([...new Tree(2, new Tree(1), new Tree(3))]);
+:end
+:trap
+Modifying a collection while iterating (ConcurrentModificationException in Java).
+
+=T pat-chain | Chain of Responsibility | Pass a request along handlers until one handles it | chain, middleware, handler, filter
+Each handler either processes the request or passes it on. Examples: Express/Servlet filters, logging levels, approval workflows.
+:code js
+const chain = (...hs) => req => { for (const h of hs) { const r = h(req); if (r) return r; } return 'unhandled'; };
+const auth = r => r.user ? null : 'denied';
+const rate = r => r.n > 3 ? 'slow down' : null;
+const app  = r => 'ok ' + r.user;
+console.log(chain(auth, rate, app)({ user: 'x', n: 1 }), chain(auth, rate, app)({ n: 1 }));
+:end
+:trap
+A request that no handler takes silently disappears: define a default.
+
+=T pat-mediator | Mediator | Centralise how objects talk to each other | mediator, chat room, coordinator
+Components talk to a mediator instead of each other, cutting many-to-many links to many-to-one (chat room, air traffic control, UI form dialog).
+:code js
+const room = { users: [], join(u){ this.users.push(u) }, say(from, msg){ this.users.filter(u=>u!==from).forEach(u=>u.hear(from.n, msg)) } };
+const mk = n => ({ n, hear(f, m){ console.log(n, 'heard', f + ':', m) } });
+const a = mk('A'), b = mk('B'); room.join(a); room.join(b); room.say(a, 'hi');
+:end
+:trap
+The mediator can become a God object.
+
+=T pat-visitor | Visitor | Add operations to a class hierarchy without editing it | visitor, double dispatch, ast
+Elements accept a visitor and call back the right `visitX()` method (**double dispatch**). Great for compilers/ASTs and file trees; painful when new element types appear often.
+:code js
+const num = v => ({ accept: vis => vis.num(v) });
+const add = (a, b) => ({ accept: vis => vis.add(a, b) });
+const evalV = { num: v => v, add: (a, b) => a.accept(evalV) + b.accept(evalV) };
+const showV = { num: v => String(v), add: (a, b) => `(${a.accept(showV)}+${b.accept(showV)})` };
+const tree = add(num(1), add(num(2), num(3)));
+console.log(tree.accept(evalV), tree.accept(showV));
+:end
+:trap
+Adding a new element type forces edits to every visitor.
+
+=T pat-memento | Memento | Save and restore an object's state | memento, snapshot, undo
+A snapshot object captures state without exposing internals; a caretaker keeps the history for undo.
+:code js
+class Editor { text=''; type(t){ this.text += t } save(){ return { text: this.text } } restore(m){ this.text = m.text } }
+const e = new Editor(), snaps = [];
+e.type('abc'); snaps.push(e.save()); e.type('def'); e.restore(snaps.pop()); console.log(e.text);
+:end
+:trap
+Snapshots of big objects each time are memory hungry; store diffs.
+
+=T pat-others | Other patterns worth knowing | Object pool, Null Object, Repository, MVC, Dependency Injection, Specification, Interpreter | object pool, null object, repository, mvc, mvvm, unit of work, cqrs
+- **Object Pool**: reuse expensive objects (DB connections, threads).
+- **Null Object**: a do-nothing object instead of `null` checks.
+- **Repository**: collection-like interface over persistence.
+- **MVC / MVP / MVVM**: split data, UI and glue.
+- **Unit of Work**, **Specification**, **Interpreter**, **Event Sourcing**, **CQRS**.
+:code js
+const NullLogger = { log(){ } };
+const svc = (logger = NullLogger) => ({ run(){ logger.log('run'); return 'done' } });
+console.log(svc().run());
+:end
+:iq Why Null Object?
+It removes scattered `if (x != null)` checks by giving callers a harmless default behaviour.

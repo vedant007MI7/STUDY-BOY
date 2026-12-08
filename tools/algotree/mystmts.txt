@@ -1,0 +1,154 @@
+1|Given an integer array and a target, return the indices of two different elements that add up to the target. Exactly one answer exists.|n up to 10^4, values can be negative
+3|Given a string, find the length of the longest stretch of consecutive characters in which no character repeats.|n up to 5*10^4
+5|Given a string, return its longest substring that reads the same forwards and backwards.|n up to 1000
+11|Given the heights of vertical lines, pick two lines that together with the x-axis hold the most water.|n up to 10^5
+15|Given an array, return all unique triples that sum to zero.|n up to 3000, duplicates present
+20|Given a string of bracket characters, decide whether every bracket is closed by the correct type in the correct order.|n up to 10^4
+21|Merge two sorted linked lists into one sorted list.|lists up to 50 nodes
+22|Given n, generate every well-formed combination of n pairs of parentheses.|n up to 8
+23|Given k sorted linked lists, merge them into one sorted list.|k up to 10^4, total nodes up to 10^4
+31|Rearrange a sequence of numbers into the next lexicographically greater permutation, in place.|n up to 100
+33|A sorted array of distinct values was rotated at an unknown pivot. Find the index of a target in O(log n).|n up to 5000
+34|In a sorted array, find the first and last position of a target value in O(log n).|n up to 10^5
+39|Given distinct candidate numbers and a target, list all combinations that sum to the target; each number may be reused any number of times.|candidates up to 30, target up to 40
+42|Given the heights of bars of width 1, compute how much rain water gets trapped between them.|n up to 2*10^4
+45|Each element is the maximum jump length from that position. Find the minimum number of jumps to reach the last index.|n up to 10^4
+46|Return all permutations of a list of distinct numbers.|n up to 6
+48|Rotate an n by n matrix 90 degrees clockwise in place.|n up to 20
+49|Group a list of words so that words which are anagrams of each other are together.|up to 10^4 words
+53|Find the contiguous subarray with the largest sum and return that sum.|n up to 10^5, negatives allowed
+54|Return all elements of an m by n matrix in spiral order.|up to 10 by 10
+55|Each element is the maximum jump length from that position. Can you reach the last index?|n up to 10^4
+56|Given a list of intervals, merge all that overlap.|up to 10^4 intervals
+62|A robot at the top-left of an m by n grid can only move right or down. Count the paths to the bottom-right.|m, n up to 100
+70|You climb n steps taking 1 or 2 steps at a time. In how many distinct ways can you reach the top?|n up to 45
+72|Given two words, find the minimum number of insert, delete or replace operations needed to turn one into the other.|length up to 500
+73|If an element of a matrix is 0, set its entire row and column to 0, in place.|up to 200 by 200
+76|Given strings s and t, find the shortest substring of s that contains every character of t, counting multiplicity.|lengths up to 10^5
+78|Return all subsets of a list of distinct numbers.|n up to 10
+79|Given a grid of letters and a word, decide whether the word can be traced through adjacent cells without reusing a cell.|grid up to 6 by 6
+84|Given bar heights in a histogram, find the area of the largest rectangle.|n up to 10^5
+91|A string of digits can be decoded using 1->A ... 26->Z. Count the ways to decode it.|length up to 100
+98|Decide whether a binary tree is a valid binary search tree.|up to 10^4 nodes
+102|Return the values of a binary tree level by level, left to right.|up to 2000 nodes
+104|Return the maximum depth of a binary tree.|up to 10^4 nodes
+105|Rebuild a binary tree from its preorder and inorder traversals.|up to 3000 nodes, unique values
+121|Given daily prices, find the maximum profit from buying once and selling later once.|n up to 10^5
+124|Find the maximum sum over any path in a binary tree; the path may start and end at any node.|up to 3*10^4 nodes, values can be negative
+125|Decide whether a sentence is a palindrome after ignoring case and non-alphanumeric characters.|length up to 2*10^5
+128|Given unsorted integers, find the length of the longest run of consecutive values in O(n).|n up to 10^5
+130|In a board of X and O, capture every region of O completely surrounded by X.|up to 200 by 200
+133|Make a deep copy of an undirected connected graph given a reference to one node.|up to 100 nodes
+136|Every element appears twice except one. Find the single one using O(1) extra space.|n up to 3*10^4
+138|A linked list has an extra random pointer on each node. Create a deep copy of it.|up to 1000 nodes
+139|Decide whether a string can be split into a sequence of words from a dictionary.|length up to 300
+141|Decide whether a linked list contains a cycle, using O(1) memory.|up to 10^4 nodes
+142|Return the node where a linked list cycle begins, or null.|up to 10^4 nodes
+146|Design a cache with get and put in O(1) that evicts the least recently used item when full.|capacity up to 3000
+148|Sort a linked list in O(n log n) time.|up to 5*10^4 nodes
+152|Find the contiguous subarray with the largest product.|n up to 2*10^4, zeros and negatives present
+153|A sorted array of distinct values was rotated. Find its minimum in O(log n).|n up to 5000
+155|Design a stack that supports push, pop, top and retrieving the minimum in O(1).|up to 3*10^4 calls
+160|Find the node where two singly linked lists intersect.|up to 3*10^4 nodes
+169|Find the element that appears more than n/2 times, in O(n) time and O(1) space.|n up to 5*10^4
+189|Rotate an array to the right by k steps in place.|n up to 10^5, k up to 10^9
+198|You cannot rob two adjacent houses. Given money in each house, find the maximum you can rob.|n up to 100
+199|Return the values you would see from the right side of a binary tree.|up to 100 nodes
+200|Count the islands in a grid of land and water.|up to 300 by 300
+206|Reverse a singly linked list.|up to 5000 nodes
+207|Given course prerequisites, decide whether you can finish all courses.|up to 2000 courses
+208|Implement a structure that stores words and supports search and prefix checks.|up to 3*10^4 calls
+210|Given course prerequisites, return an order in which you can take all courses, or empty if impossible.|up to 2000 courses
+213|Houses are arranged in a circle so the first and last are adjacent. Find the maximum you can rob without robbing adjacent houses.|n up to 100
+215|Find the k-th largest element in an unsorted array without fully sorting it.|n up to 10^5
+216|Find all combinations of k distinct digits 1-9 that sum to n.|k up to 9
+218|Given building rectangles, output the skyline outline formed by their silhouette.|up to 10^4 buildings
+224|Evaluate a string expression containing digits, +, -, and parentheses.|length up to 3*10^5
+226|Invert a binary tree.|up to 100 nodes
+230|Find the k-th smallest value in a binary search tree.|up to 10^4 nodes
+235|Find the lowest common ancestor of two nodes in a binary search tree.|up to 10^5 nodes
+236|Find the lowest common ancestor of two nodes in a general binary tree.|up to 10^5 nodes
+238|Return an array where each element is the product of all other elements, without using division, in O(n).|n up to 10^5
+239|Return the maximum of every window of size k sliding across an array.|n up to 10^5
+242|Decide whether two strings are anagrams of each other.|length up to 5*10^4
+252|Given meeting time intervals, decide whether a person can attend all of them.|up to 10^4
+253|Given meeting time intervals, find the minimum number of rooms needed.|up to 10^4
+263|Decide whether a number has only 2, 3 and 5 as prime factors.|n up to 2^31
+268|An array holds n distinct numbers from 0 to n; find the one missing, in O(n) time and O(1) space.|n up to 10^4
+279|Find the least number of perfect squares that sum to n.|n up to 10^4
+283|Move all zeroes to the end of an array in place while keeping the order of the rest.|n up to 10^4
+287|An array of n+1 numbers in 1..n has one repeated value; find it without modifying the array and with O(1) space.|n up to 10^5
+295|Design a structure that accepts numbers from a stream and returns the running median.|up to 5*10^4 calls
+297|Design an encoding that turns a binary tree into a string and back.|up to 10^4 nodes
+300|Find the length of the longest strictly increasing subsequence.|n up to 2500, follow-up O(n log n)
+309|Given daily prices, maximize profit with unlimited transactions but a one-day cooldown after selling.|n up to 5000
+312|Bursting a balloon earns the product of its neighbours; find the maximum coins from bursting all balloons.|n up to 300
+322|Given coin denominations and an amount, find the fewest coins that make it, or -1.|amount up to 10^4
+323|Given n nodes and edges, count the connected components.|n up to 2000
+329|Find the length of the longest strictly increasing path in a matrix.|up to 200 by 200
+337|Houses form a binary tree; you cannot rob two directly linked houses. Find the maximum.|up to 10^4 nodes
+338|For every number from 0 to n, return the count of 1 bits in its binary form.|n up to 10^5
+347|Return the k most frequent elements of an array.|n up to 10^5, better than O(n log n)
+355|Design a simple Twitter with post, follow, unfollow and the ten most recent tweets in a user's feed.|up to 3*10^4 calls
+362|Design a counter that returns the number of hits in the past 300 seconds.|timestamps increasing
+371|Add two integers without using + or -.|-1000 to 1000
+373|Given two sorted arrays, find the k pairs with the smallest sums.|up to 10^5 each
+378|In a matrix whose rows and columns are sorted, find the k-th smallest element.|n up to 300
+380|Design a set with insert, remove and get-random-element all in average O(1).|up to 2*10^5 calls
+384|Shuffle an array so all permutations are equally likely, with reset to the original.|n up to 50
+387|Find the first non-repeating character in a string and return its index.|length up to 10^5
+394|Decode a string like 3[a2[c]] where k[encoded] means repeat encoded k times.|length up to 30
+399|Given equations a/b = value, answer queries like a/c.|up to 20 equations
+402|Remove k digits from a number string so the remaining number is as small as possible.|length up to 10^5
+406|People are described by height and how many taller-or-equal people stand in front; reconstruct the queue.|up to 2000
+416|Decide whether an array can be split into two subsets with equal sums.|n up to 200, values up to 100
+417|Water flows from cells to equal-or-lower neighbours; find cells that can reach both the Pacific and Atlantic oceans.|up to 200 by 200
+435|Given intervals, find the minimum number to remove so the rest do not overlap.|up to 10^5
+437|Count downward paths in a binary tree whose node values sum to a target.|up to 1000 nodes, negatives allowed
+438|Find all start indices of anagrams of a pattern inside a string.|length up to 3*10^4
+445|Add two numbers stored as linked lists with the most significant digit first.|up to 100 nodes
+448|An array of n numbers in 1..n; find all numbers in that range that are missing, in O(n) with no extra space.|n up to 10^5
+460|Design a cache that evicts the least frequently used item, ties broken by least recent.|up to 2*10^5 calls
+494|Assign + or - to each number so the total equals a target; count the ways.|n up to 20, sum up to 1000
+543|Find the diameter of a binary tree: the longest path between any two nodes.|up to 10^4 nodes
+547|Given an adjacency matrix of friendships, count the number of friend groups.|n up to 200
+560|Count contiguous subarrays whose sum equals k; values may be negative.|n up to 2*10^4
+567|Decide whether one string contains a permutation of another as a substring.|length up to 10^4
+572|Decide whether one binary tree appears as a subtree of another.|up to 2000 nodes
+583|Find the minimum deletions from both strings to make them equal.|length up to 500
+621|Tasks need a cooldown of n between identical tasks. Find the minimum time to finish them all.|up to 10^4 tasks
+647|Count how many substrings of a string are palindromes.|length up to 1000
+652|Find all duplicate subtrees in a binary tree.|up to 5000 nodes
+678|A string contains (, ) and * where * can be anything; decide whether it can be valid.|length up to 100
+692|Return the k most frequent words, ties broken alphabetically.|up to 500 words
+704|Search a sorted array for a target in O(log n).|n up to 10^4
+721|Merge accounts that share at least one email address.|up to 1000 accounts
+739|For each day, find how many days until a warmer temperature.|n up to 10^5
+743|Given a weighted directed graph, find how long a signal takes to reach every node from a source.|n up to 100
+744|Find the smallest letter in a sorted list that is greater than a target, wrapping around.|up to 10^4
+746|Pay a cost to leave each stair and climb one or two steps; find the minimum cost to reach the top.|n up to 1000
+752|A lock has four wheels; find the fewest turns to reach a target, avoiding dead ends.|up to 500 dead ends
+763|Partition a string so that each letter appears in at most one part; return the part sizes.|length up to 500
+767|Rearrange a string so that no two adjacent characters are the same, or return empty.|length up to 500
+778|Water rises over time in a grid; find the least time to swim from the top-left to the bottom-right.|n up to 50
+787|Find the cheapest flight from a source to a destination with at most k stops.|n up to 100
+875|Koko eats piles of bananas at a fixed speed per hour; find the slowest speed that finishes within h hours.|up to 10^4 piles, values up to 10^9
+876|Return the middle node of a linked list.|up to 100 nodes
+901|Design a structure that returns, for each day's price, the count of consecutive previous days with price at most it.|up to 10^4 calls
+912|Sort an array in O(n log n) without built-in sort.|n up to 5*10^4
+973|Return the k points closest to the origin.|up to 10^4 points
+974|Count subarrays whose sum is divisible by k.|n up to 3*10^4
+981|Design a time-based key value store that returns the latest value at or before a timestamp.|up to 2*10^5 calls
+1004|Given a binary array, find the longest run of ones if you may flip at most k zeros.|n up to 10^5
+1011|Packages must ship in order within d days; find the minimum ship capacity.|up to 5*10^4 packages
+1143|Find the length of the longest common subsequence of two strings.|length up to 1000
+1146|Design an array that supports snapshots and reading an old version of an index.|up to 5*10^4 calls
+1235|Jobs have start, end and profit; choose non-overlapping jobs for maximum profit.|up to 5*10^4
+1337|Given a matrix of soldiers (1) and civilians (0) with soldiers on the left of each row, find the k weakest rows.|up to 100 by 100
+1438|Find the longest subarray in which the difference between max and min is at most a limit.|n up to 10^5
+1631|Find a path from top-left to bottom-right in a height grid minimizing the maximum height difference between consecutive cells.|up to 100 by 100
+1584|Connect all points with the minimum total Manhattan distance.|up to 1000 points
+1642|You have bricks and ladders; find the furthest building you can reach moving up and down.|up to 10^5
+1696|Jump at most k steps each time collecting values; maximize the total score at the last index.|n up to 10^5
+2038|Players alternately remove a letter A if its neighbours are also A (Alice) or B (Bob); decide who wins.|length up to 10^5
+2402|Assign meetings to rooms by rules and find the room that hosts the most meetings.|up to 10^5 meetings

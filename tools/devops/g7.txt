@@ -1,0 +1,90 @@
+=S Linux, networking and SRE
+=T ln-linux | Linux essentials | Commands DevOps engineers use daily | ls, grep, awk, sed, top, ps, chmod, chown, systemd, journalctl, df, du, ssh, curl, tail, kill, cron
+Files/permissions: `chmod`, `chown`, `rwx` (4/2/1). Processes: `ps`, `top`, `kill`. Disk: `df -h`, `du -sh`. Logs: `tail -f`, `journalctl -u svc`. Text: `grep`, `awk`, `sed`. Services: `systemctl`. Network: `curl`, `ss -tulpn`, `dig`, `ssh`.
+:code bash
+ps aux | grep portal
+tail -f /var/log/portal.log | grep -i error
+ss -tulpn | grep :8080
+du -sh /var/* | sort -h
+:end
+:iq What does chmod 755 mean?
+Owner rwx, group and others r-x.
+:iq Server is slow: first checks?
+`top`/`uptime` (load, CPU), `free -m` (memory), `df -h` and `iostat` (disk), `ss` (connections), and logs.
+:iq Find which process uses a port.
+`ss -tulpn | grep :PORT` or `lsof -i :PORT`.
+
+=T ln-network | Networking fundamentals | TCP/IP, DNS, HTTP, TLS | tcp, udp, ip, subnet, cidr, dns, dhcp, nat, http, tls, handshake, osi, ports, firewall, load balancer
+OSI/TCP-IP layers; **TCP** (reliable, 3-way handshake) vs **UDP**. **CIDR** (10.0.0.0/24 = 256 addresses). **DNS** record types: A, AAAA, CNAME, MX, TXT. **NAT** shares public IPs. **TLS** handshake negotiates keys and verifies certificates. Layer 4 vs layer 7 load balancing.
+:iq What happens when you type a URL?
+DNS resolution, TCP connection, TLS handshake, HTTP request, server processing, response, rendering.
+:iq How many hosts in a /24?
+256 addresses (254 usable on traditional networks; Azure reserves 5 per subnet).
+:iq A record vs CNAME?
+A maps name to IP; CNAME aliases one name to another name.
+:mcq Which protocol is connectionless?
+- TCP
++ UDP
+- TLS
+- HTTP/1.1
+
+=T ln-troubleshoot-net | Network troubleshooting | Diagnose connectivity | ping, traceroute, nslookup, dig, curl -v, netstat, tcpdump, telnet, nsg flow logs, connection timed out, connection refused
+Ladder: DNS (`nslookup`) > reachability (`ping`/`traceroute`) > port (`nc -zv host port`) > TLS/HTTP (`curl -v`) > firewall/NSG/route/DNS/proxy. **Connection refused** = host reachable but nothing listening; **timed out** = blocked or unroutable.
+:iq Refused vs timed out?
+Refused: reached the host, no listener (or reset). Timeout: packets dropped (firewall/NSG/route).
+:iq App cannot reach SQL in Azure. Steps?
+Check DNS resolves to private IP, NSG/firewall rules, private endpoint approval, VNet integration, SQL firewall, credentials/identity.
+
+=T sre-observability | Observability: metrics, logs, traces | Understand systems in production | metrics, logs, traces, opentelemetry, prometheus, grafana, rED method, use method, golden signals, correlation id, cardinality
+Three pillars: **metrics**, **logs**, **traces**. **Golden signals**: latency, traffic, errors, saturation. **RED** (rate, errors, duration) for services; **USE** (utilisation, saturation, errors) for resources. Use **correlation IDs** and distributed tracing (OpenTelemetry). Structured logs. Beware high-cardinality labels.
+:iq Monitoring vs observability?
+Monitoring checks known failure modes; observability lets you ask new questions of system data.
+:iq How trace a request across microservices?
+Propagate trace context (W3C traceparent) and collect spans into a tracing backend (App Insights, Jaeger).
+
+=T sre-slo | SLI, SLO, SLA and error budgets | Reliability targets | sli, slo, sla, error budget, availability, nines, burn rate, toil
+**SLI**: measured indicator (success rate); **SLO**: target (99.9% over 30 days); **SLA**: contract with penalties. **Error budget** = 100% - SLO; when spent, prioritise reliability over features. 99.9% allows ~43 minutes downtime per 30 days. Alert on **burn rate**, not single blips.
+:iq 99.9% availability allows how much downtime a month?
+About 43 minutes.
+:iq Why error budgets?
+They align product speed and reliability by making risk explicit.
+:mcq SLA vs SLO?
+- Same thing
++ SLO is internal target, SLA is customer contract
+- SLA internal only
+- SLO has penalties
+
+=T sre-incident | Incident response and postmortems | When production breaks | incident, severity, on call, runbook, mitigation, rca, blameless postmortem, mttr, mttd, status page
+Steps: **detect > triage > mitigate (restore service first) > communicate > root cause > postmortem**. Roles: incident commander, communications, operations. Mitigate fast (rollback, scale, failover) before deep diagnosis. **Blameless** postmortem with timeline, impact, causes, and tracked action items. Track **MTTD/MTTR**.
+:iq Production is down. First actions?
+Acknowledge, assess impact/severity, check recent changes and dashboards, mitigate (rollback/failover), communicate status, then investigate.
+:iq What makes a good postmortem?
+Blameless, factual timeline, contributing factors, what went well/badly, and concrete owned action items.
+
+=T sec-devsecops | DevSecOps and cloud security | Secure the pipeline and platform | least privilege, zero trust, secrets management, sast, dependency scanning, owasp top 10, defence in depth, threat modeling, mfa, encryption, supply chain
+Principles: **least privilege**, **defence in depth**, **zero trust**, encrypt in transit and at rest, central secrets, patching, audit logs. Pipeline: secret scanning, SAST, dependency/image scanning, signed artifacts, protected branches. Know **OWASP Top 10** (injection, broken auth, misconfiguration).
+:iq What is least privilege?
+Grant only the permissions needed for the task, at the smallest scope, for the shortest time.
+:iq How secure the supply chain?
+Pin dependencies, scan and sign artifacts, use trusted registries, generate SBOMs, restrict who can change pipelines.
+
+=T ops-config-env | Configuration and environment management | Dev, test, prod without code changes | twelve factor, appsettings, environment variables, feature flags, config drift, app configuration, secrets
+Twelve-factor: config in the environment, stateless processes, logs as streams, disposable processes, dev/prod parity. In .NET layer `appsettings.json` < `appsettings.{Env}.json` < env vars < Key Vault/App Configuration. Same artifact everywhere.
+:iq Why config outside the build?
+So one artifact promotes through environments, and secrets stay out of source.
+:iq Azure App Configuration vs Key Vault?
+App Configuration: settings and feature flags; Key Vault: secrets/keys/certs; reference Key Vault from App Configuration.
+
+=T ops-perf | Performance and scalability | Find bottlenecks, scale correctly | load testing, bottleneck, latency percentiles, p99, horizontal scaling, vertical scaling, caching, connection pool, queue, k6, jmeter, little's law
+Measure first: latency percentiles (**p95/p99**), throughput, error rate. Scale **horizontally** with stateless services; cache hot reads; use connection pooling; offload work to queues; fix slow queries/indexes. Load test (k6, JMeter, Azure Load Testing) before launches.
+:iq Why look at p99 instead of average?
+Averages hide tail latency that real users experience.
+:iq Slow API: how investigate?
+Trace to find the slow span, check dependency calls and DB query plans, CPU/memory/GC, connection pool and thread starvation, then fix and re-measure.
+
+=T ops-cost-compliance | Backup, cost and compliance basics | Operational hygiene | backup, retention, rpo, finops, tagging, audit log, compliance, gdpr, soc2, change management, runbook
+Back up and **test restores**; define retention. **FinOps**: tag resources, budgets, right-size, reserved capacity. Keep **audit logs**, change records (PRs/approvals) and **runbooks** for common operations. Know compliance basics (GDPR data handling, SOC 2 controls).
+:iq A backup you have not tested is...
+Not a backup: restore drills validate it works and meet RTO.
+:iq How keep cloud costs predictable?
+Tags + budgets/alerts, autoscaling, reservations, shutdown schedules, regular reviews of unused resources.

@@ -1,0 +1,217 @@
+=S C# and .NET
+=T cs-runtime | CLR, JIT, IL and the .NET platform | How C# code runs | clr, jit, il, msil, dotnet, runtime, sdk, .net framework vs .net core, managed code
+C# compiles to **IL (intermediate language)** in an assembly (.dll/.exe). The **CLR** loads it and the **JIT** compiles IL to machine code at run time (AOT/ReadyToRun options exist). Managed code gets garbage collection and type safety. **.NET Framework** is Windows-only legacy; **.NET (Core)** 5/6/7/8+ is cross-platform and the future. **SDK** builds, **runtime** runs.
+:iq .NET Framework vs .NET Core?
+Framework: Windows only, legacy, ships with Windows. .NET Core/.NET 5+: cross-platform, open source, faster, side-by-side versions, container friendly.
+:iq What does the JIT do?
+Compiles IL to native machine code just before first execution of a method, enabling platform specific optimisation; tiered compilation re-optimises hot methods.
+:mcq C# source code first compiles to...
+- Machine code directly
++ IL in an assembly
+- JavaScript
+- Bytecode for JVM
+
+=T cs-value-ref | Value types vs reference types | Stack vs heap, copy semantics, boxing | struct, class, value type, reference type, boxing, unboxing, stack, heap
+**Value types** (int, double, bool, struct, enum) hold data directly and copy on assignment; **reference types** (class, string, arrays, delegates) hold a reference to a heap object. **Boxing** wraps a value type in an object (allocation); **unboxing** extracts it. Avoid boxing in hot paths (generics avoid it).
+:code cs
+struct P { public int X; }
+class C { public int X; }
+var a = new P { X = 1 }; var b = a; b.X = 9;        // a.X still 1 (copy)
+var c = new C { X = 1 }; var d = c; d.X = 9;        // c.X is 9 (same object)
+:end
+:iq Are structs always on the stack?
+No. A struct is stored where its owner lives: on the stack for locals, but inside a heap object if it is a field of a class or captured by a closure.
+:iq String is a reference type but behaves like a value. Why?
+Strings are immutable: operations create new strings, so sharing the reference is safe.
+:iq When to use a struct?
+Small (<16 bytes), immutable, short-lived value-like data (Point, Money). Large structs are expensive to copy.
+
+=T cs-gc | Garbage collection and memory | Generations, LOH, finalizers, IDisposable | gc, generation 0 1 2, large object heap, finalizer, dispose, using, memory leak, span
+.NET's GC is **generational**: new objects go to Gen 0, survivors promote to Gen 1 then Gen 2; the **LOH** holds objects over ~85 KB. GC frees managed memory only; unmanaged resources (files, sockets, DB connections) need **IDisposable** and `using`. Leaks come from static references, event handlers not unsubscribed, caches, and undisposed resources.
+:code cs
+using var conn = new SqlConnection(cs);     // Dispose runs at end of scope even on exception
+await conn.OpenAsync();
+:end
+:iq Why generations?
+Most objects die young; collecting only Gen 0 is fast. Older generations are collected less often.
+:iq What is the Dispose pattern?
+Implement IDisposable to release unmanaged/IDisposable resources deterministically; call GC.SuppressFinalize; finalizers are only a safety net.
+:iq Name common causes of memory leaks in .NET.
+Event handlers not detached, static collections growing, captured closures, undisposed disposables, HttpClient misuse creating sockets.
+:mcq `using` guarantees...
+- The object is garbage collected
++ Dispose() is called at scope end
+- No exceptions
+- Thread safety
+
+=T cs-async | async/await and Tasks | Asynchronous programming without blocking threads | async, await, task, valuetask, configureawait, deadlock, cancellationtoken, task.whenall
+`async`/`await` lets a method release its thread while waiting for I/O (DB, HTTP). A `Task` represents the future result. In ASP.NET Core it keeps threads free so the server handles more concurrent requests. Rules: **async all the way**, never `.Result`/`.Wait()` on tasks (deadlocks and thread starvation), pass **CancellationToken**, use `Task.WhenAll` for parallel I/O.
+:code cs
+public async Task<Order> GetAsync(int id, CancellationToken ct) {
+    var (a, b) = (db.Orders.FindAsync(id, ct).AsTask(), http.GetStringAsync("/rates", ct));
+    await Task.WhenAll(a, b);                     // run both I/O calls concurrently
+    return a.Result;                              // safe: already completed
+}
+:end
+:iq Does async create a new thread?
+No. It frees the current thread during the wait; continuation runs later on a thread-pool thread. CPU-bound parallel work uses Task.Run/Parallel.
+:iq Why can .Result deadlock?
+In a context with a single logical thread (old ASP.NET, UI), the blocked thread waits for a continuation that needs that same thread.
+:iq async void: why avoid?
+Exceptions cannot be awaited or caught by the caller and crash the process; use async Task except for event handlers.
+:mcq The best way to wait on a Task inside an async method is...
+- task.Wait()
+- task.Result
++ await task
+- Thread.Sleep
+
+=T cs-linq | LINQ and deferred execution | Query collections and databases | linq, ienumerable, iqueryable, deferred execution, select, where, groupby, tolist
+LINQ offers `Where`, `Select`, `GroupBy`, `Join`, `OrderBy`, `Any`... Over `IEnumerable<T>` it runs in memory; over `IQueryable<T>` (EF Core) the expression tree is translated to SQL. Queries are **deferred**: they execute when enumerated (`foreach`, `ToList`, `Count`).
+:code cs
+var top = orders.Where(o => o.Total > 100).GroupBy(o => o.CustomerId)
+                .Select(g => new { g.Key, Sum = g.Sum(o => o.Total) }).OrderByDescending(x => x.Sum).Take(5).ToList();
+:end
+:iq IEnumerable vs IQueryable?
+IEnumerable filters in memory after loading data; IQueryable builds an expression tree that the provider (EF) turns into SQL, so filtering happens in the database.
+:iq What is deferred execution and its danger?
+The query runs when enumerated, possibly multiple times or after the data/context changed or was disposed. Materialise with ToList when needed.
+
+=T cs-collections | Collections and when to use them | List, Dictionary, HashSet, Queue, concurrent collections | list, dictionary, hashset, queue, stack, concurrentdictionary, immutable, big o
+`List<T>` dynamic array (O(1) index, O(n) insert middle). `Dictionary<K,V>` hash table (O(1) average lookup). `HashSet<T>` unique items. `Queue<T>`/`Stack<T>`. `SortedDictionary` tree-based (O(log n)). Thread-safe: `ConcurrentDictionary`, `ConcurrentQueue`, `Channel<T>`. Immutable collections for shared state.
+:iq Dictionary lookup complexity and its requirement on keys?
+O(1) average; keys need consistent `Equals` and `GetHashCode`, and should be immutable while in the dictionary.
+:iq List vs array?
+Array has fixed size; List grows (resizes by doubling). List is a wrapper around an array.
+:mcq Fast membership checks over many items:
+- List
++ HashSet
+- Array
+- Queue
+
+=T cs-delegates-events | Delegates, events, lambdas | Functions as values and the observer pattern | delegate, func, action, predicate, event, lambda, multicast
+A **delegate** is a type-safe function reference. `Func<>` returns a value, `Action<>` does not, `Predicate<T>` returns bool. **Events** are delegates exposed safely (subscribers can only `+=`/`-=`). Lambdas (`x => x * 2`) create delegates; closures capture variables.
+:code cs
+public event Action<Order> Placed;
+void Place(Order o) { /* ... */ Placed?.Invoke(o); }
+:end
+:iq Delegate vs event?
+A public delegate field can be invoked or overwritten by anyone; an event restricts outsiders to subscribing/unsubscribing, only the owner can raise it.
+:iq What is a closure?
+A lambda capturing variables from its enclosing scope; the captured variables live as long as the delegate does (a leak risk).
+
+=T cs-generics | Generics and constraints | Type safety without duplication | generic, where t, constraint, covariance, contravariance, in out
+Generics (`List<T>`, `Task<T>`) give compile-time type safety and avoid boxing; .NET **reifies** generics (type info exists at run time). Constraints: `where T : class, new(), IComparable<T>`. **Covariance** (`out`) and **contravariance** (`in`) apply to interfaces/delegates.
+:iq Difference between .NET and Java generics?
+.NET keeps generic type information at run time (reified, specialised for value types); Java erases it.
+:iq Why use `where T : new()`?
+It lets you create `new T()` inside the generic code.
+
+=T cs-di | Dependency injection in ASP.NET Core | Built-in container and lifetimes | di, ioc, transient, scoped, singleton, addscoped, captive dependency, constructor injection
+ASP.NET Core has a built-in DI container. Lifetimes: **Transient** (new each time), **Scoped** (one per HTTP request), **Singleton** (one for the app). Register in `Program.cs`, inject through constructors. A **captive dependency** is a singleton holding a scoped service (bug). `DbContext` is scoped.
+:code cs
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddSingleton<ICache, MemoryCache>();
+builder.Services.AddTransient<IValidator, Validator>();
+:end
+:iq Transient vs scoped vs singleton?
+Transient: new instance every injection; scoped: one per request/scope; singleton: one instance for the process (must be thread-safe).
+:iq What is a captive dependency?
+A longer-lived service (singleton) depending on a shorter-lived one (scoped), keeping it alive past its scope and causing stale state or errors.
+:mcq A DbContext should typically be registered as...
+- Singleton
++ Scoped
+- Static
+- Transient always
+
+=T cs-middleware | ASP.NET Core request pipeline and middleware | How a request flows through the app | middleware, pipeline, use, run, map, routing, filters, minimal api, controllers, kestrel
+A request flows through an ordered **middleware pipeline** (`app.Use...`): exception handling, HTTPS redirect, static files, routing, CORS, authentication, authorization, endpoints. Each middleware can act before/after calling `next`. **Kestrel** is the web server, often behind IIS/nginx/gateway. APIs use **controllers** or **minimal APIs**. **Filters** (action/exception/authorization) wrap controller actions.
+:code cs
+app.UseExceptionHandler(); app.UseHttpsRedirection();
+app.UseRouting(); app.UseCors(); app.UseAuthentication(); app.UseAuthorization();
+app.MapControllers();
+:end
+:iq Why does middleware order matter?
+Each middleware sees the request in registration order: authentication must run before authorization, exception handling must wrap everything else.
+:iq Middleware vs filter?
+Middleware works on every request at the HTTP level; filters run inside the MVC pipeline around actions and know about routing/model binding.
+:iq What is Kestrel?
+The cross-platform web server built into ASP.NET Core.
+
+=T cs-config | Configuration, options and secrets | appsettings, environment variables, Key Vault | appsettings, ioptions, environment, user secrets, key vault, configuration provider
+Config comes from layered providers: `appsettings.json`, `appsettings.{Environment}.json`, environment variables, user secrets (dev), Azure Key Vault / App Configuration. Later providers override earlier ones. Bind sections to classes with the **Options pattern** (`IOptions<T>`, `IOptionsSnapshot`, `IOptionsMonitor`). Never commit secrets.
+:iq IOptions vs IOptionsSnapshot vs IOptionsMonitor?
+IOptions: singleton, read once. IOptionsSnapshot: scoped, reloads per request. IOptionsMonitor: singleton, change notifications.
+:iq How do you handle secrets in Azure?
+Store them in Key Vault, access with a managed identity, reference from App Service/Container Apps or load with the Key Vault configuration provider.
+
+=T cs-efcore | Entity Framework Core | ORM basics, tracking, migrations, performance | ef core, dbcontext, migrations, change tracking, asnotracking, include, n+1, lazy loading
+EF Core maps classes to tables via **DbContext**. It tracks changes and generates SQL on `SaveChanges`. **Migrations** version the schema. Performance tips: `AsNoTracking` for read-only queries, project with `Select` instead of loading entire entities, avoid **N+1** (`Include` or projection), use compiled queries/split queries where useful, batch writes.
+:code cs
+var list = await db.Orders.AsNoTracking().Where(o => o.UserId == id)
+                  .Select(o => new OrderDto(o.Id, o.Total)).ToListAsync(ct);
+:end
+:iq EF Core vs Dapper?
+EF is a full ORM with change tracking and migrations (productive); Dapper is a micro-ORM that maps raw SQL to objects (faster, more control).
+:iq What is the N+1 query problem?
+Loading a list then lazily loading related data per item creates N extra queries. Use Include/projection/joins.
+:iq What does AsNoTracking do?
+Skips change tracking, reducing memory and CPU for read-only queries.
+:iq Code-first vs database-first?
+Code-first defines models in C# and generates the database via migrations; database-first generates models from an existing schema (scaffolding).
+
+=T cs-linq-ef-tx | Transactions and concurrency in EF Core | SaveChanges, explicit transactions, optimistic concurrency | transaction, savechanges, rowversion, concurrency token, dbupdateconcurrencyexception, unit of work
+`SaveChanges` runs in one transaction by default. Use `BeginTransactionAsync` to span several calls. **Optimistic concurrency**: add a `[Timestamp]` rowversion; if another user changed the row, EF throws `DbUpdateConcurrencyException`. `DbContext` is a unit of work + repository.
+:iq How do you prevent lost updates?
+Optimistic concurrency (rowversion check in the WHERE clause) or pessimistic locking (UPDLOCK) for high-contention rows.
+:iq Is a repository on top of EF necessary?
+DbContext already is a repository/unit of work; extra abstraction helps only for testing boundaries or hiding the ORM.
+
+=T cs-records-patterns | Modern C#: records, nullable, pattern matching | Concise, safer code | record, init, nullable reference types, pattern matching, switch expression, primary constructor, span, tuple
+**Records** give immutable value-based equality (`record Money(decimal Amt, string Cur)`). **Nullable reference types** warn about possible nulls (`string?`). **Pattern matching**/switch expressions replace long if/else. `init` setters allow object-initializer immutability. Primary constructors, collection expressions and `Span<T>` reduce boilerplate and allocations.
+:code cs
+string Describe(Shape s) => s switch { Circle c => $"circle {c.R}", Rect { W: > 0 } r => "rect", _ => "unknown" };
+:end
+:iq Record vs class?
+Records provide value-based equality, `with` copying and concise syntax by default; classes use reference equality.
+:iq Why enable nullable reference types?
+The compiler flags potential NullReferenceExceptions at build time.
+
+=T cs-threading | Threading, locks and concurrency primitives | Thread pool, lock, Interlocked, Channels | thread, threadpool, lock, monitor, semaphoreslim, interlocked, concurrent, race condition, deadlock, parallel
+Use the **thread pool** via `Task`. Protect shared state with `lock`, `SemaphoreSlim` (async friendly), `Interlocked` for atomic counters, or avoid sharing (immutability, `Channel<T>`). **Race condition**: outcome depends on timing. **Deadlock**: threads wait on each other's locks; acquire locks in a consistent order. Never `await` inside `lock` (use SemaphoreSlim).
+:iq lock vs Monitor vs SemaphoreSlim?
+lock is syntax over Monitor (sync only, exclusive). SemaphoreSlim limits concurrent access and supports `WaitAsync`.
+:iq Parallel.ForEach vs Task.WhenAll?
+Parallel.ForEach for CPU-bound work on many items; Task.WhenAll for concurrent async I/O.
+:mcq Thread-safe counter increment:
+- count++
++ Interlocked.Increment(ref count)
+- count = count + 1
+- No synchronisation needed
+
+=T cs-exceptions | Exceptions and error handling in C# | Throw, catch, finally, custom exceptions | exception, try catch finally, throw vs throw ex, custom exception, when filter, stack trace
+Throw for exceptional conditions, not control flow. Catch specific types, preserve the stack trace with `throw;` (not `throw ex;`), use `finally`/`using` for cleanup, exception filters (`catch (X e) when (...)`). Create custom exceptions for domain errors. Handle globally at the boundary.
+:iq throw vs throw ex?
+`throw;` rethrows preserving the original stack trace; `throw ex;` resets it to the current line.
+:iq Exception cost?
+Throwing is expensive; avoid for expected cases (use TryParse patterns).
+
+=T cs-solid-patterns | SOLID and patterns in .NET | Where they appear in real code | solid, repository, unit of work, factory, options, mediator, cqrs, clean architecture
+Everyday .NET: DI = Dependency Inversion; middleware = Chain of Responsibility; `ILogger` = abstraction; `IHttpClientFactory` = Factory; MediatR = Mediator; EF `DbContext` = Unit of Work. Layer your app: API -> Application -> Domain <- Infrastructure.
+:iq How do you structure a .NET solution?
+Projects for Api, Application (use cases), Domain (entities), Infrastructure (EF, external services), plus Tests; dependencies point inward.
+:iq CQRS?
+Separate write models (commands) from read models (queries) so each can be optimised independently, optionally with separate stores.
+
+=T cs-testing | Testing .NET code | xUnit, Moq, integration tests, test containers | unit test, xunit, nunit, moq, nsubstitute, webapplicationfactory, integration test, testcontainers, code coverage
+Unit tests (xUnit/NUnit) with fakes/mocks (Moq, NSubstitute); integration tests with `WebApplicationFactory<Program>` and a real/containerised database (Testcontainers); follow Arrange-Act-Assert; avoid testing implementation details. Run in the CI pipeline and publish coverage.
+:iq Unit vs integration vs end-to-end tests?
+Unit: one class in isolation, fast. Integration: several components with real infrastructure. E2E: whole system through the UI/API; slowest, fewest.
+:iq How do you test code that calls EF Core?
+Prefer a real database in integration tests (Testcontainers/SQL Server LocalDB); the in-memory provider behaves differently from SQL Server.
+
+=T cs-strings-memory | Strings, StringBuilder and Span | String immutability and allocations | string, stringbuilder, interning, span, memory, allocation, stringcomparison
+Strings are immutable; concatenation in loops allocates many objects: use `StringBuilder`. Use `StringComparison.OrdinalIgnoreCase` for comparisons. `Span<T>`/`Memory<T>` slice arrays/strings without copying. Interpolated strings are efficient in modern .NET.
+:iq Why is `s += x` in a loop bad?
+Each `+=` creates a new string and copies content: O(n²). Use StringBuilder.
+:iq String interning?
+The runtime stores one copy of identical literal strings; `string.Intern` adds runtime strings to that pool.

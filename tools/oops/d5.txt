@@ -1,0 +1,137 @@
+=A lldc-parking
+:mcq To claim a parking slot safely with many gates you need...
+- A bigger lot
++ An atomic claim (lock or compare-and-set) on the slot
+- A singleton Ticket
+- Inheritance
+:mcq Why inject a PricingStrategy into the lot?
++ So pricing rules change without editing ParkingLot
+- To make code shorter
+- Because slots are immutable
+- To avoid tests
+
+=A lldc-vending
+:mcq In the vending machine, which pattern removes `if (status == ...)` chains?
+- Builder
+- Facade
++ State
+- Flyweight
+:mcq Making change with coins greedily works when...
+- Never
++ The coin system is canonical (like 1, 2, 5, 10)
+- Only with floats
+- Only for one coin
+
+=A lldc-lru
+:mcq An LRU cache gets O(1) operations using...
+- A sorted array
++ A hash map plus a doubly linked list
+- A heap
+- A binary tree
+:mcq Why does even `get` need a write lock in a concurrent LRU?
++ It reorders the recency list
+- It deletes entries
+- It creates threads
+- It reads the disk
+
+=A lldc-ratelimiter
+:mcq A fixed window limiter can allow up to 2N requests because of...
+- Rounding
++ Bursts across a window boundary
+- Token refill
+- Locking
+:mcq Injecting a Clock into a rate limiter helps with...
++ Deterministic tests
+- Speed
+- Memory
+- Inheritance
+
+=A lldc-splitwise
+:mcq Splitwise simplification works from each user's...
+- Pairwise debts
++ Net balance
+- Expense count
+- Join date
+:mcq Rounding leftovers when splitting 100 among 3 should be...
+- Dropped
++ Distributed in smallest units, remainder to the payer
+- Added to a random user
+- Ignored
+
+=A lldc-elevator
+:mcq LOOK scheduling means...
++ Keep moving in one direction serving stops, then reverse when none remain ahead
+- Always go to the nearest floor
+- Random order
+- Serve oldest first only
+
+=A lldc-bookmyshow
+:mcq Locking multiple seats should be...
++ All or nothing
+- One by one with no rollback
+- Optional
+- Random
+:mcq Why does a seat lock have a TTL?
++ So abandoned payments release the seat
+- To speed up queries
+- To encrypt data
+- To avoid threads
+
+=A lldc-library
+:mcq A library design should separate...
+- Members and members
++ Book (metadata) and BookCopy (physical copy)
+- Fine and money
+- Shelf and floor
+
+=A s2-expect
+:mcq What most separates SDE-2 answers from SDE-1?
+- Longer code
++ Explaining trade-offs and handling concurrency and change
+- More patterns
+- Fewer classes
+
+=A s2-ddd
+:mcq An aggregate root is...
++ The only entry point that enforces invariants of the cluster
+- A database table
+- A subclass
+- A controller
+:mcq A value object is defined by...
+- Its identity
++ Its values and is immutable
+- Its table
+- Its thread
+
+=A s2-clean
+:mcq The dependency rule says dependencies point...
+- Outward
++ Inward toward the domain
+- Randomly
+- Only to the database
+
+=A s2-events
+:mcq With at-least-once delivery, a consumer must be...
+- Fast
++ Idempotent
+- Stateless only
+- Single threaded
+:mcq The transactional outbox solves...
++ The dual write problem between DB and broker
+- Slow queries
+- Deadlocks
+- Memory leaks
+
+=A s2-api
+:mcq Returning an empty collection instead of null...
++ Removes a class of null-check bugs
+- Is slower
+- Breaks APIs
+- Is not allowed
+
+=A s2-refactor
+:mcq Before refactoring a switch to polymorphism you should first...
+- Delete the tests
++ Write characterization tests
+- Add threads
+- Rename the class

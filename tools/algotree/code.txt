@@ -1,0 +1,484 @@
+@@binary-search
+// first index with a[i] >= x (lower bound); returns n if none
+function lowerBound(a, x) {
+  let lo = 0, hi = a.length;          // search in [lo, hi)
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >> 1);
+    if (a[mid] < x) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+@@bs-answer
+// smallest x in [lo, hi] with feasible(x) true (feasible must be monotone)
+function search(lo, hi, feasible) {
+  while (lo < hi) {
+    const mid = lo + ((hi - lo) >> 1);
+    if (feasible(mid)) hi = mid; else lo = mid + 1;
+  }
+  return lo;
+}
+// example: min ship capacity -> feasible(c) = greedy day count <= D
+@@bs-rotated
+function searchRotated(a, t) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (a[m] === t) return m;
+    if (a[lo] <= a[m]) {                       // left half sorted
+      if (a[lo] <= t && t < a[m]) hi = m - 1; else lo = m + 1;
+    } else {                                   // right half sorted
+      if (a[m] < t && t <= a[hi]) lo = m + 1; else hi = m - 1;
+    }
+  }
+  return -1;
+}
+@@two-pointers
+// pair with target sum in a sorted array
+function pairSum(a, target) {
+  let l = 0, r = a.length - 1;
+  while (l < r) {
+    const s = a[l] + a[r];
+    if (s === target) return [l, r];
+    if (s < target) l++; else r--;
+  }
+  return null;
+}
+@@sliding-window
+// longest substring with at most k distinct characters
+function longest(s, k) {
+  const cnt = new Map(); let l = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    cnt.set(s[r], (cnt.get(s[r]) || 0) + 1);
+    while (cnt.size > k) {                     // shrink until valid
+      const c = s[l++]; cnt.set(c, cnt.get(c) - 1);
+      if (cnt.get(c) === 0) cnt.delete(c);
+    }
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@prefix-sum
+const pre = [0];
+for (const x of a) pre.push(pre[pre.length - 1] + x);
+const rangeSum = (l, r) => pre[r + 1] - pre[l];   // inclusive l..r
+@@subarray-sum-k
+// count subarrays with sum === k (negatives allowed)
+function subarraySum(a, k) {
+  const seen = new Map([[0, 1]]); let sum = 0, ans = 0;
+  for (const x of a) {
+    sum += x;
+    ans += seen.get(sum - k) || 0;
+    seen.set(sum, (seen.get(sum) || 0) + 1);
+  }
+  return ans;
+}
+@@kadane
+function maxSubarray(a) {
+  let cur = a[0], best = a[0];
+  for (let i = 1; i < a.length; i++) {
+    cur = Math.max(a[i], cur + a[i]);
+    best = Math.max(best, cur);
+  }
+  return best;
+}
+@@monotonic-stack
+// next greater element index for each i (-1 if none)
+function nextGreater(a) {
+  const res = new Array(a.length).fill(-1), st = [];
+  for (let i = 0; i < a.length; i++) {
+    while (st.length && a[st[st.length - 1]] < a[i]) res[st.pop()] = i;
+    st.push(i);
+  }
+  return res;
+}
+@@sliding-max-deque
+function maxWindow(a, k) {
+  const dq = [], out = []; let head = 0;      // dq holds indices, values decreasing
+  for (let i = 0; i < a.length; i++) {
+    while (dq.length > head && a[dq[dq.length - 1]] <= a[i]) dq.pop();
+    dq.push(i);
+    if (dq[head] <= i - k) head++;
+    if (i >= k - 1) out.push(a[dq[head]]);
+  }
+  return out;
+}
+@@histogram
+function largestRect(h) {
+  const st = [], H = [...h, 0]; let best = 0;
+  for (let i = 0; i < H.length; i++) {
+    while (st.length && H[st[st.length - 1]] > H[i]) {
+      const height = H[st.pop()];
+      const left = st.length ? st[st.length - 1] : -1;
+      best = Math.max(best, height * (i - left - 1));
+    }
+    st.push(i);
+  }
+  return best;
+}
+@@merge-intervals
+function merge(iv) {
+  iv.sort((a, b) => a[0] - b[0]);
+  const out = [iv[0]];
+  for (const [s, e] of iv.slice(1)) {
+    const last = out[out.length - 1];
+    if (s <= last[1]) last[1] = Math.max(last[1], e); else out.push([s, e]);
+  }
+  return out;
+}
+@@cyclic-sort
+for (let i = 0; i < a.length; ) {
+  const j = a[i] - 1;                          // where a[i] belongs
+  if (a[i] >= 1 && a[i] <= a.length && a[j] !== a[i]) [a[i], a[j]] = [a[j], a[i]];
+  else i++;
+}
+// now the first i with a[i] !== i + 1 is the missing / duplicate position
+@@majority-vote
+function majority(a) {
+  let cand = null, c = 0;
+  for (const x of a) { if (c === 0) cand = x; c += x === cand ? 1 : -1; }
+  return cand;                                 // verify with a second pass if not guaranteed
+}
+@@kmp
+function lps(p) {
+  const t = [0];
+  for (let i = 1, k = 0; i < p.length; i++) {
+    while (k && p[i] !== p[k]) k = t[k - 1];
+    if (p[i] === p[k]) k++;
+    t[i] = k;
+  }
+  return t;
+}
+function kmpSearch(s, p) {
+  const t = lps(p), res = [];
+  for (let i = 0, k = 0; i < s.length; i++) {
+    while (k && s[i] !== p[k]) k = t[k - 1];
+    if (s[i] === p[k]) k++;
+    if (k === p.length) { res.push(i - k + 1); k = t[k - 1]; }
+  }
+  return res;
+}
+@@palindrome-expand
+function countPalins(s) {
+  let n = 0;
+  const grow = (l, r) => { while (l >= 0 && r < s.length && s[l] === s[r]) { n++; l--; r++; } };
+  for (let i = 0; i < s.length; i++) { grow(i, i); grow(i, i + 1); }
+  return n;
+}
+@@ll-reverse
+function reverse(head) {
+  let prev = null, cur = head;
+  while (cur) { const nx = cur.next; cur.next = prev; prev = cur; cur = nx; }
+  return prev;
+}
+@@floyd
+function hasCycle(head) {
+  let slow = head, fast = head;
+  while (fast && fast.next) {
+    slow = slow.next; fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}
+@@tree-traversal
+const inorder = (n, out = []) => n ? (inorder(n.left, out), out.push(n.val), inorder(n.right, out)) : out;
+function levelOrder(root) {
+  const res = []; let q = root ? [root] : [];
+  while (q.length) {
+    res.push(q.map(n => n.val));
+    q = q.flatMap(n => [n.left, n.right].filter(Boolean));
+  }
+  return res;
+}
+@@tree-postorder-dp
+function diameter(root) {
+  let best = 0;
+  (function h(n) {
+    if (!n) return 0;
+    const l = h(n.left), r = h(n.right);
+    best = Math.max(best, l + r);             // answer recorded at this node
+    return 1 + Math.max(l, r);                // value returned to the parent
+  })(root);
+  return best;
+}
+@@lca
+function lca(root, p, q) {
+  if (!root || root === p || root === q) return root;
+  const l = lca(root.left, p, q), r = lca(root.right, p, q);
+  return l && r ? root : (l || r);
+}
+@@bst-ops
+function isValidBST(n, lo = -Infinity, hi = Infinity) {
+  if (!n) return true;
+  if (n.val <= lo || n.val >= hi) return false;
+  return isValidBST(n.left, lo, n.val) && isValidBST(n.right, n.val, hi);
+}
+@@bfs-dfs
+function bfs(adj, src) {                       // fewest edges from src
+  const dist = new Array(adj.length).fill(-1); dist[src] = 0;
+  const q = [src];
+  for (let i = 0; i < q.length; i++) {
+    for (const v of adj[q[i]]) if (dist[v] < 0) { dist[v] = dist[q[i]] + 1; q.push(v); }
+  }
+  return dist;
+}
+@@grid-islands
+function numIslands(g) {
+  const R = g.length, C = g[0].length; let n = 0;
+  const dfs = (r, c) => {
+    if (r < 0 || c < 0 || r >= R || c >= C || g[r][c] !== '1') return;
+    g[r][c] = '0';                              // mark visited
+    dfs(r + 1, c); dfs(r - 1, c); dfs(r, c + 1); dfs(r, c - 1);
+  };
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (g[r][c] === '1') { n++; dfs(r, c); }
+  return n;
+}
+@@multi-bfs
+// push every source first, then run ordinary BFS
+const q = [];
+for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (g[r][c] === 0) { dist[r][c] = 0; q.push([r, c]); }
+@@toposort
+function topo(n, edges) {                      // Kahn
+  const adj = Array.from({ length: n }, () => []), indeg = new Array(n).fill(0);
+  for (const [a, b] of edges) { adj[a].push(b); indeg[b]++; }
+  const q = [], order = [];
+  for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+  while (q.length) { const u = q.shift(); order.push(u); for (const v of adj[u]) if (--indeg[v] === 0) q.push(v); }
+  return order.length === n ? order : [];      // [] means a cycle
+}
+@@dsu
+class DSU {
+  constructor(n) { this.p = Array.from({ length: n }, (_, i) => i); this.sz = new Array(n).fill(1); }
+  find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }
+  union(a, b) {
+    a = this.find(a); b = this.find(b); if (a === b) return false;
+    if (this.sz[a] < this.sz[b]) [a, b] = [b, a];
+    this.p[b] = a; this.sz[a] += this.sz[b]; return true;
+  }
+}
+@@dijkstra
+// needs a min-heap with push([d,u]) and pop() (see the Heap leaf)
+function dijkstra(adj, src) {
+  const dist = new Array(adj.length).fill(Infinity); dist[src] = 0;
+  const pq = new MinHeap((a, b) => a[0] - b[0]); pq.push([0, src]);
+  while (pq.size) {
+    const [d, u] = pq.pop();
+    if (d > dist[u]) continue;                 // stale entry
+    for (const [v, w] of adj[u]) if (d + w < dist[v]) { dist[v] = d + w; pq.push([dist[v], v]); }
+  }
+  return dist;
+}
+@@bellman-ford
+function bellman(n, edges, src) {
+  const d = new Array(n).fill(Infinity); d[src] = 0;
+  for (let i = 0; i < n - 1; i++) for (const [u, v, w] of edges) if (d[u] + w < d[v]) d[v] = d[u] + w;
+  return d;                                    // one more pass improving => negative cycle
+}
+@@floyd-warshall
+for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+  if (d[i][k] + d[k][j] < d[i][j]) d[i][j] = d[i][k] + d[k][j];
+@@mst
+// Kruskal with the DSU class above
+function kruskal(n, edges) {
+  edges.sort((a, b) => a[2] - b[2]);
+  const d = new DSU(n); let total = 0;
+  for (const [u, v, w] of edges) if (d.union(u, v)) total += w;
+  return total;
+}
+@@heap-basics
+class MinHeap {
+  constructor(cmp = (a, b) => a - b) { this.a = []; this.cmp = cmp; }
+  get size() { return this.a.length; }
+  push(x) { const a = this.a; a.push(x); let i = a.length - 1;
+    while (i && this.cmp(a[i], a[(i - 1) >> 1]) < 0) { const p = (i - 1) >> 1; [a[i], a[p]] = [a[p], a[i]]; i = p; } }
+  pop() { const a = this.a, top = a[0], last = a.pop();
+    if (a.length) { a[0] = last; let i = 0;
+      for (;;) { let l = 2 * i + 1, r = l + 1, m = i;
+        if (l < a.length && this.cmp(a[l], a[m]) < 0) m = l;
+        if (r < a.length && this.cmp(a[r], a[m]) < 0) m = r;
+        if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m; } }
+    return top; }
+}
+@@top-k
+// k largest: keep a min-heap of size k
+function topK(a, k) {
+  const h = new MinHeap();
+  for (const x of a) { h.push(x); if (h.size > k) h.pop(); }
+  return h.a;                                  // unordered k largest
+}
+@@two-heaps
+// lo = max-heap of the smaller half, hi = min-heap of the larger half
+// add: push to lo, move lo's top to hi, if hi bigger than lo move hi's top back
+// median: lo.size > hi.size ? lo.top : (lo.top + hi.top) / 2
+@@knapsack
+// 0/1 subset sum: can we make exactly target?
+function canMake(a, target) {
+  const dp = new Array(target + 1).fill(false); dp[0] = true;
+  for (const x of a) for (let s = target; s >= x; s--) dp[s] = dp[s] || dp[s - x];  // downward = use once
+  return dp[target];
+}
+// coin change (min coins): for each coin, for s = coin..amount upward, dp[s] = min(dp[s], dp[s-coin]+1)
+@@dp-1d
+function rob(a) {
+  let take = 0, skip = 0;
+  for (const x of a) [take, skip] = [skip + x, Math.max(take, skip)];
+  return Math.max(take, skip);
+}
+@@dp-grid
+function minPathSum(g) {
+  const R = g.length, C = g[0].length;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (!r && !c) continue;
+    g[r][c] += Math.min(r ? g[r - 1][c] : Infinity, c ? g[r][c - 1] : Infinity);
+  }
+  return g[R - 1][C - 1];
+}
+@@dp-string
+function lcs(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length][b.length];
+}
+@@edit-distance
+function editDistance(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1]
+      : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+  return dp[a.length][b.length];
+}
+@@lis
+function lis(a) {
+  const tails = [];
+  for (const x of a) {
+    let lo = 0, hi = tails.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (tails[m] < x) lo = m + 1; else hi = m; }
+    tails[lo] = x;
+  }
+  return tails.length;
+}
+@@backtrack-template
+function solve(choices) {
+  const res = [], path = [];
+  (function dfs(start) {
+    if (/* goal reached */ false) { res.push([...path]); return; }
+    for (let i = start; i < choices.length; i++) {
+      path.push(choices[i]);                    // choose
+      dfs(i + 1);                               // explore
+      path.pop();                               // un-choose
+    }
+  })(0);
+  return res;
+}
+@@subsets
+function subsets(a) {
+  const res = [[]];
+  for (const x of a) for (const s of [...res]) res.push([...s, x]);
+  return res;
+}
+@@permutations
+function permute(a) {
+  const res = [], used = new Array(a.length).fill(false), path = [];
+  (function dfs() {
+    if (path.length === a.length) return void res.push([...path]);
+    for (let i = 0; i < a.length; i++) {
+      if (used[i]) continue;
+      used[i] = true; path.push(a[i]); dfs(); path.pop(); used[i] = false;
+    }
+  })();
+  return res;
+}
+@@trie-core
+class Trie {
+  constructor() { this.root = {}; }
+  insert(w) { let n = this.root; for (const c of w) n = n[c] ??= {}; n.$ = true; }
+  has(w) { let n = this.root; for (const c of w) { n = n[c]; if (!n) return false; } return !!n.$; }
+  startsWith(p) { let n = this.root; for (const c of p) { n = n[c]; if (!n) return false; } return true; }
+}
+@@fenwick
+class Fenwick {
+  constructor(n) { this.t = new Array(n + 1).fill(0); }
+  add(i, v) { for (i++; i < this.t.length; i += i & -i) this.t[i] += v; }   // 0-indexed point add
+  sum(i) { let s = 0; for (i++; i > 0; i -= i & -i) s += this.t[i]; return s; } // prefix 0..i
+}
+@@segment-tree
+class SegTree {                                // iterative, range sum, point update
+  constructor(a) { this.n = a.length; this.t = new Array(2 * this.n).fill(0);
+    a.forEach((v, i) => this.t[this.n + i] = v);
+    for (let i = this.n - 1; i > 0; i--) this.t[i] = this.t[2 * i] + this.t[2 * i + 1]; }
+  set(i, v) { for (i += this.n, this.t[i] = v; i > 1; i >>= 1) this.t[i >> 1] = this.t[i] + this.t[i ^ 1]; }
+  query(l, r) { let s = 0; for (l += this.n, r += this.n + 1; l < r; l >>= 1, r >>= 1) { if (l & 1) s += this.t[l++]; if (r & 1) s += this.t[--r]; } return s; }
+}
+@@fast-pow
+function power(b, e, mod) {                    // BigInt keeps products exact
+  b = BigInt(b) % mod; e = BigInt(e); let r = 1n;
+  while (e > 0n) { if (e & 1n) r = r * b % mod; b = b * b % mod; e >>= 1n; }
+  return r;
+}
+@@xor-tricks
+const single = a => a.reduce((x, y) => x ^ y, 0);      // pairs cancel, the single number remains
+@@gcd-lcm
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+const lcm = (a, b) => a / gcd(a, b) * b;
+@@sieve
+function primes(n) {
+  const comp = new Uint8Array(n + 1), out = [];
+  for (let i = 2; i <= n; i++) {
+    if (!comp[i]) { out.push(i); for (let j = i * i; j <= n; j += i) comp[j] = 1; }
+  }
+  return out;
+}
+@@lru-cache
+class LRU {
+  constructor(cap) { this.cap = cap; this.m = new Map(); }       // Map keeps insertion order
+  get(k) { if (!this.m.has(k)) return -1; const v = this.m.get(k); this.m.delete(k); this.m.set(k, v); return v; }
+  put(k, v) { this.m.delete(k); this.m.set(k, v); if (this.m.size > this.cap) this.m.delete(this.m.keys().next().value); }
+}
+@@jump-game
+function canJump(a) {
+  let far = 0;
+  for (let i = 0; i < a.length; i++) { if (i > far) return false; far = Math.max(far, i + a[i]); }
+  return true;
+}
+@@interval-scheduling
+function maxNonOverlap(iv) {                   // sort by END time
+  iv.sort((a, b) => a[1] - b[1]);
+  let end = -Infinity, n = 0;
+  for (const [s, e] of iv) if (s >= end) { n++; end = e; }
+  return n;
+}
+@@dnf
+function sortColors(a) {
+  let lo = 0, mid = 0, hi = a.length - 1;
+  while (mid <= hi) {
+    if (a[mid] === 0) { [a[lo], a[mid]] = [a[mid], a[lo]]; lo++; mid++; }
+    else if (a[mid] === 2) { [a[mid], a[hi]] = [a[hi], a[mid]]; hi--; }
+    else mid++;
+  }
+}
+@@merge-sort
+function mergeSortCount(a) {                   // returns [sorted, inversions]
+  if (a.length < 2) return [a, 0];
+  const m = a.length >> 1, [L, x] = mergeSortCount(a.slice(0, m)), [R, y] = mergeSortCount(a.slice(m));
+  const out = []; let i = 0, j = 0, inv = x + y;
+  while (i < L.length && j < R.length) { if (L[i] <= R[j]) out.push(L[i++]); else { out.push(R[j++]); inv += L.length - i; } }
+  return [out.concat(L.slice(i), R.slice(j)), inv];
+}
+@@trapping-rain
+function trap(h) {
+  let l = 0, r = h.length - 1, lm = 0, rm = 0, w = 0;
+  while (l < r) {
+    if (h[l] < h[r]) { lm = Math.max(lm, h[l]); w += lm - h[l++]; }
+    else { rm = Math.max(rm, h[r]); w += rm - h[r--]; }
+  }
+  return w;
+}
+@@balanced-parens
+function valid(s) {
+  const st = [], pair = { ')': '(', ']': '[', '}': '{' };
+  for (const c of s) {
+    if (c in pair) { if (st.pop() !== pair[c]) return false; } else st.push(c);
+  }
+  return st.length === 0;
+}

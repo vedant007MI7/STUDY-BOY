@@ -1,0 +1,968 @@
+=A class-object
+:code cpp
+#include <iostream>
+#include <string>
+class Dog {
+public:
+    explicit Dog(std::string n) : name(std::move(n)) {}
+    std::string bark() const { return name + " says woof"; }
+private:
+    std::string name;
+};
+int main() {
+    Dog d1("Rex"), d2("Fido");          // objects on the stack
+    std::cout << d1.bark() << " | " << d2.bark() << "\n";
+}
+:end
+:code cs
+using System;
+class Dog {
+    private readonly string name;
+    public Dog(string n) { name = n; }
+    public string Bark() => name + " says woof";
+}
+class Program {
+    static void Main() {
+        var d1 = new Dog("Rex"); var d2 = new Dog("Fido");   // objects on the heap
+        Console.WriteLine(d1.Bark() + " | " + d2.Bark());
+    }
+}
+:end
+
+=A constructor
+:code cpp
+#include <iostream>
+class Point {
+public:
+    Point() : x(0), y(0) {}                       // default
+    Point(int x, int y) : x(x), y(y) {}           // parameterised
+    Point(const Point& o) : x(o.x), y(o.y) { std::cout << "copy\n"; }   // copy
+    int x, y;
+};
+int main() {
+    Point a(2, 3);
+    Point b = a;                                  // copy constructor runs
+    std::cout << b.x << "," << b.y << "\n";
+}
+:end
+:code cs
+using System;
+class Point {
+    public int X { get; }
+    public int Y { get; }
+    public Point() : this(0, 0) {}                // constructor chaining
+    public Point(int x, int y) { X = x; Y = y; }
+    public Point(Point o) : this(o.X, o.Y) {}     // copy constructor by convention
+}
+class Program { static void Main() { var p = new Point(new Point(2, 3)); Console.WriteLine(p.X + "," + p.Y); } }
+:end
+
+=A this-keyword
+:code cpp
+#include <iostream>
+class Counter {
+    int n = 0;
+public:
+    Counter& inc() { ++this->n; return *this; }   // this is a pointer in C++
+    int value() const { return n; }
+};
+int main() { Counter c; c.inc().inc().inc(); std::cout << c.value() << "\n"; }
+:end
+:code cs
+using System;
+class Counter {
+    private int n;
+    public Counter Inc() { this.n++; return this; }   // this is a reference
+    public int Value => n;
+}
+class Program { static void Main() { Console.WriteLine(new Counter().Inc().Inc().Inc().Value); } }
+:end
+
+=A static-members
+:code cpp
+#include <iostream>
+class IdGen {
+    static inline int next_ = 1;
+public:
+    static int next() { return next_++; }
+};
+int main() { std::cout << IdGen::next() << IdGen::next() << "\n"; }
+:end
+:code cs
+using System;
+static class IdGen {
+    private static int next = 1;
+    public static int Next() => next++;
+}
+class Program { static void Main() { Console.WriteLine(IdGen.Next() + " " + IdGen.Next()); } }
+:end
+
+=A access-modifiers
+:code cpp
+#include <iostream>
+class Base {
+public:    int pub = 1;
+protected: int prot = 2;
+private:   int priv = 3;
+public:    int getPriv() const { return priv; }
+};
+class Derived : public Base {
+public: int peek() const { return prot; }   // protected is visible to subclasses
+};
+int main() { Derived d; std::cout << d.pub << d.peek() << d.getPriv() << "\n"; /* d.priv would not compile */ }
+:end
+:code cs
+using System;
+class Base {
+    public int Pub = 1;
+    protected int Prot = 2;
+    private int priv = 3;
+    internal int Intl = 4;                    // same assembly only
+    public int GetPriv() => priv;
+}
+class Derived : Base { public int Peek() => Prot; }
+class Program { static void Main() { var d = new Derived(); Console.WriteLine(d.Pub + "" + d.Peek() + d.GetPriv()); } }
+:end
+
+=A object-memory
+:code cpp
+#include <iostream>
+#include <memory>
+struct Node { int v; };
+int main() {
+    Node a{1};                                  // stack object, destroyed at scope end
+    Node* p = new Node{2};                      // heap object, you must delete it
+    std::cout << a.v << p->v << "\n";
+    delete p;
+    auto sp = std::make_unique<Node>(Node{3});  // smart pointer frees automatically (RAII)
+    std::cout << sp->v << "\n";
+}
+:end
+:code cs
+using System;
+struct PointV { public int X; }              // value type: copied
+class PointR { public int X; }               // reference type: shared
+class Program {
+    static void Main() {
+        var a = new PointV { X = 1 }; var b = a; b.X = 9;
+        var c = new PointR { X = 1 }; var d = c; d.X = 9;
+        Console.WriteLine(a.X + " " + c.X);   // 1 9
+    }
+}
+:end
+
+=A immutability
+:code cpp
+#include <iostream>
+class Money {
+    const int amt; const std::string cur;
+public:
+    Money(int a, std::string c) : amt(a), cur(std::move(c)) {}
+    Money add(const Money& o) const { return Money(amt + o.amt, cur); }
+    void print() const { std::cout << amt << " " << cur << "\n"; }
+};
+int main() { Money(5, "INR").add(Money(7, "INR")).print(); }
+:end
+:code cs
+using System;
+public record Money(int Amount, string Currency) {      // record: immutable value semantics
+    public Money Add(Money o) => this with { Amount = Amount + o.Amount };
+}
+class Program { static void Main() { Console.WriteLine(new Money(5, "INR").Add(new Money(7, "INR"))); } }
+:end
+
+=A encapsulation
+:code cpp
+#include <iostream>
+#include <stdexcept>
+class BankAccount {
+    double balance = 0;
+public:
+    void deposit(double x) { if (x <= 0) throw std::invalid_argument("positive only"); balance += x; }
+    void withdraw(double x) { if (x > balance) throw std::runtime_error("insufficient"); balance -= x; }
+    double getBalance() const { return balance; }
+};
+int main() { BankAccount a; a.deposit(100); a.withdraw(30); std::cout << a.getBalance() << "\n"; }
+:end
+:code cs
+using System;
+class BankAccount {
+    private decimal balance;
+    public decimal Balance => balance;
+    public void Deposit(decimal x) { if (x <= 0) throw new ArgumentException("positive only"); balance += x; }
+    public void Withdraw(decimal x) { if (x > balance) throw new InvalidOperationException("insufficient"); balance -= x; }
+}
+class Program { static void Main() { var a = new BankAccount(); a.Deposit(100); a.Withdraw(30); Console.WriteLine(a.Balance); } }
+:end
+
+=A abstraction
+:code cpp
+#include <iostream>
+#include <memory>
+#include <vector>
+struct Notifier { virtual void send(const std::string&) = 0; virtual ~Notifier() = default; };
+struct Email : Notifier { void send(const std::string& m) override { std::cout << "EMAIL: " << m << "\n"; } };
+struct Sms   : Notifier { void send(const std::string& m) override { std::cout << "SMS: " << m << "\n"; } };
+void alertUser(Notifier& n, const std::string& m) { n.send(m); }
+int main() { Email e; Sms s; alertUser(e, "hi"); alertUser(s, "hi"); }
+:end
+:code cs
+using System;
+interface INotifier { void Send(string msg); }
+class Email : INotifier { public void Send(string m) => Console.WriteLine("EMAIL: " + m); }
+class Sms : INotifier { public void Send(string m) => Console.WriteLine("SMS: " + m); }
+class Program {
+    static void AlertUser(INotifier n, string m) => n.Send(m);
+    static void Main() { AlertUser(new Email(), "hi"); AlertUser(new Sms(), "hi"); }
+}
+:end
+
+=A inheritance
+:code cpp
+#include <iostream>
+class Animal {
+protected: std::string name;
+public:
+    explicit Animal(std::string n) : name(std::move(n)) {}
+    virtual std::string speak() const { return name + " makes a sound"; }
+    virtual ~Animal() = default;                 // virtual destructor for safe delete via base pointer
+};
+class Dog : public Animal {
+public:
+    using Animal::Animal;
+    std::string speak() const override { return Animal::speak() + ": woof"; }
+};
+int main() { Dog d("Rex"); std::cout << d.speak() << "\n"; }
+:end
+:code cs
+using System;
+class Animal {
+    protected string name;
+    public Animal(string n) { name = n; }
+    public virtual string Speak() => name + " makes a sound";
+}
+class Dog : Animal {
+    public Dog(string n) : base(n) {}
+    public override string Speak() => base.Speak() + ": woof";
+}
+class Program { static void Main() { Console.WriteLine(new Dog("Rex").Speak()); } }
+:end
+
+=A polymorphism
+:code cpp
+#include <iostream>
+#include <memory>
+#include <vector>
+#include <cmath>
+struct Shape { virtual double area() const = 0; virtual ~Shape() = default; };
+struct Circle : Shape { double r; Circle(double r) : r(r) {} double area() const override { return M_PI * r * r; } };
+struct Rect : Shape { double w, h; Rect(double w, double h) : w(w), h(h) {} double area() const override { return w * h; } };
+int main() {
+    std::vector<std::unique_ptr<Shape>> v;
+    v.push_back(std::make_unique<Circle>(1)); v.push_back(std::make_unique<Rect>(2, 3));
+    for (auto& s : v) std::cout << s->area() << "\n";      // runtime dispatch
+}
+:end
+:code cs
+using System;
+abstract class Shape { public abstract double Area(); }
+class Circle : Shape { double r; public Circle(double r) { this.r = r; } public override double Area() => Math.PI * r * r; }
+class Rect : Shape { double w, h; public Rect(double w, double h) { this.w = w; this.h = h; } public override double Area() => w * h; }
+class Program { static void Main() { foreach (Shape s in new Shape[] { new Circle(1), new Rect(2, 3) }) Console.WriteLine(Math.Round(s.Area(), 2)); } }
+:end
+
+=A abstract-interface
+:code cpp
+#include <iostream>
+class Report {
+public:
+    std::string render() const { return header() + body(); }     // template method
+    virtual ~Report() = default;
+protected:
+    virtual std::string header() const { return "[REPORT] "; }
+    virtual std::string body() const = 0;                        // pure virtual => abstract
+};
+class Sales : public Report { std::string body() const override { return "sales 42"; } };
+int main() { Sales s; std::cout << s.render() << "\n"; /* Report r; would not compile */ }
+:end
+:code cs
+using System;
+interface IClosable { void Close(); }
+abstract class Report {
+    public string Render() => Header() + Body();
+    protected virtual string Header() => "[REPORT] ";
+    protected abstract string Body();
+}
+class Sales : Report, IClosable {
+    protected override string Body() => "sales 42";
+    public void Close() => Console.WriteLine("closed");
+}
+class Program { static void Main() { var s = new Sales(); Console.WriteLine(s.Render()); s.Close(); } }
+:end
+
+=A method-overriding
+:code cpp
+#include <iostream>
+struct Base { virtual const char* hello() const { return "base"; } const char* run() const { return hello(); } virtual ~Base() = default; };
+struct Child : Base { const char* hello() const override { return "child"; } };
+struct NoVirtual { const char* hi() const { return "NV-base"; } };
+struct NoVirtualChild : NoVirtual { const char* hi() const { return "NV-child"; } };
+int main() {
+    Child c; Base& b = c;
+    std::cout << b.run() << "\n";                  // child: virtual dispatch
+    NoVirtualChild n; NoVirtual& r = n;
+    std::cout << r.hi() << "\n";                   // NV-base: no virtual => static binding
+}
+:end
+:code cs
+using System;
+class Base { public virtual string Hello() => "base"; public string Run() => Hello(); public string Hi() => "B"; }
+class Child : Base { public override string Hello() => "child"; public new string Hi() => "C"; }   // new hides, not overrides
+class Program { static void Main() { Base b = new Child(); Console.WriteLine(b.Run() + " " + b.Hi()); } }   // child B
+:end
+
+=A final-sealed
+:code cpp
+#include <iostream>
+struct Locked final { int v = 1; };               // final class: cannot be derived from
+struct B { virtual void f() final {} };           // final method: cannot be overridden
+int main() { const int k = 5; std::cout << Locked{}.v << k << "\n"; }
+:end
+:code cs
+using System;
+sealed class Locked { public readonly int V = 1; }   // cannot be inherited
+class Program { static void Main() { const int k = 5; Console.WriteLine(new Locked().V + "" + k); } }
+:end
+
+=A getters-setters
+:code cpp
+#include <iostream>
+#include <stdexcept>
+class Temp {
+    double c = 0;
+public:
+    double f() const { return c * 9 / 5 + 32; }
+    void setC(double v) { if (v < -273.15) throw std::out_of_range("below absolute zero"); c = v; }
+};
+int main() { Temp t; t.setC(100); std::cout << t.f() << "\n"; }
+:end
+:code cs
+using System;
+class Temp {
+    private double c;
+    public double C { get => c; set { if (value < -273.15) throw new ArgumentOutOfRangeException(); c = value; } }
+    public double F => c * 9 / 5 + 32;                 // computed, read-only property
+}
+class Program { static void Main() { var t = new Temp { C = 100 }; Console.WriteLine(t.F); } }
+:end
+
+=A nested-inner
+:code cpp
+#include <iostream>
+class Outer {
+    int secret = 42;
+public:
+    class Inner {                                   // nested class, sees Outer's private members only through an object
+    public: int peek(const Outer& o) const { return o.secret; }
+    };
+};
+int main() { Outer o; Outer::Inner i; std::cout << i.peek(o) << "\n"; }
+:end
+:code cs
+using System;
+class Outer {
+    private int secret = 42;
+    public class Inner { public int Peek(Outer o) => o.secret; }   // nested type can read the outer's private members
+}
+class Program { static void Main() { Console.WriteLine(new Outer.Inner().Peek(new Outer())); } }
+:end
+
+=A generics
+:code cpp
+#include <iostream>
+#include <string>
+template <typename T>
+class Box {
+    T v;
+public:
+    explicit Box(T v) : v(std::move(v)) {}
+    const T& get() const { return v; }
+};
+template <typename T> T maxOf(T a, T b) { return a > b ? a : b; }
+int main() { Box<int> b(5); Box<std::string> s("hi"); std::cout << b.get() << s.get() << maxOf(3, 9) << "\n"; }
+:end
+:code cs
+using System;
+class Box<T> { private readonly T v; public Box(T v) { this.v = v; } public T Get() => v; }
+class Program {
+    static T MaxOf<T>(T a, T b) where T : IComparable<T> => a.CompareTo(b) > 0 ? a : b;
+    static void Main() { Console.WriteLine(new Box<int>(5).Get() + new Box<string>("hi").Get() + MaxOf(3, 9)); }
+}
+:end
+
+=A enums
+:code cpp
+#include <iostream>
+enum class Status { Active, Blocked };            // scoped enum: no implicit int conversion
+bool canLogin(Status s) { return s == Status::Active; }
+int main() { std::cout << canLogin(Status::Active) << canLogin(Status::Blocked) << "\n"; }
+:end
+:code cs
+using System;
+enum Status { Active, Blocked }
+static class StatusExt { public static bool CanLogin(this Status s) => s == Status.Active; }   // behaviour via extension method
+class Program { static void Main() { Console.WriteLine(Status.Active.CanLogin() + " " + Status.Blocked.CanLogin()); } }
+:end
+
+=A equality-hash
+:code cpp
+#include <iostream>
+#include <unordered_set>
+struct P {
+    int x, y;
+    bool operator==(const P& o) const { return x == o.x && y == o.y; }
+};
+struct PHash { size_t operator()(const P& p) const { return std::hash<int>()(p.x) * 31 + std::hash<int>()(p.y); } };
+int main() {
+    std::unordered_set<P, PHash> s{{1, 2}};
+    std::cout << (s.count({1, 2}) ? "found" : "missing") << "\n";
+}
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+class P {
+    public int X, Y;
+    public P(int x, int y) { X = x; Y = y; }
+    public override bool Equals(object o) => o is P p && p.X == X && p.Y == Y;
+    public override int GetHashCode() => HashCode.Combine(X, Y);        // must match Equals
+}
+class Program { static void Main() { var s = new HashSet<P> { new P(1, 2) }; Console.WriteLine(s.Contains(new P(1, 2))); } }
+:end
+
+=A copying-cloning
+:code cpp
+#include <iostream>
+#include <memory>
+struct Deep {
+    std::unique_ptr<int> p;
+    explicit Deep(int v) : p(std::make_unique<int>(v)) {}
+    Deep(const Deep& o) : p(std::make_unique<int>(*o.p)) {}                 // deep copy: new allocation
+    Deep& operator=(const Deep& o) { if (this != &o) p = std::make_unique<int>(*o.p); return *this; }
+};
+int main() { Deep a(1); Deep b = a; *a.p = 9; std::cout << *a.p << *b.p << "\n"; }   // 91
+:end
+:code cs
+using System;
+class Node : ICloneable {
+    public int[] Data = { 1 };
+    public object Clone() => new Node { Data = (int[])Data.Clone() };     // deep copy of the array
+    public Node Shallow() => (Node)MemberwiseClone();                      // shares Data
+}
+class Program { static void Main() { var a = new Node(); var s = a.Shallow(); var d = (Node)a.Clone(); a.Data[0] = 9; Console.WriteLine(s.Data[0] + " " + d.Data[0]); } }   // 9 1
+:end
+
+=A destructor-gc
+:code cpp
+#include <iostream>
+class Res {
+public:
+    Res() { std::cout << "open\n"; }
+    ~Res() { std::cout << "close\n"; }              // runs deterministically at scope end (RAII)
+};
+int main() { try { Res r; throw 1; } catch (int) { std::cout << "handled\n"; } }
+:end
+:code cs
+using System;
+class Res : IDisposable {
+    public Res() => Console.WriteLine("open");
+    public void Dispose() => Console.WriteLine("close");
+}
+class Program {
+    static void Main() {
+        try { using var r = new Res(); throw new Exception("boom"); }   // Dispose runs even on exception
+        catch (Exception) { Console.WriteLine("handled"); }
+    }
+}
+:end
+
+=A operator-overloading
+:code cpp
+#include <iostream>
+struct V {
+    int x, y;
+    V operator+(const V& o) const { return {x + o.x, y + o.y}; }
+    bool operator==(const V& o) const { return x == o.x && y == o.y; }
+};
+std::ostream& operator<<(std::ostream& os, const V& v) { return os << "(" << v.x << "," << v.y << ")"; }
+int main() { V a{1, 2}, b{3, 4}; std::cout << a + b << (a == b) << "\n"; }
+:end
+:code cs
+using System;
+struct V {
+    public int X, Y;
+    public V(int x, int y) { X = x; Y = y; }
+    public static V operator +(V a, V b) => new V(a.X + b.X, a.Y + b.Y);
+    public override string ToString() => $"({X},{Y})";
+}
+class Program { static void Main() { Console.WriteLine(new V(1, 2) + new V(3, 4)); } }
+:end
+
+=A multiple-inheritance
+:code cpp
+#include <iostream>
+struct A { int v = 1; };
+struct B : virtual A {};                           // virtual inheritance: one shared A
+struct C : virtual A {};
+struct D : B, C {};
+int main() { D d; d.v = 5; std::cout << d.v << sizeof(D) << "\n"; }    // no ambiguity, single A subobject
+:end
+:code cs
+using System;
+interface IA { string Who() => "A default"; }      // default interface method (C# 8+)
+interface IB : IA { }
+interface IC : IA { }
+class D : IB, IC { }
+class Program { static void Main() { IA d = new D(); Console.WriteLine(d.Who()); } }
+:end
+
+=A mixins-traits
+:code cpp
+#include <iostream>
+template <typename Derived>
+struct Printable {                                   // CRTP mixin: adds behaviour to Derived
+    void print() const { std::cout << static_cast<const Derived&>(*this).str() << "\n"; }
+};
+struct Item : Printable<Item> { std::string str() const { return "item"; } };
+int main() { Item().print(); }
+:end
+:code cs
+using System;
+interface IComparableByValue { int V { get; } int CompareTo(IComparableByValue o) => V - o.V; }   // default method acts as a trait
+class Item : IComparableByValue { public int V { get; init; } }
+class Program { static void Main() { IComparableByValue a = new Item { V = 3 }, b = new Item { V = 9 }; Console.WriteLine(a.CompareTo(b)); } }
+:end
+
+=A friend-protected
+:code cpp
+#include <iostream>
+class Secret {
+    int code = 1234;
+    friend void audit(const Secret&);              // grants access to one function
+};
+void audit(const Secret& s) { std::cout << s.code << "\n"; }
+int main() { audit(Secret()); }
+:end
+:code cs
+using System;
+// C# has no friend; 'internal' exposes members to the whole assembly (project)
+class Secret { internal int Code = 1234; }
+class Program { static void Main() { Console.WriteLine(new Secret().Code); } }
+:end
+
+=A exceptions-oop
+:code cpp
+#include <iostream>
+#include <stdexcept>
+struct InsufficientFunds : std::runtime_error {
+    int need;
+    explicit InsufficientFunds(int n) : std::runtime_error("need " + std::to_string(n) + " more"), need(n) {}
+};
+int main() {
+    try { throw InsufficientFunds(30); }
+    catch (const InsufficientFunds& e) { std::cout << e.what() << " " << e.need << "\n"; }   // catch by const reference
+}
+:end
+:code cs
+using System;
+class InsufficientFunds : Exception {
+    public int Need { get; }
+    public InsufficientFunds(int need) : base($"need {need} more") { Need = need; }
+}
+class Program {
+    static void Main() {
+        try { throw new InsufficientFunds(30); }
+        catch (InsufficientFunds e) { Console.WriteLine(e.Message + " " + e.Need); }
+        finally { Console.WriteLine("cleanup"); }
+    }
+}
+:end
+
+=A assoc-agg-comp
+:code cpp
+#include <iostream>
+#include <memory>
+class Engine {};
+class Car { Engine engine; };                                  // composition: member by value, dies with Car
+class Driver { std::shared_ptr<Car> car; public: explicit Driver(std::shared_ptr<Car> c) : car(std::move(c)) {} };  // aggregation: shared lifetime
+int main() { Driver d(std::make_shared<Car>()); std::cout << "ok\n"; }
+:end
+:code cs
+using System;
+class Engine {}
+class Car { private readonly Engine engine = new Engine(); }  // composition: Car creates and owns Engine
+class Driver { public Car Car { get; } public Driver(Car c) { Car = c; } }   // aggregation: Car passed in
+class Program { static void Main() { Console.WriteLine(new Driver(new Car()).Car != null); } }
+:end
+
+=A composition-over-inheritance
+:code cpp
+#include <iostream>
+#include <memory>
+struct FlyBehavior { virtual std::string fly() const = 0; virtual ~FlyBehavior() = default; };
+struct CanFly : FlyBehavior { std::string fly() const override { return "flies"; } };
+struct NoFly  : FlyBehavior { std::string fly() const override { return "cannot fly"; } };
+class Bird {
+    std::unique_ptr<FlyBehavior> fb;
+public:
+    explicit Bird(std::unique_ptr<FlyBehavior> f) : fb(std::move(f)) {}
+    std::string fly() const { return fb->fly(); }
+};
+int main() { Bird duck(std::make_unique<CanFly>()), penguin(std::make_unique<NoFly>()); std::cout << duck.fly() << "," << penguin.fly() << "\n"; }
+:end
+:code cs
+using System;
+interface IFly { string Fly(); }
+class CanFly : IFly { public string Fly() => "flies"; }
+class NoFly : IFly { public string Fly() => "cannot fly"; }
+class Bird { private readonly IFly f; public Bird(IFly f) { this.f = f; } public string Fly() => f.Fly(); }
+class Program { static void Main() { Console.WriteLine(new Bird(new CanFly()).Fly() + "," + new Bird(new NoFly()).Fly()); } }
+:end
+
+=A dependency-injection
+:code cpp
+#include <iostream>
+#include <memory>
+struct Repo { virtual void save(const std::string&) = 0; virtual ~Repo() = default; };
+struct FakeRepo : Repo { void save(const std::string& u) override { std::cout << "saved " << u << "\n"; } };
+class UserService {
+    std::shared_ptr<Repo> repo;
+public:
+    explicit UserService(std::shared_ptr<Repo> r) : repo(std::move(r)) {}      // constructor injection
+    void signup(const std::string& u) { repo->save(u); }
+};
+int main() { UserService(std::make_shared<FakeRepo>()).signup("asha"); }
+:end
+:code cs
+using System;
+interface IRepo { void Save(string u); }
+class FakeRepo : IRepo { public void Save(string u) => Console.WriteLine("saved " + u); }
+class UserService {
+    private readonly IRepo repo;
+    public UserService(IRepo repo) { this.repo = repo; }                      // constructor injection
+    public void Signup(string u) => repo.Save(u);
+}
+class Program { static void Main() { new UserService(new FakeRepo()).Signup("asha"); } }
+:end
+
+=A ocp
+:code cpp
+#include <functional>
+#include <iostream>
+#include <map>
+int main() {
+    std::map<std::string, std::function<double(double)>> discounts{
+        {"none", [](double p) { return p; }}, {"student", [](double p) { return p * 0.9; }}};
+    discounts["vip"] = [](double p) { return p * 0.7; };      // extend without editing existing code
+    std::cout << discounts["vip"](100) << "\n";
+}
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+class Program {
+    static void Main() {
+        var discounts = new Dictionary<string, Func<double, double>> { ["none"] = p => p, ["student"] = p => p * 0.9 };
+        discounts["vip"] = p => p * 0.7;                       // extend, do not modify
+        Console.WriteLine(discounts["vip"](100));
+    }
+}
+:end
+
+=A lsp
+:code cpp
+#include <iostream>
+struct Shape { virtual int area() const = 0; virtual ~Shape() = default; };
+struct Rect : Shape { int w, h; Rect(int w, int h) : w(w), h(h) {} int area() const override { return w * h; } };
+struct Square : Shape { int s; explicit Square(int s) : s(s) {} int area() const override { return s * s; } };   // siblings under Shape, not Rect -> LSP safe
+int main() { Rect r(2, 3); Square q(4); std::cout << r.area() << q.area() << "\n"; }
+:end
+:code cs
+using System;
+interface IShape { int Area(); }
+class Rect : IShape { int w, h; public Rect(int w, int h) { this.w = w; this.h = h; } public int Area() => w * h; }
+class Square : IShape { int s; public Square(int s) { this.s = s; } public int Area() => s * s; }   // not a Rect subclass: no broken setters
+class Program { static void Main() { Console.WriteLine(new Rect(2, 3).Area() + " " + new Square(4).Area()); } }
+:end
+
+=A dip
+:code cpp
+#include <iostream>
+#include <memory>
+struct OrderRepo { virtual void save(int) = 0; virtual ~OrderRepo() = default; };
+struct MemRepo : OrderRepo { void save(int o) override { std::cout << "mem " << o << "\n"; } };
+struct DbRepo  : OrderRepo { void save(int o) override { std::cout << "db " << o << "\n"; } };
+class OrderService { OrderRepo& repo; public: explicit OrderService(OrderRepo& r) : repo(r) {} void place(int o) { repo.save(o); } };
+int main() { MemRepo m; DbRepo d; OrderService(m).place(1); OrderService(d).place(2); }
+:end
+:code cs
+using System;
+interface IOrderRepo { void Save(int o); }
+class MemRepo : IOrderRepo { public void Save(int o) => Console.WriteLine("mem " + o); }
+class DbRepo : IOrderRepo { public void Save(int o) => Console.WriteLine("db " + o); }
+class OrderService { readonly IOrderRepo r; public OrderService(IOrderRepo r) { this.r = r; } public void Place(int o) => r.Save(o); }
+class Program { static void Main() { new OrderService(new MemRepo()).Place(1); new OrderService(new DbRepo()).Place(2); } }
+:end
+
+=A pat-singleton
+:code cpp
+#include <iostream>
+class Config {
+    Config() = default;
+public:
+    Config(const Config&) = delete; Config& operator=(const Config&) = delete;
+    static Config& instance() { static Config c; return c; }       // thread-safe since C++11
+};
+int main() { std::cout << (&Config::instance() == &Config::instance()) << "\n"; }
+:end
+:code cs
+using System;
+sealed class Config {
+    private static readonly Lazy<Config> inst = new(() => new Config());   // thread-safe lazy
+    private Config() {}
+    public static Config Instance => inst.Value;
+}
+class Program { static void Main() { Console.WriteLine(ReferenceEquals(Config.Instance, Config.Instance)); } }
+:end
+
+=A pat-factory
+:code cpp
+#include <iostream>
+#include <memory>
+struct Shape { virtual std::string draw() const = 0; virtual ~Shape() = default; };
+struct Circle : Shape { std::string draw() const override { return "circle"; } };
+struct Square : Shape { std::string draw() const override { return "square"; } };
+std::unique_ptr<Shape> create(const std::string& t) {
+    if (t == "circle") return std::make_unique<Circle>();
+    if (t == "square") return std::make_unique<Square>();
+    throw std::invalid_argument("unknown");
+}
+int main() { std::cout << create("square")->draw() << "\n"; }
+:end
+:code cs
+using System;
+interface IShape { string Draw(); }
+class Circle : IShape { public string Draw() => "circle"; }
+class Square : IShape { public string Draw() => "square"; }
+static class ShapeFactory {
+    public static IShape Create(string t) => t switch { "circle" => new Circle(), "square" => new Square(), _ => throw new ArgumentException("unknown") };
+}
+class Program { static void Main() { Console.WriteLine(ShapeFactory.Create("square").Draw()); } }
+:end
+
+=A pat-builder
+:code cpp
+#include <iostream>
+#include <vector>
+struct Pizza { std::string size; std::vector<std::string> toppings; };
+class PizzaBuilder {
+    Pizza p{"M", {}};
+public:
+    PizzaBuilder& size(std::string s) { p.size = std::move(s); return *this; }
+    PizzaBuilder& add(std::string t) { p.toppings.push_back(std::move(t)); return *this; }
+    Pizza build() const { if (p.toppings.empty()) throw std::logic_error("need a topping"); return p; }
+};
+int main() { Pizza p = PizzaBuilder().size("L").add("olives").add("corn").build(); std::cout << p.size << p.toppings.size() << "\n"; }
+:end
+:code cs
+using System;
+using System.Collections.Generic;
+record Pizza(string Size, List<string> Toppings);
+class PizzaBuilder {
+    private string size = "M"; private readonly List<string> toppings = new();
+    public PizzaBuilder Size(string s) { size = s; return this; }
+    public PizzaBuilder Add(string t) { toppings.Add(t); return this; }
+    public Pizza Build() => toppings.Count == 0 ? throw new InvalidOperationException("need a topping") : new Pizza(size, new List<string>(toppings));
+}
+class Program { static void Main() { var p = new PizzaBuilder().Size("L").Add("olives").Add("corn").Build(); Console.WriteLine(p.Size + p.Toppings.Count); } }
+:end
+
+=A pat-observer
+:code cpp
+#include <functional>
+#include <iostream>
+#include <vector>
+class Subject {
+    std::vector<std::function<void(int)>> subs;
+public:
+    void subscribe(std::function<void(int)> f) { subs.push_back(std::move(f)); }
+    void notify(int x) { for (auto& f : subs) f(x); }
+};
+int main() { Subject s; s.subscribe([](int v) { std::cout << "got " << v << "\n"; }); s.notify(1); s.notify(2); }
+:end
+:code cs
+using System;
+class Subject {
+    public event Action<int> Changed;                       // C# events are built-in observer support
+    public void Notify(int x) => Changed?.Invoke(x);
+}
+class Program { static void Main() { var s = new Subject(); s.Changed += v => Console.WriteLine("got " + v); s.Notify(1); s.Notify(2); } }
+:end
+
+=A pat-strategy
+:code cpp
+#include <functional>
+#include <iostream>
+#include <map>
+class Checkout {
+    std::function<double(double)> pay;
+public:
+    explicit Checkout(std::function<double(double)> s) : pay(std::move(s)) {}
+    double run(double a) const { return pay(a); }
+};
+int main() { Checkout upi([](double a) { return a; }), card([](double a) { return a * 1.02; }); std::cout << upi.run(100) << " " << card.run(100) << "\n"; }
+:end
+:code cs
+using System;
+interface IPayment { double Pay(double a); }
+class Upi : IPayment { public double Pay(double a) => a; }
+class Card : IPayment { public double Pay(double a) => a * 1.02; }
+class Checkout { private readonly IPayment s; public Checkout(IPayment s) { this.s = s; } public double Run(double a) => s.Pay(a); }
+class Program { static void Main() { Console.WriteLine(new Checkout(new Upi()).Run(100) + " " + new Checkout(new Card()).Run(100)); } }
+:end
+
+=A pat-decorator
+:code cpp
+#include <iostream>
+#include <memory>
+struct Coffee { virtual int cost() const = 0; virtual std::string desc() const = 0; virtual ~Coffee() = default; };
+struct Plain : Coffee { int cost() const override { return 50; } std::string desc() const override { return "coffee"; } };
+struct Milk : Coffee {
+    std::unique_ptr<Coffee> in;
+    explicit Milk(std::unique_ptr<Coffee> c) : in(std::move(c)) {}
+    int cost() const override { return in->cost() + 10; }
+    std::string desc() const override { return in->desc() + "+milk"; }
+};
+int main() { Milk m(std::make_unique<Plain>()); std::cout << m.desc() << " " << m.cost() << "\n"; }
+:end
+:code cs
+using System;
+interface ICoffee { int Cost(); string Desc(); }
+class Plain : ICoffee { public int Cost() => 50; public string Desc() => "coffee"; }
+class Milk : ICoffee {
+    private readonly ICoffee inner; public Milk(ICoffee c) { inner = c; }
+    public int Cost() => inner.Cost() + 10; public string Desc() => inner.Desc() + "+milk";
+}
+class Program { static void Main() { ICoffee c = new Milk(new Plain()); Console.WriteLine(c.Desc() + " " + c.Cost()); } }
+:end
+
+=A pat-state
+:code cpp
+#include <iostream>
+class Machine {
+    enum class S { Idle, Ready } s = S::Idle;
+public:
+    std::string insert() { if (s == S::Idle) { s = S::Ready; return "coin in"; } return "already paid"; }
+    std::string press()  { if (s == S::Ready) { s = S::Idle; return "dispensed"; } return "insert coin first"; }
+};
+int main() { Machine m; std::cout << m.press() << "," << m.insert() << "," << m.press() << "\n"; }
+:end
+:code cs
+using System;
+interface IState { IState Insert(out string msg); IState Press(out string msg); }
+class Idle : IState {
+    public IState Insert(out string m) { m = "coin in"; return new Ready(); }
+    public IState Press(out string m) { m = "insert coin first"; return this; }
+}
+class Ready : IState {
+    public IState Insert(out string m) { m = "already paid"; return this; }
+    public IState Press(out string m) { m = "dispensed"; return new Idle(); }
+}
+class Program {
+    static void Main() { IState s = new Idle(); s = s.Press(out var a); s = s.Insert(out var b); s = s.Press(out var c); Console.WriteLine(a + "," + b + "," + c); }
+}
+:end
+
+=A pat-template
+:code cpp
+#include <iostream>
+class Meal {
+public:
+    std::string make() const { return prep() + " > " + cook() + " > serve"; }
+    virtual ~Meal() = default;
+protected:
+    virtual std::string prep() const { return "wash"; }
+    virtual std::string cook() const = 0;
+};
+class Pasta : public Meal { std::string cook() const override { return "boil"; } };
+int main() { std::cout << Pasta().make() << "\n"; }
+:end
+:code cs
+using System;
+abstract class Meal {
+    public string Make() => Prep() + " > " + Cook() + " > serve";
+    protected virtual string Prep() => "wash";
+    protected abstract string Cook();
+}
+class Pasta : Meal { protected override string Cook() => "boil"; }
+class Program { static void Main() { Console.WriteLine(new Pasta().Make()); } }
+:end
+
+=A pat-adapter
+:code cpp
+#include <iostream>
+struct OldPrinter { std::string printText(const std::string& t) { return "OLD:" + t; } };
+struct Printer { virtual std::string print(const std::string&) = 0; virtual ~Printer() = default; };
+struct PrinterAdapter : Printer {
+    OldPrinter old;
+    std::string print(const std::string& m) override { return old.printText(m); }
+};
+int main() { PrinterAdapter a; std::cout << a.print("hello") << "\n"; }
+:end
+:code cs
+using System;
+class OldPrinter { public string PrintText(string t) => "OLD:" + t; }
+interface IPrinter { string Print(string m); }
+class PrinterAdapter : IPrinter {
+    private readonly OldPrinter old = new OldPrinter();
+    public string Print(string m) => old.PrintText(m);
+}
+class Program { static void Main() { Console.WriteLine(new PrinterAdapter().Print("hello")); } }
+:end
+
+=A concurrency-oop
+:code cpp
+#include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
+class Counter {
+    int n = 0; std::mutex m;
+public:
+    void inc() { std::lock_guard<std::mutex> g(m); ++n; }      // RAII lock: released even on exceptions
+    int get() { std::lock_guard<std::mutex> g(m); return n; }
+};
+int main() {
+    Counter c; std::vector<std::thread> ts;
+    for (int i = 0; i < 4; ++i) ts.emplace_back([&] { for (int k = 0; k < 1000; ++k) c.inc(); });
+    for (auto& t : ts) t.join();
+    std::cout << c.get() << "\n";                              // always 4000
+}
+:end
+:code cs
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+class Counter {
+    private int n; private readonly object gate = new();
+    public void Inc() { lock (gate) { n++; } }                  // or Interlocked.Increment(ref n)
+    public int Get() { lock (gate) { return n; } }
+}
+class Program {
+    static void Main() {
+        var c = new Counter();
+        Parallel.For(0, 4, _ => { for (int k = 0; k < 1000; k++) c.Inc(); });
+        Console.WriteLine(c.Get());                              // always 4000
+    }
+}
+:end
