@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: retro-arcade
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false

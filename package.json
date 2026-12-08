@@ -1,0 +1,16 @@
+{
+  "name": "retro-arcade",
+  "version": "1.0.0",
+  "description": "Retro game-console hub for JSLab, LocalCode, DSALab, AlgoViz and SDLab with cross-device saving",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}

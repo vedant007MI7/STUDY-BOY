@@ -1,0 +1,100 @@
+/* Retro Arcade sync shim: injected at the top of every app page.
+   Makes localStorage live on the server database, per app, with a local safety copy. */
+(function () {
+  var A = window.__ARCADE; if (!A) return;
+  var P = Storage.prototype, real = window.localStorage;
+  var og = { get: P.getItem, set: P.setItem, rem: P.removeItem, clr: P.clear, key: P.key };
+  var lenDesc = Object.getOwnPropertyDescriptor(P, 'length');
+  var BK = 'arcade-backup:' + A.app;
+  var M = {}, base = A.ts, dirty = false, ver = 0, pushing = false, timer = 0, lastInput = 0, hiddenAt = 0, status = 'saved';
+  var has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+  var L = null; try { L = JSON.parse(og.get.call(real, BK) || 'null'); } catch (e) {}
+  if (L && L.dirty && L.data) { M = L.data; dirty = true; base = L.base == null ? A.ts : L.base; ver = 1; }
+  else M = A.data || {};
+
+  function backup() { try { og.set.call(real, BK, JSON.stringify({ ts: Date.now(), dirty: dirty, base: base, data: M })); } catch (e) {} }
+  P.getItem = function (k) { if (this !== real) return og.get.apply(this, arguments); k = String(k); return has(M, k) ? M[k] : null; };
+  P.setItem = function (k, v) { if (this !== real) return og.set.apply(this, arguments); k = String(k); v = String(v); if (has(M, k) && M[k] === v) return; M[k] = v; changed(); };
+  P.removeItem = function (k) { if (this !== real) return og.rem.apply(this, arguments); k = String(k); if (has(M, k)) { delete M[k]; changed(); } };
+  P.clear = function () { if (this !== real) return og.clr.apply(this, arguments); if (Object.keys(M).length) { M = {}; changed(); } };
+  P.key = function (i) { if (this !== real) return og.key.apply(this, arguments); var ks = Object.keys(M); return i < ks.length ? ks[i] : null; };
+  try { Object.defineProperty(P, 'length', { configurable: true, get: function () { return this === real ? Object.keys(M).length : lenDesc.get.call(this); } }); } catch (e) {}
+
+  function changed() { ver++; dirty = true; backup(); setStatus('saving'); clearTimeout(timer); timer = setTimeout(push, 1000); }
+
+  function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
+  function deep(a, b) { if (!isObj(a) || !isObj(b)) return b; var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = has(a, k) ? deep(a[k], b[k]) : b[k]; return o; }
+  function mergeAll(server, local) {
+    var out = {}, k;
+    for (k in server) out[k] = server[k];
+    for (k in local) {
+      if (!has(server, k)) { out[k] = local[k]; continue; }
+      try { var a = JSON.parse(server[k]), b = JSON.parse(local[k]); out[k] = (isObj(a) && isObj(b)) ? JSON.stringify(deep(a, b)) : local[k]; } catch (e) { out[k] = local[k]; }
+    }
+    return out;
+  }
+
+  function push() {
+    if (pushing) return; if (!dirty) { setStatus('saved'); return; }
+    pushing = true; var sent = ver;
+    fetch('/api/state/' + A.app, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: M, base: base }) })
+      .then(function (r) {
+        if (r.status === 409) return r.json().then(function (s) { // another device saved in between: merge, save, reload so the page shows the merged data
+          M = mergeAll(s.data || {}, M); base = s.ts; ver++; backup(); pushing = false;
+          return fetch('/api/state/' + A.app, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: M, base: base }) })
+            .then(function (r2) { return r2.json(); }).then(function (j) { base = j.ts; dirty = false; backup(); toast('Merged with changes from another device. Reloading…'); setTimeout(function () { location.reload(); }, 1200); });
+        });
+        if (r.status === 401) { setStatus('login'); pushing = false; return; }
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json().then(function (j) { base = j.ts; if (ver === sent) { dirty = false; setStatus('saved'); } backup(); });
+      })
+      .catch(function () { setStatus('offline'); setTimeout(push, 8000); })
+      .then(function () { pushing = false; if (dirty && status !== 'offline' && status !== 'login') { clearTimeout(timer); timer = setTimeout(push, 300); } });
+  }
+
+  function flushBeacon() {
+    if (!dirty) return; backup();
+    try { navigator.sendBeacon('/api/state/' + A.app, new Blob([JSON.stringify({ data: M, base: base })], { type: 'application/json' })); } catch (e) {}
+  }
+  function checkRemote(auto) {
+    if (dirty || pushing) return;
+    fetch('/api/state/' + A.app + '?head=1').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || j.ts <= base || dirty) return;
+      if (auto && Date.now() - lastInput > 4000) location.reload(); else toast('Newer progress from another device.', 'REFRESH', function () { location.reload(); });
+    }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); flushBeacon(); }
+    else { if (dirty) push(); checkRemote(Date.now() - hiddenAt > 8000); }
+  });
+  window.addEventListener('pagehide', flushBeacon);
+  window.addEventListener('online', function () { if (dirty) push(); });
+  document.addEventListener('input', function () { lastInput = Date.now(); }, true);
+  document.addEventListener('keydown', function () { lastInput = Date.now(); }, true);
+  setInterval(function () { if (document.visibilityState === 'visible') checkRemote(false); }, 30000);
+
+  /* ---- retro pill UI ---- */
+  var pill, st, tstEl;
+  function ui() {
+    var css = document.createElement('style');
+    css.textContent = '#arc-pill{position:fixed;right:8px;bottom:8px;z-index:2147483000;display:flex;font:700 11px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;background:#fffaf0;border:2px solid #2b2833;border-radius:3px;box-shadow:3px 3px 0 #2b2833;opacity:.92}#arc-pill:hover{opacity:1}#arc-pill a,#arc-pill span{padding:6px 8px;color:#2b2833;text-decoration:none;white-space:nowrap}#arc-pill a:hover{background:#e0a21b}#arc-pill span{border-left:2px solid #2b2833;color:#127a43}#arc-pill span.saving{color:#b3600a}#arc-pill span.offline,#arc-pill span.login{color:#c23250}#arc-toast{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:2147483001;background:#fffaf0;color:#2b2833;border:2px solid #2b2833;box-shadow:3px 3px 0 #2b2833;padding:8px 12px;border-radius:3px;font:700 12px ui-monospace,Menlo,Consolas,monospace;display:flex;gap:10px;align-items:center;max-width:90vw}#arc-toast button{font:inherit;background:#e0a21b;color:#2b2833;border:2px solid #2b2833;padding:3px 8px;border-radius:2px;cursor:pointer}@media print{#arc-pill,#arc-toast{display:none}}@media(max-width:600px){#arc-pill{bottom:4px;right:4px;font-size:10px}}';
+    document.head.appendChild(css);
+    pill = document.createElement('div'); pill.id = 'arc-pill';
+    pill.innerHTML = '<a href="/" title="Back to the console menu">⏏ MENU</a><span id="arc-st"></span>';
+    var fr=false;try{fr=window.parent!==window}catch(e){fr=true}
+    if(fr){pill.querySelector('a').addEventListener('click',function(ev){ev.preventDefault();parent.postMessage({arcade:'exit'},'*')})}
+    document.body.appendChild(pill); st = pill.querySelector('#arc-st'); setStatus(status);
+  }
+  var LABEL = { saved: '● SAVED', saving: '● SAVING…', offline: '● OFFLINE, RETRYING', login: '● LOGIN NEEDED' };
+  function setStatus(s) { status = s; if (st) { st.className = s; st.textContent = LABEL[s] || s; } }
+  function toast(msg, btn, fn) {
+    if (!document.body) return; if (tstEl) tstEl.remove();
+    tstEl = document.createElement('div'); tstEl.id = 'arc-toast'; tstEl.textContent = msg;
+    if (btn) { var b = document.createElement('button'); b.textContent = btn; b.onclick = fn; tstEl.appendChild(b); }
+    document.body.appendChild(tstEl); setTimeout(function () { if (tstEl && !btn) tstEl.remove(); }, 6000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
+  if (dirty) setTimeout(push, 500);
+  window.__arcadeSync = { flush: push, status: function () { return status; }, data: function () { return M; } };
+})();

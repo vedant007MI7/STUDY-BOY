@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RETRO ARCADE · Study Console</title>
+<style>
+:root{--bg:#120a24;--body:#c9c3b8;--body2:#a9a398;--shade:#7d776c;--scr:#0b1020;--pink:#ff4fd8;--yel:#ffe45e;--grn:#7dffb2;--blu:#4fc3ff;--red:#ff5d73}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{background:radial-gradient(circle at 50% 0,#2a1456,#120a24 60%);color:#fff;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:14px;-webkit-tap-highlight-color:transparent;user-select:none}
+.console{width:min(960px,100%);background:linear-gradient(#d6d0c5,var(--body) 30%,var(--body2));border-radius:22px 22px 36px 36px;padding:20px 22px 26px;box-shadow:0 0 0 3px #5b564d,0 14px 0 0 #6e6a60,0 30px 60px #000a,inset 0 3px 0 #fff8,inset 0 -6px 0 #0002;position:relative}
+.brand{display:flex;justify-content:space-between;align-items:center;margin:0 6px 12px;color:#3a3630;font-weight:900;letter-spacing:3px;font-size:13px}
+.brand b{font-size:18px;font-style:italic;letter-spacing:1px}
+.brand .stripes{display:flex;gap:3px}.brand .stripes i{width:26px;height:8px;transform:skewX(-20deg)}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn);margin-right:6px;vertical-align:middle}.led.off{background:#a33;box-shadow:0 0 8px #a33}
+.bezel{background:#2b2833;border-radius:16px;padding:16px;box-shadow:inset 0 4px 12px #000c,0 2px 0 #fff6}
+.screen{position:relative;background:var(--scr);border-radius:8px;min-height:430px;overflow:hidden;padding:18px 18px 12px;box-shadow:inset 0 0 60px #000,0 0 0 3px #000}
+.screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px);mix-blend-mode:multiply}
+.screen:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#000a 100%);z-index:2}
+h1{margin:0;text-align:center;font-size:clamp(20px,4.6vw,34px);letter-spacing:4px;color:var(--yel);text-shadow:3px 3px 0 var(--pink),6px 6px 0 #6a2cf5}
+.sub{text-align:center;color:var(--blu);font-size:12px;margin:12px 0 14px;letter-spacing:2px}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.card{grid-column:span 2;position:relative;background:#171033;border:3px solid #3b2a78;border-radius:8px;padding:12px 8px 10px;text-align:center;cursor:pointer;color:#fff;font:inherit;transition:transform .08s}
+.card:nth-child(4){grid-column:2/4}.card:nth-child(5){grid-column:4/6}
+.card svg{width:64px;height:64px;image-rendering:pixelated;display:block;margin:0 auto 8px;shape-rendering:crispEdges}
+.card .t{font-weight:900;letter-spacing:2px;font-size:13px;color:var(--yel)}
+.card .d{font-size:10px;color:#9fb0ff;margin-top:4px;min-height:24px;line-height:1.3}
+.card .s{font-size:9px;margin-top:6px;color:var(--grn);letter-spacing:1px}
+.card .n{position:absolute;top:5px;left:7px;font-size:10px;color:#6d5fc0}
+.card.sel{border-color:var(--pink);background:#241454;transform:translateY(-3px);box-shadow:0 0 0 2px #000,0 0 18px var(--pink),inset 0 0 14px #ff4fd855}
+.card.sel:before{content:"▶";position:absolute;left:6px;top:50%;color:var(--pink);animation:bl .6s steps(2) infinite}
+.card.sel svg{animation:hop .5s steps(2) infinite}@keyframes hop{50%{transform:translateY(-3px)}}
+.hint{margin-top:14px;text-align:center;font-size:10px;color:#8a82c9;letter-spacing:1px}
+.bar{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:#8a82c9;flex-wrap:wrap}
+.bar button{font:inherit;color:var(--blu);background:none;border:1px solid #3b2a78;padding:3px 7px;cursor:pointer;border-radius:3px}.bar button:hover{background:#3b2a78}
+.controls{display:flex;justify-content:space-between;align-items:center;margin:20px 8px 0;gap:10px}
+.dpad{position:relative;width:118px;height:118px;flex:none}
+.dpad button{position:absolute;width:40px;height:40px;background:#26232b;border:0;color:#aaa;font-size:15px;cursor:pointer;box-shadow:0 3px 0 #000}.dpad button:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.dpad .u{left:39px;top:0;border-radius:6px 6px 0 0}.dpad .d{left:39px;bottom:0;border-radius:0 0 6px 6px}.dpad .l{left:0;top:39px;border-radius:6px 0 0 6px}.dpad .r{right:0;top:39px;border-radius:0 6px 6px 0}.dpad:after{content:"";position:absolute;left:39px;top:39px;width:40px;height:40px;background:#26232b}
+.mid{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;justify-content:center}
+.pill{font:700 10px inherit;letter-spacing:1px;background:#8d877c;color:#2b2833;border:0;padding:7px 14px;border-radius:12px;cursor:pointer;box-shadow:0 3px 0 #4e4a42;transform:rotate(-18deg)}.pill:active{transform:rotate(-18deg) translateY(2px);box-shadow:0 1px 0 #4e4a42}
+.ab{display:flex;gap:14px;transform:rotate(-18deg);flex:none}
+.ab button{width:56px;height:56px;border-radius:50%;border:0;font:900 17px inherit;color:#fff;cursor:pointer;box-shadow:0 5px 0 #0006,inset 0 -4px 0 #0003}.ab button:active{transform:translateY(3px);box-shadow:0 2px 0 #0006}
+.ab .a{background:#d23a56;margin-top:22px}.ab .b{background:#e0a21b}
+.vents{position:absolute;right:22px;top:20px;display:flex;gap:4px}.vents i{width:3px;height:18px;background:#0003;border-radius:2px}
+
+/* ---- in-screen game world ---- */
+.console{transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.screen{transition:min-height .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1)}
+#game{position:absolute;inset:0;width:100%;height:100%;border:0;background:#120a24;z-index:1;visibility:hidden}
+#game.on{visibility:visible;animation:zin .6s cubic-bezier(.2,.9,.25,1) both}
+#game.off{visibility:visible;animation:zout .45s cubic-bezier(.6,0,.9,.4) both}
+@keyframes zin{0%{transform:scale(.12);opacity:0;filter:brightness(4) saturate(0)}35%{opacity:1}70%{filter:brightness(1.6)}100%{transform:scale(1);opacity:1;filter:none}}
+@keyframes zout{0%{transform:scale(1);opacity:1}100%{transform:scale(.12);opacity:0;filter:brightness(3)}}
+.loadmsg{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--yel);font-weight:900;letter-spacing:4px;background:#0b1020}
+.loadmsg i{display:block;width:180px;height:12px;border:2px solid var(--yel);position:relative;overflow:hidden}.loadmsg i:after{content:"";position:absolute;inset:0;width:40%;background:var(--pink);animation:ld 1s linear infinite}@keyframes ld{from{left:-40%}to{left:100%}}
+body.playing{align-items:flex-start;padding:8px}
+body.playing .console{width:min(1500px,100%);padding:10px 14px 12px;margin:0 auto}
+body.playing .brand{margin:0 4px 8px}
+body.playing .screen{min-height:0;height:calc(100vh - 150px);height:calc(100dvh - 150px);padding:0}
+body.playing .bezel{padding:10px}
+body.playing .screen:before{background:radial-gradient(ellipse at center,#0000 80%,#0007 100%)}
+body.playing .screen:after{opacity:.45}
+body.playing .dpad,body.playing .ab,body.playing .mid{display:none}
+body.playing .controls{margin:10px 6px 0;justify-content:center}
+.playbar{display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+body.playing .playbar{display:flex}
+.playbar button{font:900 12px inherit;letter-spacing:2px;border:0;padding:9px 18px;border-radius:14px;cursor:pointer;color:#fff;box-shadow:0 4px 0 #0006,inset 0 -3px 0 #0003}
+.playbar button:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+.playbar .ex{background:#e0a21b;color:#2b2833}.playbar .rl{background:#6a6a72}.playbar .nm{color:#3a3630;font-weight:900;letter-spacing:2px;font-size:12px}
+@media(max-width:640px){body.playing{padding:4px}body.playing .console{padding:6px 6px 8px;border-radius:14px 14px 22px 22px}body.playing .brand{display:none}body.playing .bezel{padding:5px}body.playing .screen{height:calc(100dvh - 92px)}.playbar button{padding:8px 12px}}
+/* login */
+.login{position:absolute;inset:0;z-index:5;background:var(--scr);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.login input{font:700 18px inherit;text-align:center;background:#000;color:var(--grn);border:3px solid var(--pink);padding:10px;width:min(300px,90%);letter-spacing:4px;outline:none;border-radius:4px}
+.login button{font:900 14px inherit;background:var(--pink);border:0;color:#120a24;padding:10px 24px;cursor:pointer;letter-spacing:3px;box-shadow:4px 4px 0 #6a2cf5}
+.err{color:var(--red);font-size:12px;min-height:16px}
+.hidden{display:none!important}
+.panel{position:absolute;inset:0;z-index:4;background:#0b1020f2;padding:20px;overflow:auto}.panel h2{color:var(--yel);margin:0 0 10px;font-size:16px;letter-spacing:3px}
+.panel p{font-size:12px;color:#b8c0ff;line-height:1.6}.panel button.x{position:absolute;right:14px;top:10px;font:inherit;background:var(--pink);border:0;padding:6px 10px;cursor:pointer;font-weight:900}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.panel .row button,.panel .row label{font:inherit;font-size:12px;color:#120a24;background:var(--yel);border:0;padding:8px 12px;cursor:pointer;font-weight:900;letter-spacing:1px}
+.boot{position:absolute;inset:0;z-index:6;background:#000;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;letter-spacing:6px;color:var(--yel);animation:bootf 1.6s forwards;pointer-events:none}
+@keyframes bootf{0%{opacity:1}70%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(max-width:640px){.console{padding:12px 10px 18px;border-radius:16px 16px 26px 26px}.bezel{padding:8px}.screen{padding:12px 10px;min-height:0}.grid{grid-template-columns:repeat(2,1fr);gap:8px}.card,.card:nth-child(4),.card:nth-child(5){grid-column:auto}.card:nth-child(5){grid-column:1/-1}.card svg{width:44px;height:44px}.card .d{display:none}.sub{margin:8px 0}.brand .stripes{display:none}.dpad{width:104px;height:104px;transform:scale(.9)}.ab button{width:50px;height:50px}.mid{order:3;width:100%}.controls{flex-wrap:wrap}}
+
+/* ---- LIGHT THEME ---- */
+:root{--scr:#f6f1e3;--pink:#d23a56;--yel:#e0a21b;--grn:#127a43;--blu:#2f6fb5;--red:#c23250}
+body{background:#bfdcd2!important;background-image:radial-gradient(#2b283622 1.2px,#0000 1.4px)!important;background-size:16px 16px;color:#2b2833}
+.screen{background:#f6f1e3;box-shadow:inset 0 0 40px #0002,0 0 0 3px #2b2833}
+.screen:after{background:repeating-linear-gradient(#0000 0 3px,#0000000a 3px 4px);mix-blend-mode:normal}
+.screen:before,body.playing .screen:before{background:radial-gradient(ellipse at center,#0000 75%,#0000001f 100%)}
+.bezel{background:#4a4655}
+h1{color:#2b2833;text-shadow:3px 3px 0 #e0a21b,6px 6px 0 #d23a56}
+.sub{color:#2f6fb5}.hint,.bar{color:#6b6577}
+.bar button{color:#2b2833;border:2px solid #2b2833;background:#fffaf0;box-shadow:2px 2px 0 #2b2833}.bar button:hover{background:#ffe9a8}
+.card{background:#fffaf0;border:3px solid #2b2833;box-shadow:4px 4px 0 #2b2833;color:#2b2833}
+.card .t{color:#2b2833}.card .d{color:#5a5566}.card .s{color:#127a43}.card .n{color:#8a8578}
+.card.sel{background:#fff0c2;border-color:#d23a56;box-shadow:5px 5px 0 #d23a56;transform:translate(-2px,-3px)}
+.card.sel:before{color:#d23a56}
+.login{background:#f6f1e3}.login input{background:#fffdf6;color:#2b2833;border:3px solid #2b2833}.login button{background:#d23a56;color:#fff;box-shadow:4px 4px 0 #2b2833}
+.panel{background:#f6f1e3f7}.panel h2{color:#2b2833;text-shadow:2px 2px 0 #e0a21b}.panel p{color:#3a3545}.panel button.x{background:#d23a56;color:#fff}.panel .row button,.panel .row label{background:#e0a21b;border:2px solid #2b2833;box-shadow:2px 2px 0 #2b2833;color:#2b2833}
+.boot{background:#f6f1e3;color:#2b2833;text-shadow:3px 3px 0 #e0a21b}
+.loadmsg{background:#f6f1e3;color:#2b2833}.loadmsg i{border-color:#2b2833}.loadmsg i:after{background:#d23a56}
+#game{background:#f4efe1}
+.led{background:#2fae6a;box-shadow:0 0 8px #2fae6a}
+</style></head><body>
+<div class="console">
+  <div class="brand"><span><i class="led" id="led"></i>POWER</span><b>STUDY-BOY 64-BIT</b><span class="stripes"><i style="background:#d23a56"></i><i style="background:#e0a21b"></i><i style="background:#3a8ad2"></i></span></div>
+  <div class="bezel"><div class="screen" id="screen">
+    <div class="boot" id="boot">STUDY-BOY</div>
+    <div class="login hidden" id="login">
+      <h1 style="font-size:24px">INSERT COIN</h1>
+      <div class="sub" style="margin:0">ENTER PASSWORD TO CONTINUE</div>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+      <div class="err" id="err"></div>
+      <button id="go">START</button>
+    </div>
+    <div id="menu">
+      <h1>SELECT GAME</h1>
+      <div class="sub">1-PLAYER · <span class="blink">PRESS A TO START</span></div>
+      <div class="grid" id="grid"></div>
+      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-5 = QUICK PICK · M = MUTE</div>
+      <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
+    </div>
+    <iframe id="game" title="game" allow="clipboard-read; clipboard-write"></iframe>
+    <div class="loadmsg" id="loadmsg"><div id="lmt">LOADING…</div><i></i></div>
+    <div class="panel hidden" id="panel"><button class="x" id="px">✕ B</button><div id="pbody"></div></div>
+  </div></div>
+  <div class="controls">
+    <div class="dpad"><button class="u" data-k="up">▲</button><button class="l" data-k="left">◀</button><button class="r" data-k="right">▶</button><button class="d" data-k="down">▼</button></div>
+    <div class="mid"><button class="pill" id="sel">SELECT</button><button class="pill" id="sta">START</button></div>
+    <div class="ab"><button class="b" data-k="b">B</button><button class="a" data-k="a">A</button></div>
+    <div class="playbar"><button class="ex" id="pbExit">◀ B · EXIT TO MENU</button><span class="nm" id="pbName"></span><button class="rl" id="pbReload">↻ RELOAD</button></div>
+  </div>
+  <div class="vents"><i></i><i></i><i></i><i></i></div>
+</div>
+<script>
+const GAMES=[
+ {id:'jslab',t:'JS LAB',d:'JavaScript deep-dive & drills',c:['#e0a21b','#b87c00'],
+  icon:['............','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','.YYYYYYYYYY.','............'],js:1},
+ {id:'localcode',t:'CODE ARENA',d:'3000+ practice problems bank',c:['#1d9e5a','#127a43'],
+  icon:['............','..GG....GG..','.GG......GG.','GG...GG...GG','GG..GGGG..GG','GG.GG..GG.GG','GG.GG..GG.GG','GG..GGGG..GG','.GG..GG..GG.','..GG....GG..','...GGGGGG...','............']},
+ {id:'sdlab',t:'SYSTEM DESIGN',d:'Architecture study portal',c:['#2f6fb5','#1f4f8a'],
+  icon:['............','BBBBBBBBBBBB','B..........B','B.BB.......B','B..........B','BBBBBBBBBBBB','BBBBBBBBBBBB','B.BB.....BBB','BBBBBBBBBBBB','....BBBB....','..BBBBBBBB..','............']},
+ {id:'dsalab',t:'DSA LAB',d:'Topics, problems, mock rounds',c:['#d23a56','#a02440'],
+  icon:['.....PP.....','....PPPP....','.....PP.....','...PP..PP...','..PPPP.PPPP.','...PP..PP...','.PP..PP..PP.','PPPP.PP.PPPP','.PP..PP..PP.','......PP....','.....PPPP...','......PP....']},
+ {id:'algoviz',t:'ALGO VISUAL',d:'90 step-by-step animations',c:['#e07a1b','#b35a00'],
+  icon:['............','............','.........OO.','.....OO..OO.','.....OO..OO.','..OO.OO..OO.','..OO.OO..OO.','OOOO.OO.OOOO','OOOO.OO.OOOO','OOOOOOOOOOOO','OOOOOOOOOOOO','............']}
+];
+const $=s=>document.querySelector(s);let sel=0,me=null,summary={},muted=localStorage.getItem('arc-mute')==='1';
+/* sound */
+let ac;function beep(f=440,d=.07,type='square',v=.05,when=0){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+when;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+const sMove=()=>beep(660,.05),sOk=()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.09,'square',.05,i*.07))},sBack=()=>beep(220,.1,'sawtooth'),sErr=()=>{beep(160,.15,'sawtooth');beep(110,.2,'sawtooth',.05,.12)};
+function px(g){const col={Y:g.c[0],G:g.c[0],B:g.c[0],P:g.c[0],O:g.c[0]};let r='';g.icon.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=='.')r+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${g.js?g.c[0]:((x+y)%7===0?g.c[1]:g.c[0])}"/>`}));
+ if(g.js)r+=`<g fill="#201400"><rect x="3" y="3" width="3" height="1"/><rect x="4" y="4" width="1" height="4"/><rect x="2" y="8" width="3" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="7" y="3" width="3" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="7" y="5" width="3" height="1"/><rect x="9" y="6" width="1" height="2"/><rect x="7" y="8" width="3" height="1"/></g>`;
+ return `<svg viewBox="0 0 12 12">${r}</svg>`}
+function ago(t){if(!t)return'NEW GAME';const s=(Date.now()-t)/1000;if(s<60)return'SAVED JUST NOW';if(s<3600)return`SAVED ${s/60|0}m AGO`;if(s<86400)return`SAVED ${s/3600|0}h AGO`;return`SAVED ${s/86400|0}d AGO`}
+function render(){const gr=$('#grid');gr.innerHTML='';GAMES.forEach((g,i)=>{const b=document.createElement('button');b.className='card'+(i===sel?' sel':'');const sm=summary[g.id]||{};b.innerHTML=`<span class="n">${i+1}P</span>${px(g)}<div class="t">${g.t}</div><div class="d">${g.d}</div><div class="s">${ago(sm.ts)}</div>`;b.onmouseenter=()=>{if(sel!==i){sel=i;sMove();hi()}};b.onclick=()=>{play(i)};gr.appendChild(b)});}
+function hi(){document.querySelectorAll('.card').forEach((c,i)=>c.classList.toggle('sel',i===sel))}
+function move(k){const pos=[[0,0],[2,0],[4,0],[1,1],[3,1]];const[p,r]=[pos[sel][0],pos[sel][1]];let n=sel;
+ if(k==='left')n=(sel+4)%5;if(k==='right')n=(sel+1)%5;
+ if(k==='up'){n=r===1?(sel===3?0:2):sel;if(r===0)n=sel}
+ if(k==='down'){n=r===0?(sel<=1?3:4):sel}
+ if(n!==sel){sel=n;sMove();hi()}}
+let busy=false,cur=null;
+const game=$('#game');
+function origin(i){const sc=$('#screen').getBoundingClientRect(),cs=document.querySelectorAll('.card')[i];if(!cs)return'50% 50%';const r=cs.getBoundingClientRect();return((r.left+r.width/2-sc.left)/sc.width*100)+'% '+((r.top+r.height/2-sc.top)/sc.height*100)+'%'}
+function play(i=sel,fromHash){if(busy||cur||!me||!me.ok)return;busy=true;sel=i;const g=GAMES[i];
+ const go=()=>{game.style.transformOrigin=origin(i);document.body.classList.add('playing');$('#pbName').textContent=g.t;
+  setTimeout(()=>{$('#menu').classList.add('hidden');$('#loadmsg').style.display='flex';$('#lmt').textContent='LOADING '+g.t+'…';
+   game.classList.remove('on','off');game.onload=()=>{if(!game.src||game.src==='about:blank')return;$('#loadmsg').style.display='none';game.classList.add('on');busy=false;cur=g.id;sOk()};game.src='/app/'+g.id;
+   setTimeout(()=>{if(busy&&cur===null&&$('#loadmsg').style.display==='flex'){game.onload&&game.onload()}},9000)},fromHash?0:560)};
+ if(fromHash){$('#menu').classList.add('hidden');go();return}
+ sOk();const c=document.querySelectorAll('.card')[i];c.style.animation='bl .12s steps(2) 4';setTimeout(go,520);
+ if(location.hash!=='#/play/'+g.id)history.pushState(null,'','#/play/'+g.id)}
+function leave(fromPop){if(!cur&&!busy)return;sBack();const g=GAMES.findIndex(x=>x.id===cur);game.style.transformOrigin=origin(g<0?sel:g);game.classList.remove('on');game.classList.add('off');
+ setTimeout(()=>{game.classList.remove('off');game.onload=null;game.src='about:blank';$('#loadmsg').style.display='none';document.body.classList.remove('playing');$('#menu').classList.remove('hidden');cur=null;busy=false;load();
+  if(!fromPop&&location.hash.startsWith('#/play/'))history.back()},460)}
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.arcade==='exit')leave()});
+addEventListener('popstate',()=>{const m=location.hash.match(/^#\/play\/(\w+)/);if(m){const i=GAMES.findIndex(x=>x.id===m[1]);if(i>=0&&!cur)play(i,true)}else if(cur||busy)leave(true)});
+$('#pbExit').onclick=()=>leave();$('#pbReload').onclick=()=>{if(cur){game.contentWindow.location.reload()}};
+function key(k){if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(cur||busy){if(k==='b')leave();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')login();return}
+ const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',' ':'a',Escape:'b',Backspace:'b',z:'b',x:'a'}[e.key];
+ if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='5'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{beep(0);key(b.dataset.k)});
+$('#sta').onclick=()=>key('a');$('#sel').onclick=()=>{if(me&&me.ok){sel=(sel+1)%5;sMove();hi()}};
+function toggleMute(){muted=!muted;localStorage.setItem('arc-mute',muted?'1':'0');$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';if(!muted)sMove()}
+$('#bSnd').onclick=toggleMute;$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';
+async function api(u,o){const r=await fetch(u,o);return r}
+async function boot(){let r;try{r=await (await api('/api/me')).json()}catch(e){$('#stat').textContent='SERVER OFFLINE';$('#led').classList.add('off');return}
+ me=r;if(!r.ok){$('#login').classList.remove('hidden');$('#menu').classList.add('hidden');setTimeout(()=>$('#pw').focus(),1700)}else{$('#login').classList.add('hidden');$('#menu').classList.remove('hidden');await load()}}
+async function load(){try{summary=await (await api('/api/summary')).json()}catch(e){}render();const tot=Object.values(summary).reduce((a,b)=>a+(b.keys||0),0);$('#stat').textContent=`DB CONNECTED · ${tot} SAVED ITEMS`}
+async function login(){const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});if(r.ok){sOk();$('#pw').value='';$('#err').textContent='';await boot()}else{sErr();$('#err').textContent=(await r.json()).error||'ERROR'}}
+$('#go').onclick=login;
+$('#bOut').onclick=async()=>{await api('/api/logout',{method:'POST'});sBack();if(me&&me.passwordRequired)boot();else toast('NO PASSWORD SET, NOTHING TO LOCK')};
+function toast(m){$('#stat').textContent=m}
+function openP(h){$('#pbody').innerHTML=h;$('#panel').classList.remove('hidden');sOk()}function closeP(){$('#panel').classList.add('hidden');sBack()}$('#px').onclick=closeP;
+$('#bSave').onclick=async()=>{await load();openP(`<h2>SAVE FILES</h2><p>Everything you do inside the five games is stored in the database on the server and loads on any device that opens this address. Use these buttons for a safety copy.</p>
+ <div class="row"><button onclick="location.href='/api/export'">⬇ DOWNLOAD BACKUP</button><label>⬆ RESTORE BACKUP<input type="file" id="rf" accept=".json" hidden></label></div>
+ <p id="rmsg"></p>`+GAMES.map(g=>`<p>${g.t}: ${ago((summary[g.id]||{}).ts)} · ${((summary[g.id]||{}).bytes/1024|0)||0} KB</p>`).join(''));
+ $('#rf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await api('/api/import',{method:'POST',body:await f.text()});$('#rmsg').textContent=r.ok?'RESTORED. REFRESH A GAME TO SEE IT.':'RESTORE FAILED';load()}};
+if(window.top!==window){top.location.href='/'}
+render();boot().then(()=>{const m=location.hash.match(/^#\/play\/(\w+)/);if(m&&me&&me.ok){const i=GAMES.findIndex(x=>x.id===m[1]);if(i>=0)setTimeout(()=>play(i,true),1700)}});
+</script></body></html>
