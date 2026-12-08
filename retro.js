@@ -94,7 +94,7 @@
   function load() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function save(v) { try { if (v) sessionStorage.setItem(KEY, JSON.stringify(v)); else sessionStorage.removeItem(KEY); } catch (e) {} }
   var css = document.createElement('style');
-  css.textContent = '#arc-back{position:fixed;left:14px;bottom:14px;z-index:2147483000;font:bold 12px/1 "Courier New",monospace;letter-spacing:.5px;background:#ffd23f;color:#2b2140;border:2px solid #2b2140;border-radius:6px;padding:10px 14px;box-shadow:3px 3px 0 #2b2140;cursor:pointer}#arc-back:hover{background:#ffe27a}#arc-back:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2b2140}#arc-back.hidden{display:none}';
+  css.textContent = '#arc-back{position:fixed;left:14px;bottom:14px;z-index:2147483000;font:bold 12px/1 "Courier New",monospace;letter-spacing:.5px;background:#ffd23f;color:#2b2140;border:2px solid #2b2140;border-radius:6px;padding:10px 14px;box-shadow:3px 3px 0 #2b2140;cursor:pointer}#arc-back:hover{background:#ffe27a}#arc-back:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2b2140}#arc-back.hidden{display:none}#arc-back.inl{position:static;display:inline-block;vertical-align:middle;margin:0 0 0 12px;padding:4px 9px;font-size:11px;box-shadow:2px 2px 0 #2b2140;border-width:2px;border-radius:5px}#arc-back.inl:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #2b2140}';
   (document.head || document.documentElement).appendChild(css);
   var btn;
   function label(h) { return /^#\/t\//.test(h) ? 'TOPIC' : /^#\/e\//.test(h) ? 'EXERCISE' : /^#\/p\//.test(h) ? 'PROBLEM' : 'PREVIOUS PAGE'; }
@@ -110,6 +110,14 @@
       };
       document.body.appendChild(btn);
     }
+    if (isPlay(location.hash) && st && st.h) {
+      var tg = document.querySelector('.pbar > b') || [].filter.call(document.querySelectorAll('h1'), function (h) { return /Playground/.test(h.textContent) && h !== btn.parentNode; })[0];
+      if (tg) {
+        btn.classList.add('inl');
+        if (tg.tagName === 'H1') { if (btn.parentNode !== tg) tg.appendChild(btn); }
+        else if (btn.previousSibling !== tg) tg.insertAdjacentElement('afterend', btn);
+      } else { btn.classList.remove('inl'); if (btn.parentNode !== document.body) document.body.appendChild(btn); }
+    }
     if (isPlay(location.hash) && st && st.h) { btn.textContent = '← BACK TO ' + label(st.h); btn.title = 'Return to ' + st.h; btn.classList.remove('hidden'); }
     else btn.classList.add('hidden');
   }
@@ -120,6 +128,6 @@
     if (!isPlay(newH)) scrolls = {};
     setTimeout(show, 30);
   });
-  var boot = function () { show(); setInterval(show, 800); }; // cheap: also survives re-renders that wipe body children
+  var boot = function () { show(); setInterval(show, 500); }; // cheap: also survives re-renders that wipe body children
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
