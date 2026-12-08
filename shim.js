@@ -96,5 +96,21 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
   if (dirty) setTimeout(push, 500);
+
+  /* ---- display prefs (text size / boldness / brightness) set from the console ---- */
+  var DK = 'arcade-disp', fr = false; try { fr = window.parent !== window; } catch (e) { fr = true; }
+  function dcfg() { try { return JSON.parse(og.get.call(real, DK) || 'null') || {}; } catch (e) { return {}; } }
+  function applyDisp(c) {
+    var el = document.getElementById('arc-disp');
+    if (!el) { el = document.createElement('style'); el.id = 'arc-disp'; (document.head || document.documentElement).appendChild(el); }
+    var z = (c.size || 100) / 100, b = c.bold | 0, w = [0, 600, 700, 800][b] || 0, css = '';
+    if (z !== 1) css += 'html{zoom:' + z + '}';
+    if (b) css += 'body *:not(.CodeMirror *):not(#arc-pill *):not(#arc-toast *){font-weight:' + w + '!important}' + (b >= 3 ? 'body *:not(.CodeMirror *):not(#arc-pill *){-webkit-text-stroke:.35px currentColor}' : '');
+    if (!fr && c.bright && c.bright !== 100) css += 'html{filter:brightness(' + c.bright / 100 + ')}';
+    el.textContent = css;
+  }
+  applyDisp(dcfg());
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.arcade === 'disp') applyDisp(e.data.cfg || {}); });
+  if (fr) document.addEventListener('pointerdown', function () { try { parent.postMessage({ arcade: 'click' }, '*'); } catch (e) {} }, true);
   window.__arcadeSync = { flush: push, status: function () { return status; }, data: function () { return M; } };
 })();

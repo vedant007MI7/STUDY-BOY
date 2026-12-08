@@ -1,0 +1,16 @@
+{
+  "name": "Study-Boy Retro Arcade",
+  "short_name": "Study-Boy",
+  "description": "JS Lab, Code Arena, System Design, DSA Lab and Algo Visual in one retro console",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#bfdcd2",
+  "theme_color": "#bfdcd2",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

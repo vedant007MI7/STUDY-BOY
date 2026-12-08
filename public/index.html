@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RETRO ARCADE · Study Console</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#bfdcd2"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study-Boy"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#120a24;--body:#c9c3b8;--body2:#a9a398;--shade:#7d776c;--scr:#0b1020;--pink:#ff4fd8;--yel:#ffe45e;--grn:#7dffb2;--blu:#4fc3ff;--red:#ff5d73}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
@@ -101,7 +102,33 @@ h1{color:#2b2833;text-shadow:3px 3px 0 #e0a21b,6px 6px 0 #d23a56}
 .loadmsg{background:#f6f1e3;color:#2b2833}.loadmsg i{border-color:#2b2833}.loadmsg i:after{background:#d23a56}
 #game{background:#f4efe1}
 .led{background:#2fae6a;box-shadow:0 0 8px #2fae6a}
-</style></head><body>
+
+/* ---- display settings ---- */
+#bDisp,#pbDisp{font-weight:900}
+#disp{position:fixed;top:10px;right:10px;z-index:2147483000;width:min(310px,calc(100vw - 20px));background:#fffaf0;border:3px solid #2b2833;box-shadow:5px 5px 0 #2b2833;color:#2b2833;padding:12px 14px 14px;border-radius:3px;font-size:12px}
+body.immersive #disp{top:10px}
+#disp h3{margin:0 0 10px;font-size:13px;letter-spacing:3px;color:#c23250;display:flex;justify-content:space-between;align-items:center}
+#disp h3 button{font:inherit;font-weight:900;background:#d23a56;color:#fff;border:2px solid #2b2833;padding:2px 8px;cursor:pointer;border-radius:2px}
+#disp label{display:flex;justify-content:space-between;font-weight:900;letter-spacing:1px;margin:10px 0 3px}
+#disp label b{color:#2f6fb5}
+#disp input[type=range]{width:100%;accent-color:#d23a56;height:26px}
+#disp .tg,#disp .rs{width:100%;display:flex;justify-content:space-between;align-items:center;font:inherit;font-weight:900;letter-spacing:1px;background:#fff;border:2px solid #2b2833;box-shadow:2px 2px 0 #2b2833;padding:9px 10px;margin-top:10px;cursor:pointer;color:#2b2833;border-radius:2px}
+#disp .tg:hover,#disp .rs:hover{background:#ffe9a8}#disp .tg:active,#disp .rs:active{transform:translate(2px,2px);box-shadow:none}
+#disp .tg i{font-style:normal;padding:1px 8px;background:#bbb;color:#fff;border-radius:2px}#disp .tg.on i{background:#1d8a52}
+#disp small{display:block;margin-top:8px;color:#6b6577;line-height:1.4}
+#hud{display:none;position:fixed;left:8px;bottom:8px;z-index:2147482999;gap:6px;opacity:.75}#hud:hover{opacity:1}
+#hud button{font:900 11px inherit;background:#fffaf0;border:2px solid #2b2833;box-shadow:2px 2px 0 #2b2833;padding:6px 9px;cursor:pointer;border-radius:2px;color:#2b2833}
+body.immersive #hud{display:flex}
+body.immersive{padding:0!important;align-items:stretch!important;background:#f6f1e3!important}
+body.immersive .console{width:100vw!important;max-width:none!important;min-height:100vh;min-height:100dvh;padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;transition:none}
+body.immersive .brand,body.immersive .controls,body.immersive .vents{display:none!important}
+body.immersive .bezel{padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+body.immersive .screen{border-radius:0!important;box-shadow:none!important;height:100vh!important;height:100dvh!important;min-height:0!important;padding:18px;overflow:auto}
+body.immersive.playing .screen{padding:0;overflow:hidden}
+body.immersive .screen:before{display:none}
+body.immersive #menu{min-height:100%;display:flex;flex-direction:column;justify-content:center}
+body.immersive #menu.hidden{display:none!important}
+</style><style id="dispcss"></style></head><body>
 <div class="console">
   <div class="brand"><span><i class="led" id="led"></i>POWER</span><b>STUDY-BOY 64-BIT</b><span class="stripes"><i style="background:#d23a56"></i><i style="background:#e0a21b"></i><i style="background:#3a8ad2"></i></span></div>
   <div class="bezel"><div class="screen" id="screen">
@@ -117,8 +144,8 @@ h1{color:#2b2833;text-shadow:3px 3px 0 #e0a21b,6px 6px 0 #d23a56}
       <h1>SELECT GAME</h1>
       <div class="sub">1-PLAYER · <span class="blink">PRESS A TO START</span></div>
       <div class="grid" id="grid"></div>
-      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-5 = QUICK PICK · M = MUTE</div>
-      <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
+      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-5 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY</div>
+      <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bDisp">⚙ DISPLAY</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
     </div>
     <iframe id="game" title="game" allow="clipboard-read; clipboard-write"></iframe>
     <div class="loadmsg" id="loadmsg"><div id="lmt">LOADING…</div><i></i></div>
@@ -128,10 +155,21 @@ h1{color:#2b2833;text-shadow:3px 3px 0 #e0a21b,6px 6px 0 #d23a56}
     <div class="dpad"><button class="u" data-k="up">▲</button><button class="l" data-k="left">◀</button><button class="r" data-k="right">▶</button><button class="d" data-k="down">▼</button></div>
     <div class="mid"><button class="pill" id="sel">SELECT</button><button class="pill" id="sta">START</button></div>
     <div class="ab"><button class="b" data-k="b">B</button><button class="a" data-k="a">A</button></div>
-    <div class="playbar"><button class="ex" id="pbExit">◀ B · EXIT TO MENU</button><span class="nm" id="pbName"></span><button class="rl" id="pbReload">↻ RELOAD</button></div>
+    <div class="playbar"><button class="ex" id="pbExit">◀ B · EXIT TO MENU</button><span class="nm" id="pbName"></span><button class="rl" id="pbReload">↻ RELOAD</button><button class="rl" id="pbDisp" style="background:#2f6fb5">⚙ DISPLAY</button></div>
   </div>
   <div class="vents"><i></i><i></i><i></i><i></i></div>
 </div>
+<div id="disp" class="hidden" role="dialog" aria-label="Display settings">
+  <h3><span>⚙ DISPLAY</span><button id="dClose" title="Close">✕</button></h3>
+  <label>TEXT SIZE <b id="vSize">100%</b></label><input type="range" id="dSize" min="80" max="160" step="5">
+  <label>BOLDNESS <b id="vBold">NORMAL</b></label><input type="range" id="dBold" min="0" max="3" step="1">
+  <label>BRIGHTNESS <b id="vBr">100%</b></label><input type="range" id="dBr" min="50" max="130" step="5">
+  <button class="tg" id="dFull"><span>⛶ FULL SCREEN</span><i>OFF</i></button>
+  <button class="tg" id="dFrame"><span>▭ HIDE CONSOLE BODY</span><i>OFF</i></button>
+  <button class="rs" id="dReset"><span>↺ RESET ALL</span></button>
+  <small>Full screen also hides the console body. On iPhone/iPad use Share → Add to Home Screen for full screen. Settings are remembered on this device.</small>
+</div>
+<div id="hud"><button id="hDisp">⚙</button><button id="hExit" class="hidden">◀ MENU</button></div>
 <script>
 const GAMES=[
  {id:'jslab',t:'JS LAB',d:'JavaScript deep-dive & drills',c:['#e0a21b','#b87c00'],
@@ -184,7 +222,33 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter'
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{beep(0);key(b.dataset.k)});
 $('#sta').onclick=()=>key('a');$('#sel').onclick=()=>{if(me&&me.ok){sel=(sel+1)%5;sMove();hi()}};
 function toggleMute(){muted=!muted;localStorage.setItem('arc-mute',muted?'1':'0');$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';if(!muted)sMove()}
-$('#bSnd').onclick=toggleMute;$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';
+$('#bSnd').onclick=toggleMute;
+const DK='arcade-disp',D0={size:100,bold:0,bright:100};let cfg={...D0};try{cfg={...D0,...JSON.parse(localStorage.getItem(DK)||'{}')}}catch(e){}
+const BN=['NORMAL','SEMI-BOLD','BOLD','EXTRA BOLD'],BW=[0,600,700,800];
+function sendDisp(){try{game.contentWindow.postMessage({arcade:'disp',cfg},location.origin)}catch(e){}}
+function applyHub(){let css=`.console{filter:brightness(${cfg.bright/100})}#menu,.login,.panel{zoom:${cfg.size/100}}`;
+ if(cfg.bold){css+=`#menu *,.login *,.panel *{font-weight:${BW[cfg.bold]}!important}`+(cfg.bold>=3?`#menu *{-webkit-text-stroke:.3px currentColor}`:'')}
+ $('#dispcss').textContent=css;$('#dSize').value=cfg.size;$('#dBold').value=cfg.bold;$('#dBr').value=cfg.bright;
+ $('#vSize').textContent=cfg.size+'%';$('#vBold').textContent=BN[cfg.bold];$('#vBr').textContent=cfg.bright+'%';sendDisp()}
+function setCfg(p){cfg={...cfg,...p};try{localStorage.setItem(DK,JSON.stringify(cfg))}catch(e){}applyHub()}
+$('#dSize').oninput=e=>setCfg({size:+e.target.value});$('#dBold').oninput=e=>setCfg({bold:+e.target.value});$('#dBr').oninput=e=>setCfg({bright:+e.target.value});
+$('#dReset').onclick=()=>{setCfg({...D0});sBack()};
+function dispOpen(v){const d=$('#disp');const on=v===undefined?d.classList.contains('hidden'):v;d.classList.toggle('hidden',!on);if(on)sOk()}
+['#bDisp','#pbDisp','#hDisp'].forEach(i=>{$(i).onclick=e=>{e.stopPropagation();dispOpen()}});$('#dClose').onclick=()=>dispOpen(false);
+document.addEventListener('pointerdown',e=>{const d=$('#disp');if(!d.classList.contains('hidden')&&!d.contains(e.target)&&!e.target.closest('#bDisp,#pbDisp,#hDisp'))dispOpen(false)});
+addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.arcade==='click')dispOpen(false)});
+let linked=false;const isFs=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function syncBtns(){const im=document.body.classList.contains('immersive');$('#dFrame').classList.toggle('on',im);$('#dFrame i').textContent=im?'ON':'OFF';const f=!!isFs();$('#dFull').classList.toggle('on',f);$('#dFull i').textContent=f?'ON':'OFF';$('#hExit').classList.toggle('hidden',!document.body.classList.contains('playing'))}
+function setImm(v){document.body.classList.toggle('immersive',v);syncBtns()}
+function toggleFull(){const d=document,e=d.documentElement;if(isFs()||(linked&&document.body.classList.contains('immersive'))){if(isFs())(d.exitFullscreen||d.webkitExitFullscreen).call(d);linked=false;setImm(false)}else{setImm(true);const f=e.requestFullscreen||e.webkitRequestFullscreen;if(f){linked=true;try{const r=f.call(e);r&&r.catch&&r.catch(()=>{linked=false;syncBtns()})}catch(x){linked=false}}else toast('FULL SCREEN NOT SUPPORTED HERE. USE SHARE → ADD TO HOME SCREEN')}syncBtns()}
+$('#dFull').onclick=toggleFull;$('#dFrame').onclick=()=>{linked=false;setImm(!document.body.classList.contains('immersive'))};
+$('#hExit').onclick=()=>leave();
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!isFs()&&linked){linked=false;setImm(false)}syncBtns()}));
+new MutationObserver(syncBtns).observe(document.body,{attributes:true,attributeFilter:['class']});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){toggleFull()}else if(e.key==='d'||e.key==='D'){dispOpen()}else if(e.key==='Escape'&&!$('#disp').classList.contains('hidden')){dispOpen(false)}});
+applyHub();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';
 async function api(u,o){const r=await fetch(u,o);return r}
 async function boot(){let r;try{r=await (await api('/api/me')).json()}catch(e){$('#stat').textContent='SERVER OFFLINE';$('#led').classList.add('off');return}
  me=r;if(!r.ok){$('#login').classList.remove('hidden');$('#menu').classList.add('hidden');setTimeout(()=>$('#pw').focus(),1700)}else{$('#login').classList.add('hidden');$('#menu').classList.remove('hidden');await load()}}

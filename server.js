@@ -140,6 +140,8 @@ async function handle(req, res) {
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
       return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', 'index.html')), 'text/html');
     }
+    const PUB = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'text/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png' };
+    if (req.method === 'GET' && PUB[p]) return send(res, 200, fs.readFileSync(path.join(__dirname, 'public', p.slice(1))), PUB[p], p === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {});
     if (p === '/api/me') return send(res, 200, { passwordRequired: !!PASSWORD, ok: authed(req), apps: Object.fromEntries(Object.entries(APPS).map(([k, v]) => [k, v.name])) });
     if (p === '/api/login' && req.method === 'POST') {
       if (Date.now() - failAt > 60000) fails = 0;
