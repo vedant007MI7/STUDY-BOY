@@ -64,6 +64,11 @@
     hd.addEventListener('pointermove', function (e) { if (!drag) return; var x = Math.max(0, Math.min(innerWidth - 60, e.clientX - drag.dx)), y = Math.max(0, Math.min(innerHeight - 40, e.clientY - drag.dy)); W.style.left = x + 'px'; W.style.top = y + 'px'; W.style.right = 'auto'; W.style.bottom = 'auto'; });
     hd.addEventListener('pointerup', function () { if (drag) { drag = null; RAW.set('arcade-npos', JSON.stringify({ x: parseInt(W.style.left, 10), y: parseInt(W.style.top, 10) })); } });
     try { var ps = JSON.parse(RAW.get('arcade-npos') || 'null'); if (ps) { W.style.left = Math.min(ps.x, innerWidth - 80) + 'px'; W.style.top = Math.max(0, Math.min(ps.y, innerHeight - 60)) + 'px'; W.style.right = 'auto'; } } catch (e) {}
+    document.addEventListener('paste', function (e) {
+      var t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      var it = [].filter.call((e.clipboardData && e.clipboardData.items) || [], function (i) { return i.type.indexOf('image') === 0; })[0]; if (!it) return;
+      e.preventDefault(); RAW.set(minKey(), '0'); widgetOpen = true; if (!editor) editor = { text: '', quote: '', color: COLORS[0] }; renderWidget(); fitFile(it.getAsFile());
+    });
     // selection pop-up
     function selCheck() {
       var s = window.getSelection(), t = s ? s.toString().trim() : '';
@@ -91,7 +96,7 @@
     if (editor) renderEditor(ed); else ed.innerHTML = '';
     ed.classList.toggle('hidden', !editor);
     if (!open) return;
-    nl.innerHTML = list.length ? '' : (editor ? '' : '<div class="nempty">No notes on this screen yet.<br>Press <b>＋</b>, or select any text on the page and press <b>📝 NOTE THIS</b>.</div>');
+    nl.innerHTML = list.length ? '' : (editor ? '' : '<div class="nempty">No notes on this screen yet.<br>Press <b>＋</b>, select text and press <b>📝 NOTE THIS</b>, or paste a Windows snip (<b>Win+Shift+S</b>, then <b>Ctrl+V</b>).</div>');
     list.forEach(function (n) {
       var d = document.createElement('div'); d.className = 'nc'; d.style.background = n.color || COLORS[0]; d.setAttribute('data-id', n.id);
       d.innerHTML = (n.quote ? '<blockquote>' + esc(n.quote) + '</blockquote>' : '') + (n.text ? '<div class="nt">' + esc(n.text) + '</div>' : '') + (n.has_img ? '<img loading="lazy" src="/api/notes/' + n.id + '/img?v=' + n.updated + '" alt="screenshot">' : '') + '<div class="nm"><span>' + ago(n.updated) + '</span><span><button class="ned1" title="Edit">✎</button><button class="ndel" title="Delete">🗑</button></span></div>';
@@ -108,7 +113,7 @@
     ed.innerHTML = '<textarea id="nx-text" rows="4" placeholder="Write your note… (you can paste an image with Ctrl+V)">' + esc(e.text) + '</textarea>' +
       (e.quote ? '<div class="nq"><blockquote>' + esc(e.quote) + '</blockquote><button class="nqx" title="Remove quote">✕</button></div>' : '') +
       ((e.newImg || e.img) ? '<div class="nim"><img src="' + (e.newImg || e.img) + '"><button class="nix" title="Remove image">✕</button></div>' : '') +
-      '<div class="nrow"><button class="b-sel" title="Copy the text you have selected on the page">📋 SELECTION</button><button class="b-snap" title="Screenshot of this screen">📸 SNAP</button>' + (canScreen ? '<button class="b-scr" title="Exact screen capture (browser asks permission)">🖥 SCREEN</button>' : '') + '<button class="b-img" title="Add an image file">🖼 IMAGE</button><input type="file" accept="image/*" class="nfile hidden"></div>' +
+      '<div class="nrow"><button class="b-area" title="Drag a box on the screen, like the Windows snipping tool">✂ SELECT AREA</button><button class="b-snap" title="Screenshot of the whole screen">📸 FULL</button><button class="b-sel" title="Copy the text you have selected on the page">❝ TEXT</button>' + (canScreen ? '<button class="b-scr" title="Exact screen capture (browser asks permission)">🖥 SCREEN</button>' : '') + '<button class="b-img" title="Add an image file">🖼 IMAGE</button><input type="file" accept="image/*" class="nfile hidden"></div>' +
       '<div class="nrow"><span class="ncol">' + COLORS.map(function (c) { return '<i data-c="' + c + '" style="background:' + c + '" class="' + (c === e.color ? 'on' : '') + '"></i>'; }).join('') + '</span><span class="nbtns"><button class="b-cancel">CANCEL</button><button class="b-save">SAVE</button></span></div><div class="nerr"></div>';
     var ta = $('#nx-text', ed);
     ta.oninput = function () { e.text = ta.value; };
@@ -116,6 +121,7 @@
     var mdown = function (b) { b.addEventListener('mousedown', function (x) { x.preventDefault(); }); };
     [].forEach.call(ed.querySelectorAll('button'), mdown);
     ed.querySelector('.b-sel').onclick = function () { var t = (window.getSelection().toString() || '').trim(); if (!t) { err('Select some text on the page first, then press this.'); return; } e.quote = (e.quote ? e.quote + '\n' : '') + t; renderEditor(ed); };
+    ed.querySelector('.b-area').onclick = function () { W.style.visibility = 'hidden'; F.style.visibility = 'hidden'; areaSnap().then(function (u) { e.newImg = u; }).catch(function (x) { if (x && x.message !== 'cancelled') err('Selection too small or failed. Drag a bigger box.'); }).then(function () { W.style.visibility = ''; F.style.visibility = ''; renderEditor(ed); }); };
     ed.querySelector('.b-snap').onclick = function () { busy('Taking screenshot…'); snap().then(function (u) { e.newImg = u; renderEditor(ed); }).catch(function (x) { err('Screenshot failed: ' + (x && x.message || 'try 🖥 SCREEN or paste an image')); }); };
     var bs = ed.querySelector('.b-scr'); if (bs) bs.onclick = function () { busy('Choose this tab in the browser prompt…'); screenCap().then(function (u) { e.newImg = u; renderEditor(ed); }).catch(function (x) { err('Capture cancelled or blocked.'); }); };
     var file = ed.querySelector('.nfile'); ed.querySelector('.b-img').onclick = function () { file.click(); }; file.onchange = function () { if (file.files[0]) fitFile(file.files[0]); };
@@ -140,7 +146,7 @@
   function del(id) { api('DELETE', '/api/notes/' + id).then(load).then(ping).catch(function () {}); }
 
   /* ------------- screenshot of the page (no library): DOM -> SVG foreignObject -> canvas ------------- */
-  function snap() {
+  function snapCanvas() {
     return new Promise(function (resolve, reject) {
       try {
         var Wd = innerWidth, Hd = innerHeight, root = document.documentElement;
@@ -166,10 +172,31 @@
         var xml = new XMLSerializer().serializeToString(clone);
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + Wd + '" height="' + Hd + '"><foreignObject x="0" y="0" width="100%" height="100%">' + xml + '</foreignObject></svg>';
         var img = new Image();
-        img.onload = function () { try { var bg = getComputedStyle(document.body).backgroundColor; var s = Math.min(1, 1200 / Wd), cv2 = document.createElement('canvas'); cv2.width = Math.round(Wd * s); cv2.height = Math.round(Hd * s); var cx = cv2.getContext('2d'); cx.fillStyle = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#f4efe1'; cx.fillRect(0, 0, cv2.width, cv2.height); cx.drawImage(img, 0, 0, cv2.width, cv2.height); resolve(cv2.toDataURL('image/jpeg', 0.82)); } catch (e4) { reject(e4); } };
+        img.onload = function () { try { var bg = getComputedStyle(document.body).backgroundColor, cv2 = document.createElement('canvas'); cv2.width = Wd; cv2.height = Hd; var cx = cv2.getContext('2d'); cx.fillStyle = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#f4efe1'; cx.fillRect(0, 0, Wd, Hd); cx.drawImage(img, 0, 0, Wd, Hd); resolve(cv2); } catch (e4) { reject(e4); } };
         img.onerror = function () { reject(new Error('could not render')); };
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       } catch (e) { reject(e); }
+    });
+  }
+  function cropTo(cv, r) { var s = Math.min(1, 1200 / r.w), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(r.w * s)); o.height = Math.max(1, Math.round(r.h * s)); o.getContext('2d').drawImage(cv, r.x, r.y, r.w, r.h, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', 0.88); }
+  function snap() { return snapCanvas().then(function (cv) { return cropTo(cv, { x: 0, y: 0, w: cv.width, h: cv.height }); }); }
+  /* drag a box on the screen (like the Windows snipping tool) and keep only that area */
+  function areaSnap() {
+    return new Promise(function (resolve, reject) {
+      var ov = document.createElement('div'); ov.id = 'arc-snip'; ov.className = 'arc-n';
+      ov.innerHTML = '<div class="sh">✂ Drag a box around what you want · Esc to cancel</div><div class="sr"></div>';
+      document.body.appendChild(ov); var box = ov.querySelector('.sr'), st = null;
+      function done() { ov.remove(); document.removeEventListener('keydown', onk, true); }
+      function onk(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); done(); reject(new Error('cancelled')); } }
+      document.addEventListener('keydown', onk, true);
+      function upd(e) { var x = Math.max(0, Math.min(st.x, e.clientX)), y = Math.max(0, Math.min(st.y, e.clientY)), w = Math.min(innerWidth - x, Math.abs(e.clientX - st.x)), h = Math.min(innerHeight - y, Math.abs(e.clientY - st.y)); box.style.cssText = 'display:block;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'; return { x: x, y: y, w: w, h: h }; }
+      ov.addEventListener('pointerdown', function (e) { st = { x: e.clientX, y: e.clientY }; ov.setPointerCapture(e.pointerId); ov.classList.add('drag'); upd(e); });
+      ov.addEventListener('pointermove', function (e) { if (st) upd(e); });
+      ov.addEventListener('pointerup', function (e) {
+        if (!st) return; var r = upd(e); done();
+        if (r.w < 8 || r.h < 8) { reject(new Error('too small')); return; }
+        setTimeout(function () { snapCanvas().then(function (cv) { resolve(cropTo(cv, r)); }).catch(reject); }, 60);
+      });
     });
   }
   function shift(o, c, x, y) { [].forEach.call(c.children, function (ch, k) { var oc = o.children[k]; if (!oc || getComputedStyle(oc).position === 'fixed') return; ch.style.translate = (-x) + 'px ' + (-y) + 'px'; }); }

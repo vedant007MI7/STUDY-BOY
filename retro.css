@@ -140,3 +140,10 @@ main [class*="card"] h2,main [class*="card"] h3,#app [class*="card"] h2,#app [cl
 @media(max-width:520px){#arc-nw{left:8px!important;right:8px!important;top:auto!important;bottom:8px!important;width:auto;max-height:62vh}}
 #arc-nlist .ngo,#arc-nlist .nrd{border:0!important;box-shadow:none!important;background:none;border-radius:0!important}
 #arc-nlist .ngo:hover{background:#ffe9a8}
+
+/* area snip overlay */
+#arc-snip{position:fixed;inset:0;z-index:2147482900;cursor:crosshair;background:rgba(43,40,51,.28);touch-action:none;user-select:none}
+#arc-snip.drag{background:transparent}
+#arc-snip .sh{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#2b2833;color:#ffe9a8;font:900 12px ui-monospace,monospace;padding:8px 14px;border:2px solid #ffe9a8;border-radius:3px;box-shadow:3px 3px 0 #d23a56;letter-spacing:1px;pointer-events:none;white-space:nowrap}
+#arc-snip .sr{display:none;position:fixed;border:2px dashed #fff;outline:2px solid #d23a56;box-shadow:0 0 0 9999px rgba(43,40,51,.5);pointer-events:none}
+#arc-nw .nhint{font-size:10px;color:#6b6577;line-height:1.5}
