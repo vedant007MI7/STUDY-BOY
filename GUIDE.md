@@ -69,7 +69,8 @@ The corner pill in each game shows **● SAVED** when the database has your late
 - **Change an app:** replace the file in `apps/` (keep the same file name), then in VS Code Source Control: **Commit** → **Sync Changes**. Render redeploys automatically and your progress stays.
 - **Backup:** menu → **💾 SAVE FILES → DOWNLOAD BACKUP**. Do this now and then.
 - **See an app in its original look:** add `?plain=1` to the address, e.g. `/app/jslab?plain=1`.
-- **Edit the retro look:** all app styling is in `retro.css`.
+- **Edit the look:** all app styling is in `retro.css` (cream + ink + terracotta tokens at the top); the hub's own skin is the CLEAN SKIN block in `public/index.html`.
+- **Animated lessons:** `viz/core.js` is the engine, `viz/viz.css` its styles, and `viz/lessons-*.js` hold the lessons. Each lesson is `ARCVIZ.lesson('<app>', '<topic-id>', {...})` and appears above the first heading of that topic. Add a file named `lessons-<x>.js` and restart; no other wiring. Add `?plain=1` to an app URL to see it without styling or lessons.
 
 ## Problems?
 | Symptom | Fix |

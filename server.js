@@ -99,7 +99,16 @@ const APPS = {
 };
 const SHIM = fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8');
 const RETRO = '<style id="arcade-retro">' + fs.readFileSync(path.join(__dirname, 'retro.css'), 'utf8') + '</style><script>' + fs.readFileSync(path.join(__dirname, 'retro.js'), 'utf8') + '</script><script>' + fs.readFileSync(path.join(__dirname, 'notes.js'), 'utf8') + '</script>';
-const pages = {};
+// Animated step-through lessons (viz/): shared engine + lesson data, injected after the retro theme
+const VIZ = (() => {
+  try {
+    const dir = path.join(__dirname, 'viz'), files = fs.readdirSync(dir).sort();
+    const rd = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+    const js = ['core.js'].concat(files.filter((f) => /^lessons-.*\.js$/.test(f))).filter((f) => files.includes(f));
+    return (files.includes('viz.css') ? '<style id="arcade-viz">' + rd('viz.css') + '</style>' : '') + js.map((f) => '<script>' + rd(f).replace(/<\/script/gi, '<\\/script') + '</script>').join('');
+  } catch (e) { return ''; }
+})();
+const RETRO_ALL = RETRO + VIZ;const pages = {};
 for (const [id, a] of Object.entries(APPS)) {
   const html = fs.readFileSync(path.join(__dirname, 'apps', a.file), 'utf8');
   const m = html.match(/<head[^>]*>/i);
@@ -239,7 +248,7 @@ async function handle(req, res) {
       const inject = `<script>window.__ARCADE=${safeJson({ app: id, name: APPS[id].name, ts: st.ts, data: st.data })};</script><script>${SHIM}</script>`;
       const wantsGz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
       const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
-      const css = url.searchParams.get('plain') ? '' : RETRO;
+      const css = url.searchParams.get('plain') ? '' : RETRO_ALL;
       if (!wantsGz) { res.writeHead(200, headers); return res.end(pg.a + inject + pg.b + css + pg.c); }
       res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
       const gz = zlib.createGzip({ level: 5 }); gz.pipe(res); gz.write(pg.a); gz.write(inject); gz.write(pg.b); gz.write(css); gz.end(pg.c); return;

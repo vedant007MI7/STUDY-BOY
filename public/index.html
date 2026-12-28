@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RETRO ARCADE · Study Console</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#bfdcd2"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study-Boy"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#e8ddcc"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study-Boy"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#120a24;--body:#c9c3b8;--body2:#a9a398;--shade:#7d776c;--scr:#0b1020;--pink:#ff4fd8;--yel:#ffe45e;--grn:#7dffb2;--blu:#4fc3ff;--red:#ff5d73}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
@@ -155,6 +155,58 @@ body.immersive #menu.hidden{display:none!important}
 #picker .pk button.open:after{content:"OPEN";position:absolute;right:5px;top:4px;font-size:9px;color:#127a43}
 #picker .go{font:900 13px inherit;background:#d23a56;color:#fff;border:3px solid #2b2833;box-shadow:3px 3px 0 #2b2833;padding:10px 18px;cursor:pointer;letter-spacing:2px;border-radius:2px}
 #picker .go:disabled{background:#bbb;cursor:not-allowed}
+
+/* ---- CLEAN SKIN: cream + ink + one terracotta accent (overrides the layers above) ---- */
+:root{--paper:#f4ebe0;--sheet:#faf4ea;--sunk:#eee3d3;--line:#ddd2c2;--line2:#c9bca9;--ink:#1d1b18;--ink2:#34302b;--muted:#6f6961;--acc:#c8643a;--acc2:#b05329;--accink:#7d3516;--accwash:#f6dccb;--accwash2:#fbeee4;--sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--scr:#f4ebe0;--pink:#c8643a;--yel:#c8643a;--grn:#3e8a58;--blu:#6f6961;--red:#c0432b;--sh1:0 1px 0 #ffffffa6 inset,0 1px 2px #503c2314;--sh2:0 12px 26px -14px #503c2370}
+body{background:#e8ddcc!important;background-image:none!important;font-family:var(--sans);color:var(--ink)}
+.console{background:linear-gradient(#f5eee3,#e9dfd0);border-radius:30px 30px 42px 42px;box-shadow:0 0 0 1px var(--line2),0 28px 50px -26px #503c2399,inset 0 1px 0 #fff}
+.brand{color:var(--ink2);font-weight:700;letter-spacing:.16em;font-size:11px}.brand b{font-style:normal;font-size:15px;letter-spacing:.04em;color:var(--ink)}
+.brand .stripes i{background:var(--line2)!important;transform:none;border-radius:3px;height:6px;width:22px}.brand .stripes i:first-child{background:var(--acc)!important}
+.led{background:var(--acc);box-shadow:0 0 0 3px var(--accwash)}.led.off{background:#a33;box-shadow:0 0 0 3px #f3d4cf}
+.bezel{background:#2b2723;border-radius:18px;padding:14px;box-shadow:inset 0 2px 8px #0008,0 1px 0 #fff9}
+.screen{background:var(--paper);border-radius:10px;box-shadow:inset 0 0 0 1px #0002}
+.screen:after,.screen:before,body.playing .screen:before{display:none}
+h1{font-family:var(--sans);font-weight:800;letter-spacing:.08em;font-size:clamp(20px,3.6vw,30px);color:var(--ink);text-shadow:none}
+.sub{color:var(--muted);letter-spacing:.16em;font-size:11px;font-weight:600}
+.sub .blink,.blink{color:var(--acc)}
+.grid{gap:14px}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh1);color:var(--ink);padding:18px 10px 13px;transition:transform .15s,box-shadow .15s,border-color .15s,background .15s}
+.card .t{color:var(--ink);letter-spacing:.1em;font-size:12px;font-weight:700}
+.card .d{color:var(--muted);font-size:11px}
+.card .s{color:var(--muted);letter-spacing:.1em;font-weight:600}
+.card .n{color:var(--line2);font-weight:600}
+.card svg rect{fill:var(--ink2)!important;transition:fill .15s}
+.card svg g rect{fill:var(--paper)!important}
+.card.sel{background:var(--accwash2);border-color:var(--acc);box-shadow:0 0 0 3px var(--accwash),var(--sh2);transform:translateY(-3px)}
+.card.sel svg rect{fill:var(--acc)!important}.card.sel svg g rect{fill:var(--sheet)!important}
+.card.sel:before{color:var(--acc)}
+.hint,.bar{color:var(--muted);letter-spacing:.06em}
+.bar button{font-family:var(--sans);font-weight:600;color:var(--ink2);background:var(--sheet);border:1px solid var(--line2);border-radius:999px;box-shadow:var(--sh1);padding:5px 11px}
+.bar button:hover{background:var(--accwash2);border-color:var(--acc);color:var(--accink)}
+.dpad button{background:#d5c9b6;color:var(--ink2);box-shadow:0 3px 0 #b3a58f}.dpad button:active{box-shadow:0 1px 0 #b3a58f}.dpad:after{background:#d5c9b6}
+.pill{background:#d5c9b6;color:var(--ink2);box-shadow:0 3px 0 #b3a58f;font-weight:700}.pill:active{box-shadow:0 1px 0 #b3a58f}
+.ab .a{background:var(--acc)}.ab .b{background:#2b2723;color:var(--paper)}
+.ab button{box-shadow:0 5px 0 #0003,inset 0 -4px 0 #0002}
+.vents i{background:#0002}
+.login{background:var(--paper)}.login input{background:var(--sheet);color:var(--ink);border:1px solid var(--line2);border-radius:10px;font-family:var(--sans);letter-spacing:.3em}.login button{background:var(--acc);color:#fff;border-radius:10px;box-shadow:var(--sh1);font-family:var(--sans)}
+.panel{background:#f4ebe0f7}.panel h2{color:var(--ink);text-shadow:none;letter-spacing:.1em;font-family:var(--sans)}.panel p{color:var(--ink2)}
+.panel button.x{background:var(--sheet);color:var(--ink);border:1px solid var(--line2);border-radius:8px}
+.panel .row button,.panel .row label{background:var(--sheet);border:1px solid var(--line2);box-shadow:var(--sh1);border-radius:8px;color:var(--ink);font-family:var(--sans);font-weight:600}.panel .row button:hover{background:var(--accwash2);border-color:var(--acc)}
+.boot{background:var(--paper);color:var(--ink);text-shadow:none;font-family:var(--sans);letter-spacing:.3em}
+.loadmsg{background:var(--paper);color:var(--ink);font-family:var(--sans)}.loadmsg i{border:1px solid var(--line2);border-radius:99px}.loadmsg i:after{background:var(--acc);border-radius:99px}
+#game{background:var(--paper)}
+.playbar button{font-family:var(--sans);letter-spacing:.1em;border:1px solid var(--line2);border-radius:999px;background:var(--sheet);color:var(--ink);box-shadow:var(--sh1)}
+.playbar .ex{background:var(--acc);color:#fff;border-color:var(--acc2)}.playbar .rl{background:var(--sheet);color:var(--ink)}.playbar .nm{color:var(--ink2)}
+#disp{background:var(--sheet);border:1px solid var(--line2);box-shadow:var(--sh2);border-radius:14px;color:var(--ink);font-family:var(--sans)}
+#disp h3{color:var(--ink);letter-spacing:.14em;font-size:12px}#disp h3 button{background:var(--sheet);color:var(--ink);border:1px solid var(--line2);border-radius:8px}
+#disp label b{color:var(--accink)}#disp input[type=range]{accent-color:var(--acc)}
+#disp .tg,#disp .rs{background:var(--sheet);border:1px solid var(--line2);box-shadow:var(--sh1);border-radius:8px;color:var(--ink);font-family:var(--sans)}
+#disp .tg:hover,#disp .rs:hover{background:var(--accwash2)}#disp .tg i{background:var(--line2);border-radius:999px}#disp .tg.on i{background:var(--acc)}
+#disp small{color:var(--muted)}
+#hud button{background:var(--sheet);border:1px solid var(--line2);box-shadow:var(--sh1);border-radius:999px;color:var(--ink);font-family:var(--sans)}
+body.immersive{background:var(--paper)!important}
+#stage{background:var(--ink2)}.pane,.pane iframe{background:var(--paper)}
+.ph{border-bottom:1px solid #0003;font-family:var(--sans);letter-spacing:.08em}
 </style><style id="dispcss"></style></head><body>
 <div class="console">
   <div class="brand"><span><i class="led" id="led"></i>POWER</span><b>STUDY-BOY 64-BIT</b><span class="stripes"><i style="background:#d23a56"></i><i style="background:#e0a21b"></i><i style="background:#3a8ad2"></i></span></div>
