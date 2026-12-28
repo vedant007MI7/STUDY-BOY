@@ -386,7 +386,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 $('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';
 async function api(u,o){const r=await fetch(u,o);return r}
 async function boot(n=0){let r;try{const res=await api('/api/me');if(!res.ok)throw new Error(res.status);r=await res.json()}catch(e){$('#led').classList.add('off');
-  if(n<40){$('#stat').textContent='WAKING UP THE SERVER…';await new Promise(f=>setTimeout(f,3000));return boot(n+1)}$('#stat').textContent='SERVER OFFLINE';return}
+  if(n<40){$('#stat').textContent='CONNECTING TO SERVER…';await new Promise(f=>setTimeout(f,3000));return boot(n+1)}$('#stat').textContent='SERVER OFFLINE';return}
  $('#led').classList.remove('off');me=r;if(!r.ok){$('#login').classList.remove('hidden');$('#menu').classList.add('hidden');setTimeout(()=>$('#pw').focus(),1700)}else{$('#login').classList.add('hidden');$('#menu').classList.remove('hidden');await load()}}
 async function load(){try{summary=await (await api('/api/summary')).json()}catch(e){}render();const tot=Object.values(summary).reduce((a,b)=>a+(b.keys||0),0);$('#stat').textContent=`DB CONNECTED · ${tot} SAVED ITEMS`}
 async function login(){const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});if(r.ok){sOk();$('#pw').value='';$('#err').textContent='';await boot()}else{sErr();$('#err').textContent=(await r.json()).error||'ERROR'}}
