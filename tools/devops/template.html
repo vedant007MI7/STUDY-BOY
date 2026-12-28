@@ -161,7 +161,7 @@ function pageAZ(){
   D.gl.forEach(g=>items.push({n:g[0],g:g[1]}));
   items.sort((a,b)=>a.n.toLowerCase().localeCompare(b.n.toLowerCase()));
   const by={};items.forEach(x=>{const L=(x.n[0]||'#').toUpperCase();(by[L]=by[L]||[]).push(x)});
-  let h=`<h1>🔤 A to Z</h1><p class="mut">Topics (blue) and glossary terms. ${items.length} entries.</p><div class="letters">${Object.keys(by).sort().map(L=>`<a href="#/az" data-l="${L}">${L}</a>`).join('')}</div>`;
+  let h=`<h1>🔤 A to Z</h1><p class="mut">Topics (highlighted) and glossary terms. ${items.length} entries.</p><div class="letters">${Object.keys(by).sort().map(L=>`<a href="#/az" data-l="${L}">${L}</a>`).join('')}</div>`;
   Object.keys(by).sort().forEach(L=>{h+=`<h2 id="L${L}">${L}</h2><div class="az">`+by[L].map(x=>x.id?`<a href="#/t/${x.id}"><b>${esc(x.n)}</b><span class="mut">${esc(x.s)}</span></a>`:`<a style="cursor:default"><b style="color:var(--mut)">${esc(x.n)}</b><span>${esc(x.g)}</span></a>`).join('')+`</div>`});
   $('#main').innerHTML=h;$$('.letters a').forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById('L'+a.dataset.l);el&&el.scrollIntoView({behavior:'smooth'})});
 }

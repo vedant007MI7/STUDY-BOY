@@ -1,0 +1,2005 @@
+=A oop-what
+:code py
+class Account:
+    def __init__(self):
+        self.__balance = 0                 # name-mangled: hidden by convention
+
+    def deposit(self, x):
+        if x <= 0:
+            raise ValueError("bad amount")
+        self.__balance += x
+
+    @property
+    def balance(self):
+        return self.__balance
+
+a = Account()
+a.deposit(100)
+print(a.balance)
+:end
+
+=A class-object
+:code py
+class Dog:
+    def __init__(self, name):
+        self.name = name
+
+    def bark(self):
+        return f"{self.name} says woof"
+
+d1, d2 = Dog("Rex"), Dog("Fido")
+print(d1.bark(), "|", d2.bark())
+print(d1.bark.__func__ is d2.bark.__func__)    # True: one function, shared by the class
+:end
+
+=A constructor
+:code py
+class Point:
+    def __init__(self, x=0, y=0):          # defaults stand in for overloading
+        self.x, self.y = x, y
+
+    @classmethod
+    def copy_of(cls, other):               # alternate constructor
+        return cls(other.x, other.y)
+
+    def __repr__(self):
+        return f"Point({self.x}, {self.y})"
+
+p = Point(2, 3)
+print(Point(), p, Point.copy_of(p))
+:end
+
+=A this-keyword
+:code py
+class Counter:
+    def __init__(self):
+        self.n = 0
+
+    def inc(self):                 # self is passed explicitly
+        self.n += 1
+        return self
+
+c = Counter().inc().inc()
+f = c.inc                          # a bound method remembers its object (unlike JS)
+f()
+print("bound method keeps self:", c.n)
+try:
+    Counter.inc()                  # through the class, you must pass an object
+except TypeError as e:
+    print("missing self ->", type(e).__name__)
+:end
+
+=A static-members
+:code py
+class IdGen:
+    _next = 1                      # class attribute: one copy, shared
+
+    @classmethod
+    def next(cls):
+        cls._next += 1
+        return cls._next - 1
+
+print(IdGen.next(), IdGen.next())
+:end
+
+=A access-modifiers
+:code py
+class Safe:
+    def __init__(self):
+        self.__code = 1234             # mangled to _Safe__code
+        self._hint = "convention only"
+
+    def check(self, x):
+        return x == self.__code
+
+s = Safe()
+print(s.check(1234), s._hint, hasattr(s, "__code"))    # not reachable by that name
+:end
+
+=A object-memory
+:code py
+import copy
+
+a = {"n": 1}
+b = a                      # two names, one object
+b["n"] = 99
+print(a["n"], a is b)
+c = copy.copy(a)           # shallow copy
+c["n"] = 5
+print(a["n"], c["n"])
+:end
+
+=A immutability
+:code py
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Money:
+    amt: int
+    cur: str
+
+    def add(self, other):                       # returns a new object
+        return Money(self.amt + other.amt, self.cur)
+
+    def __str__(self):
+        return f"{self.amt} {self.cur}"
+
+m = Money(5, "INR").add(Money(7, "INR"))
+print(m)
+try:
+    m.amt = 0
+except AttributeError as e:
+    print("frozen:", type(e).__name__)
+:end
+
+=A encapsulation
+:code py
+class BankAccount:
+    def __init__(self):
+        self._balance = 0
+
+    def deposit(self, x):
+        if x <= 0:
+            raise ValueError("positive only")
+        self._balance += x
+
+    def withdraw(self, x):
+        if x > self._balance:
+            raise ValueError("insufficient")
+        self._balance -= x
+
+    @property
+    def balance(self):             # read-only from outside
+        return self._balance
+
+acc = BankAccount()
+acc.deposit(100)
+acc.withdraw(30)
+print(acc.balance)
+:end
+
+=A abstraction
+:code py
+from abc import ABC, abstractmethod
+
+class Notifier(ABC):
+    @abstractmethod
+    def send(self, msg): ...
+
+class Email(Notifier):
+    def send(self, msg):
+        print("EMAIL:", msg)
+
+class Sms(Notifier):
+    def send(self, msg):
+        print("SMS:", msg)
+
+def alert_user(notifier: Notifier, msg):
+    notifier.send(msg)             # knows only the abstraction
+
+alert_user(Email(), "hi")
+alert_user(Sms(), "hi")
+:end
+
+=A inheritance
+:code py
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def speak(self):
+        return f"{self.name} makes a sound"
+
+class Dog(Animal):
+    def speak(self):
+        return super().speak() + ": woof"
+
+print(Dog("Rex").speak(), isinstance(Dog("x"), Animal))
+:end
+
+=A polymorphism
+:code py
+import math
+
+class Shape:
+    def area(self):
+        return 0
+
+class Circle(Shape):
+    def __init__(self, r):
+        self.r = r
+
+    def area(self):
+        return round(math.pi * self.r ** 2, 2)
+
+class Rect(Shape):
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+
+    def area(self):
+        return self.w * self.h
+
+for s in (Circle(1), Rect(2, 3)):
+    print(type(s).__name__, s.area())
+:end
+
+=A abstract-interface
+:code py
+from abc import ABC, abstractmethod
+from typing import Protocol
+
+class Report(ABC):                       # abstract base with a template method
+    def render(self):
+        return self.header() + self.body()
+
+    def header(self):
+        return "[REPORT] "
+
+    @abstractmethod
+    def body(self): ...
+
+class Exportable(Protocol):              # an interface by shape (duck typing)
+    def export(self) -> str: ...
+
+class Sales(Report):
+    def body(self):
+        return "sales 42"
+
+    def export(self):
+        return "csv"
+
+print(Sales().render())
+print(Sales().export())
+try:
+    Report()
+except TypeError:
+    print("abstract: cannot instantiate Report")
+:end
+
+=A method-overriding
+:code py
+class Base:
+    def hello(self):
+        return "base"
+
+    def run(self):
+        return self.hello()
+
+class Child(Base):
+    def hello(self):
+        return "child"
+
+print(Child().run())        # child: looked up on the real object
+:end
+
+=A final-sealed
+:code py
+from types import MappingProxyType
+from typing import final
+
+settings = MappingProxyType({"a": 1})      # read-only view
+try:
+    settings["a"] = 2
+except TypeError:
+    print("read-only")
+print(settings["a"])
+
+@final                                     # a type checker rejects subclasses
+class Token:
+    pass
+
+class Locked:
+    def __init_subclass__(cls, **kwargs):  # enforced at run time
+        raise TypeError("no subclassing")
+
+try:
+    class Child(Locked):
+        pass
+except TypeError as e:
+    print(e)
+:end
+
+=A getters-setters
+:code py
+class Temp:
+    def __init__(self):
+        self._c = 0
+
+    @property
+    def f(self):                    # computed on read
+        return self._c * 9 / 5 + 32
+
+    @property
+    def c(self):
+        return self._c
+
+    @c.setter
+    def c(self, v):                 # validated on write
+        if v < -273.15:
+            raise ValueError("below absolute zero")
+        self._c = v
+
+t = Temp()
+t.c = 100
+print(t.f)
+:end
+
+=A nested-inner
+:code py
+def make_counter():
+    class _Counter:                 # class defined inside a function
+        def __init__(self):
+            self.n = 0
+
+        def inc(self):
+            self.n += 1
+            return self.n
+
+    return _Counter()
+
+c = make_counter()
+c.inc()
+print(c.inc())
+:end
+
+=A generics
+:code py
+from typing import Generic, TypeVar
+
+T = TypeVar("T")
+
+class Box(Generic[T]):                  # hints only: a type checker reads them
+    def __init__(self, value: T) -> None:
+        self._value = value
+
+    def get(self) -> T:
+        return self._value
+
+class TypedBox:                         # run-time check, when you need one
+    def __init__(self, kind, value):
+        if not isinstance(value, kind):
+            raise TypeError(f"want {kind.__name__}")
+        self.value = value
+
+print(Box[int](5).get())
+try:
+    TypedBox(int, "x")
+except TypeError as e:
+    print(e)
+:end
+
+=A enums
+:code py
+from enum import Enum
+
+class Status(Enum):
+    ACTIVE = True
+    BLOCKED = False
+
+    @property
+    def can_login(self):
+        return self.value
+
+print(Status.ACTIVE.can_login, Status.BLOCKED.name)
+:end
+
+=A method-chaining
+:code py
+class Query:
+    def __init__(self):
+        self._parts = []
+
+    def select(self, cols):
+        self._parts.append("SELECT " + cols)
+        return self
+
+    def from_(self, table):
+        self._parts.append("FROM " + table)
+        return self
+
+    def __str__(self):
+        return " ".join(self._parts)
+
+print(Query().select("*").from_("users"))
+:end
+
+=A equality-hash
+:code py
+class P:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __eq__(self, other):
+        return isinstance(other, P) and (self.x, self.y) == (other.x, other.y)
+
+    def __hash__(self):                # must agree with __eq__
+        return hash((self.x, self.y))
+
+a, b = P(1, 2), P(1, 2)
+print(a is b, a == b)
+m = {a: "found"}
+print(m.get(b))
+:end
+
+=A copying-cloning
+:code py
+import copy
+
+a = {"n": {"v": 1}}
+shallow, deep = copy.copy(a), copy.deepcopy(a)
+a["n"]["v"] = 2
+print(shallow["n"]["v"], deep["n"]["v"])
+:end
+
+=A destructor-gc
+:code py
+class Res:
+    def __enter__(self):
+        print("open")
+        return self
+
+    def __exit__(self, *exc):
+        print("close")            # runs even when the block raises
+        return False
+
+try:
+    with Res():                   # deterministic clean-up; __del__ is not reliable
+        raise RuntimeError("boom")
+except RuntimeError:
+    print("handled")
+:end
+
+=A operator-overloading
+:code py
+class V:
+    def __init__(self, n):
+        self.n = n
+
+    def __add__(self, other):
+        return V(self.n + other.n)
+
+    def __repr__(self):
+        return f"V({self.n})"
+
+print((V(2) + V(3)).n)
+:end
+
+=A multiple-inheritance
+:code py
+class Animal:
+    def __init__(self, name):
+        self.name = name
+
+class Flyer:
+    def fly(self):
+        return f"{self.name} flies"
+
+class Swimmer:
+    def swim(self):
+        return f"{self.name} swims"
+
+class Duck(Animal, Flyer, Swimmer):
+    pass
+
+d = Duck("Donald")
+print(d.fly(), "/", d.swim())
+print([c.__name__ for c in Duck.__mro__])     # method resolution order
+:end
+
+=A mixins-traits
+:code py
+import json
+
+class SerializableMixin:
+    def serialize(self):
+        return json.dumps(vars(self))
+
+class ComparableMixin:
+    def compare_to(self, other):
+        return self.v - other.v
+
+class Item:
+    def __init__(self, v):
+        self.v = v
+
+class Smart(ComparableMixin, SerializableMixin, Item):
+    pass
+
+x, y = Smart(3), Smart(9)
+print(x.compare_to(y), x.serialize())
+:end
+
+=A exceptions-oop
+:code py
+class InsufficientFunds(Exception):
+    def __init__(self, need):
+        super().__init__(f"need {need} more")
+        self.need = need
+
+try:
+    raise InsufficientFunds(30)
+except InsufficientFunds as e:
+    print(type(e).__name__, e.need)
+:end
+
+=A assoc-agg-comp
+:code py
+class Engine:
+    pass
+
+class Car:
+    def __init__(self):
+        self.engine = Engine()       # composition: the car creates and owns it
+
+class Driver:
+    def __init__(self, car):
+        self.car = car               # association: the car is passed in
+
+print(isinstance(Driver(Car()).car.engine, Engine))
+:end
+
+=A composition-over-inheritance
+:code py
+class CanFly:
+    def fly(self, name):
+        return f"{name} flies"
+
+class CanSwim:
+    def swim(self, name):
+        return f"{name} swims"
+
+class Duck:
+    def __init__(self, name, flyer, swimmer):      # has-a, not is-a
+        self.name, self._flyer, self._swimmer = name, flyer, swimmer
+
+    def fly(self):
+        return self._flyer.fly(self.name)
+
+    def swim(self):
+        return self._swimmer.swim(self.name)
+
+d = Duck("Donald", CanFly(), CanSwim())
+print(d.fly(), d.swim())
+:end
+
+=A dependency-injection
+:code py
+class UserService:
+    def __init__(self, repo, mailer):        # dependencies come in from outside
+        self.repo, self.mailer = repo, mailer
+
+    def signup(self, user):
+        self.repo.save(user)
+        self.mailer.send("welcome " + user)
+        return "ok"
+
+class FakeRepo:
+    def save(self, user):
+        print("saved", user)
+
+class FakeMail:
+    def send(self, message):
+        print("mail", message)
+
+print(UserService(FakeRepo(), FakeMail()).signup("asha"))
+:end
+
+=A srp
+:code py
+class Invoice:                                  # only knows its own maths
+    def __init__(self, items):
+        self.items = items
+
+    def total(self):
+        return sum(price for _, price in self.items)
+
+class InvoicePrinter:                           # formatting split out
+    def render(self, invoice):
+        return f"TOTAL {invoice.total()}"
+
+class InvoiceRepo:                              # persistence split out
+    def save(self, invoice):
+        print("saved", invoice.total())
+
+invoice = Invoice([("a", 10), ("b", 5)])
+print(InvoicePrinter().render(invoice))
+InvoiceRepo().save(invoice)
+:end
+
+=A ocp
+:code py
+discounts = {                        # add entries; price() never changes
+    "none": lambda p: p,
+    "student": lambda p: p * 0.9,
+    "festive": lambda p: p * 0.8,
+}
+
+def price(p, kind):
+    return discounts[kind](p)
+
+discounts["vip"] = lambda p: p * 0.7
+print(price(100, "vip"))
+:end
+
+=A lsp
+:code py
+class Rect:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+
+    def set_w(self, w):
+        self.w = w
+
+    def set_h(self, h):
+        self.h = h
+
+    def area(self):
+        return self.w * self.h
+
+class Square(Rect):
+    def set_w(self, w):
+        self.w = self.h = w
+
+    def set_h(self, h):
+        self.w = self.h = h
+
+def grow(r):
+    r.set_w(5)
+    r.set_h(4)
+    return r.area()
+
+print(grow(Rect(1, 1)), grow(Square(1, 1)))    # 20 vs 16: Square breaks the contract
+:end
+
+=A isp
+:code py
+from typing import Protocol
+
+class Workable(Protocol):
+    def work(self) -> str: ...
+
+class Feedable(Protocol):
+    def eat(self) -> str: ...
+
+class Human:
+    def work(self):
+        return "human works"
+
+    def eat(self):
+        return "human eats"
+
+class Robot:                        # satisfies Workable without any eat()
+    def work(self):
+        return "robot works"
+
+print(Human().work(), Robot().work())
+:end
+
+=A dip
+:code py
+class OrderService:
+    def __init__(self, repo):          # any object with save() will do
+        self.repo = repo
+
+    def place(self, order):
+        self.repo.save(order)
+        return "placed"
+
+class MemRepo:
+    def save(self, order):
+        print("mem", order)
+
+class DbRepo:
+    def save(self, order):
+        print("db", order)
+
+a = OrderService(MemRepo()).place(1)
+b = OrderService(DbRepo()).place(2)
+print(a, b)
+:end
+
+=A js-factory-closure
+:code py
+def make_counter():
+    n = 0
+
+    def inc():
+        nonlocal n              # rebind the enclosing variable
+        n += 1
+        return n
+
+    return inc                  # n is reachable only through inc
+
+inc = make_counter()
+inc()
+print(inc())
+:end
+
+=A js-duck-instanceof
+:code py
+class Duck:
+    def quack(self):
+        return "Quack"
+
+class Robot:
+    def quack(self):
+        return "beep-quack"
+
+def make_it_quack(thing):                      # duck typing: ask for the behaviour
+    quack = getattr(thing, "quack", None)
+    return quack() if callable(quack) else "cannot"
+
+print(make_it_quack(Duck()), make_it_quack(Robot()), make_it_quack(object()))
+:end
+
+=A js-symbols-protocols
+:code py
+class Range:
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def __iter__(self):              # the iterator protocol
+        for i in range(self.a, self.b + 1):
+            yield i
+
+print(list(Range(1, 5)))
+:end
+
+=A pat-singleton
+:code py
+class Config:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance.env = "prod"
+        return cls._instance
+
+print(Config() is Config())
+# in everyday Python, a module-level object is the usual singleton
+:end
+
+=A pat-factory
+:code py
+class Circle:
+    def draw(self):
+        return "circle"
+
+class Square:
+    def draw(self):
+        return "square"
+
+SHAPES = {"circle": Circle, "square": Square}
+
+def create(kind):
+    if kind not in SHAPES:
+        raise ValueError("unknown")
+    return SHAPES[kind]()
+
+print(create("square").draw())
+:end
+
+=A pat-abstract-factory
+:code py
+class WinUI:                         # one factory per family
+    def button(self):
+        return "WinButton"
+
+    def checkbox(self):
+        return "WinCheckbox"
+
+class MacUI:
+    def button(self):
+        return "MacButton"
+
+    def checkbox(self):
+        return "MacCheckbox"
+
+def render(ui):
+    return ui.button() + "+" + ui.checkbox()
+
+print(render(WinUI()), render(MacUI()))
+:end
+
+=A pat-builder
+:code py
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Pizza:
+    size: str
+    toppings: tuple
+
+class PizzaBuilder:
+    def __init__(self):
+        self._size, self._toppings = "M", []
+
+    def size(self, s):
+        self._size = s
+        return self
+
+    def add(self, topping):
+        self._toppings.append(topping)
+        return self
+
+    def build(self):
+        if not self._toppings:
+            raise ValueError("need a topping")
+        return Pizza(self._size, tuple(self._toppings))
+
+print(PizzaBuilder().size("L").add("olives").add("corn").build())
+# keyword arguments often make a builder unnecessary in Python
+:end
+
+=A pat-prototype
+:code py
+import copy
+
+template = {"type": "orc", "hp": 100, "gear": {"weapon": "axe"}}
+
+def make():
+    return copy.deepcopy(template)
+
+o1 = make()
+o1["gear"]["weapon"] = "club"
+print(o1["gear"]["weapon"], template["gear"]["weapon"])
+:end
+
+=A pat-adapter
+:code py
+class OldPrinter:
+    def print_text(self, text):
+        return "OLD:" + text
+
+class PrinterAdapter:                  # exposes the method our code expects
+    def __init__(self, old):
+        self.old = old
+
+    def print(self, message):
+        return self.old.print_text(message)
+
+print(PrinterAdapter(OldPrinter()).print("hello"))
+:end
+
+=A pat-decorator
+:code py
+class Coffee:
+    def cost(self):
+        return 50
+
+    def desc(self):
+        return "coffee"
+
+class AddOn:                              # wraps something with the same methods
+    def __init__(self, base):
+        self.base = base
+
+class Milk(AddOn):
+    def cost(self):
+        return self.base.cost() + 10
+
+    def desc(self):
+        return self.base.desc() + "+milk"
+
+class Sugar(AddOn):
+    def cost(self):
+        return self.base.cost() + 5
+
+    def desc(self):
+        return self.base.desc() + "+sugar"
+
+c = Sugar(Milk(Coffee()))
+print(c.cost(), c.desc())
+:end
+
+=A pat-facade
+:code py
+class Payment:
+    def pay(self):
+        return "paid"
+
+class Seats:
+    def hold(self):
+        return "held"
+
+class Mail:
+    def send(self):
+        return "mailed"
+
+class BookingFacade:                    # one simple call over three subsystems
+    def __init__(self):
+        self.payment, self.seats, self.mail = Payment(), Seats(), Mail()
+
+    def book(self):
+        return ",".join([self.seats.hold(), self.payment.pay(), self.mail.send()])
+
+print(BookingFacade().book())
+:end
+
+=A pat-proxy
+:code py
+class Real:
+    secret = "xyz"
+    public = "hi"
+
+class Guarded:
+    def __init__(self, real):
+        self._real = real
+
+    def __getattr__(self, name):        # runs for names the proxy does not have itself
+        if name == "secret":
+            raise PermissionError("denied")
+        return getattr(self._real, name)
+
+g = Guarded(Real())
+print(g.public)
+try:
+    g.secret
+except PermissionError as e:
+    print(e)
+:end
+
+=A pat-composite
+:code py
+class File:
+    def __init__(self, name, size):
+        self.name, self._size = name, size
+
+    def size(self):
+        return self._size
+
+class Folder:
+    def __init__(self):
+        self.children = []
+
+    def add(self, node):
+        self.children.append(node)
+        return self
+
+    def size(self):                      # same method as File
+        return sum(child.size() for child in self.children)
+
+root = Folder().add(File("a", 10)).add(Folder().add(File("b", 5)))
+print(root.size())
+:end
+
+=A pat-bridge
+:code py
+class Red:
+    def fill(self):
+        return "red"
+
+class Blue:
+    def fill(self):
+        return "blue"
+
+class Shape:
+    def __init__(self, color):       # the two hierarchies vary independently
+        self.color = color
+
+class Circle(Shape):
+    def draw(self):
+        return self.color.fill() + " circle"
+
+print(Circle(Blue()).draw())
+:end
+
+=A pat-flyweight
+:code py
+from functools import cache
+
+@cache                              # one shared object per character
+def glyph(ch):
+    return {"ch": ch, "shape": "shape-" + ch}
+
+same = glyph("a") is glyph("a")
+print(same, glyph.cache_info().currsize)
+:end
+
+=A pat-strategy
+:code py
+strategies = {
+    "cash": lambda a: f"cash {a}",
+    "upi": lambda a: f"upi {a}",
+    "card": lambda a: f"card {a * 1.02:g}",
+}
+
+class Checkout:
+    def __init__(self, strategy):
+        self.strategy = strategy
+
+    def pay(self, amount):
+        return self.strategy(amount)
+
+print(Checkout(strategies["upi"]).pay(100), Checkout(strategies["card"]).pay(100))
+:end
+
+=A pat-observer
+:code py
+class Subject:
+    def __init__(self):
+        self._subscribers = []
+
+    def subscribe(self, fn):
+        self._subscribers.append(fn)
+        return lambda: self._subscribers.remove(fn)     # "unsubscribe"
+
+    def notify(self, value):
+        for fn in list(self._subscribers):
+            fn(value)
+
+s = Subject()
+off = s.subscribe(lambda v: print("got", v))
+s.notify(1)
+off()
+s.notify(2)
+:end
+
+=A pat-command
+:code py
+class Light:
+    on = False
+
+class TurnOn:
+    def __init__(self, light):
+        self.light = light
+
+    def execute(self):
+        self.light.on = True
+
+    def undo(self):
+        self.light.on = False
+
+light, history = Light(), []
+command = TurnOn(light)
+command.execute()
+history.append(command)
+print(light.on)
+history.pop().undo()
+print(light.on)
+:end
+
+=A pat-state
+:code py
+class Idle:
+    def insert(self, machine):
+        machine.state = Ready()
+        return "coin in"
+
+    def press(self, machine):
+        return "insert coin first"
+
+class Ready:
+    def insert(self, machine):
+        return "already paid"
+
+    def press(self, machine):
+        machine.state = Idle()
+        return "dispensed"
+
+class Machine:
+    def __init__(self):
+        self.state = Idle()
+
+    def insert(self):
+        return self.state.insert(self)     # behaviour follows the current state
+
+    def press(self):
+        return self.state.press(self)
+
+m = Machine()
+print(m.press(), m.insert(), m.press())
+:end
+
+=A pat-template
+:code py
+from abc import ABC, abstractmethod
+
+class Meal(ABC):
+    def make(self):                      # the fixed skeleton
+        return " > ".join([self.prep(), self.cook(), "serve"])
+
+    def prep(self):                      # may be overridden
+        return "wash"
+
+    @abstractmethod
+    def cook(self): ...                  # must be supplied
+
+class Pasta(Meal):
+    def cook(self):
+        return "boil"
+
+print(Pasta().make())
+:end
+
+=A pat-iterator
+:code py
+class Tree:
+    def __init__(self, v, left=None, right=None):
+        self.v, self.left, self.right = v, left, right
+
+    def __iter__(self):                  # in-order, lazily
+        if self.left:
+            yield from self.left
+        yield self.v
+        if self.right:
+            yield from self.right
+
+print(list(Tree(2, Tree(1), Tree(3))))
+:end
+
+=A pat-chain
+:code py
+def chain(*handlers):
+    def handle(request):
+        for h in handlers:
+            result = h(request)
+            if result:
+                return result
+        return "unhandled"
+    return handle
+
+def auth(r):
+    return None if r.get("user") else "denied"
+
+def rate(r):
+    return "slow down" if r["n"] > 3 else None
+
+def app(r):
+    return "ok " + r["user"]
+
+pipeline = chain(auth, rate, app)
+print(pipeline({"user": "x", "n": 1}), pipeline({"n": 1}))
+:end
+
+=A pat-mediator
+:code py
+class ChatRoom:                          # users talk through the room, not to each other
+    def __init__(self):
+        self.users = []
+
+    def join(self, user):
+        self.users.append(user)
+
+    def say(self, sender, message):
+        for user in self.users:
+            if user is not sender:
+                user.hear(sender.name, message)
+
+class User:
+    def __init__(self, name):
+        self.name = name
+
+    def hear(self, sender, message):
+        print(self.name, "heard", sender + ":", message)
+
+room, a, b = ChatRoom(), User("A"), User("B")
+room.join(a)
+room.join(b)
+room.say(a, "hi")
+:end
+
+=A pat-visitor
+:code py
+class Num:
+    def __init__(self, v):
+        self.v = v
+
+    def accept(self, visitor):
+        return visitor.num(self.v)
+
+class Add:
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def accept(self, visitor):
+        return visitor.add(self.a, self.b)
+
+class Evaluate:                           # a new operation = a new visitor
+    def num(self, v):
+        return v
+
+    def add(self, a, b):
+        return a.accept(self) + b.accept(self)
+
+class Show:
+    def num(self, v):
+        return str(v)
+
+    def add(self, a, b):
+        return f"({a.accept(self)}+{b.accept(self)})"
+
+tree = Add(Num(1), Add(Num(2), Num(3)))
+print(tree.accept(Evaluate()), tree.accept(Show()))
+:end
+
+=A pat-memento
+:code py
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Memento:                       # an opaque snapshot
+    text: str
+
+class Editor:
+    def __init__(self):
+        self.text = ""
+
+    def type(self, s):
+        self.text += s
+
+    def save(self):
+        return Memento(self.text)
+
+    def restore(self, memento):
+        self.text = memento.text
+
+editor, history = Editor(), []
+editor.type("abc")
+history.append(editor.save())
+editor.type("def")
+editor.restore(history.pop())
+print(editor.text)
+:end
+
+=A pat-others
+:code py
+class NullLogger:                    # null object: does nothing, so no None checks
+    def log(self, message):
+        pass
+
+class Service:
+    def __init__(self, logger=None):
+        self.logger = logger or NullLogger()
+
+    def run(self):
+        self.logger.log("run")
+        return "done"
+
+print(Service().run())
+:end
+
+=A lld-parking
+:code py
+import itertools
+import time
+
+class Slot:
+    def __init__(self, slot_id, kind):
+        self.id, self.kind, self.taken = slot_id, kind, False
+
+class Lot:
+    def __init__(self, slots):
+        self.slots, self.tickets, self._ids = slots, {}, itertools.count(1)
+
+    def park(self, plate, kind):
+        slot = next((s for s in self.slots if not s.taken and s.kind == kind), None)
+        if slot is None:
+            raise RuntimeError("full")
+        slot.taken = True
+        ticket = {"id": next(self._ids), "plate": plate, "slot": slot.id, "at": time.time()}
+        self.tickets[ticket["id"]] = ticket
+        return ticket
+
+    def leave(self, ticket_id):
+        ticket = self.tickets.pop(ticket_id)
+        next(s for s in self.slots if s.id == ticket["slot"]).taken = False
+        return "fee 20"
+
+lot = Lot([Slot(1, "car"), Slot(2, "car")])
+t = lot.park("KA01", "car")
+print(t["slot"], lot.leave(t["id"]))
+:end
+
+=A lld-tictactoe-chess
+:code py
+class Game:
+    def __init__(self, n=3):
+        self.n, self.turn, self.cells = n, 0, set()
+        self.rows = [[0] * n for _ in range(2)]     # counts per player: O(1) win check
+        self.cols = [[0] * n for _ in range(2)]
+        self.diag, self.anti = [0, 0], [0, 0]
+
+    def play(self, i, j):
+        if (i, j) in self.cells:
+            raise ValueError("taken")
+        self.cells.add((i, j))
+        p, n = self.turn, self.n
+        self.rows[p][i] += 1
+        self.cols[p][j] += 1
+        if i == j:
+            self.diag[p] += 1
+        if i + j == n - 1:
+            self.anti[p] += 1
+        won = n in (self.rows[p][i], self.cols[p][j], self.diag[p], self.anti[p])
+        self.turn ^= 1
+        return f"player {p} wins" if won else "continue"
+
+g = Game()
+for move in [(0, 0), (1, 0), (0, 1), (1, 1)]:
+    g.play(*move)
+print(g.play(0, 2))
+:end
+
+=A lldc-parking
+:code py
+import itertools
+import math
+from dataclasses import dataclass
+
+@dataclass
+class Slot:
+    id: int
+    kind: str
+    free: bool = True
+
+@dataclass(frozen=True)
+class Ticket:
+    id: int
+    plate: str
+    slot: int
+    entered: int
+
+class FirstFree:                            # allocation strategy
+    def pick(self, slots, kind):
+        return next((s for s in slots if s.free and s.kind == kind), None)
+
+class Hourly:                               # pricing strategy
+    def __init__(self, rate):
+        self.rate = rate
+
+    def fee(self, minutes):
+        return max(1, math.ceil(minutes / 60)) * self.rate
+
+class ParkingLot:
+    def __init__(self, slots, allocator, pricing):
+        self.slots, self.allocator, self.pricing = slots, allocator, pricing
+        self.tickets, self._ids = {}, itertools.count(1)
+
+    def park(self, plate, kind, now):
+        slot = self.allocator.pick(self.slots, kind)
+        if slot is None:
+            raise RuntimeError(f"no free {kind} slot")
+        slot.free = False
+        ticket = Ticket(next(self._ids), plate, slot.id, now)
+        self.tickets[ticket.id] = ticket
+        return ticket
+
+    def unpark(self, ticket_id, now):
+        ticket = self.tickets.pop(ticket_id, None)
+        if ticket is None:
+            raise KeyError("bad ticket")
+        next(s for s in self.slots if s.id == ticket.slot).free = True
+        return self.pricing.fee((now - ticket.entered) / 60000)
+
+lot = ParkingLot([Slot(1, "car"), Slot(2, "car"), Slot(3, "bike")], FirstFree(), Hourly(20))
+t = lot.park("KA01", "car", 0)
+print("ticket", t.id, "slot", t.slot, "fee", lot.unpark(t.id, 90 * 60000))
+try:
+    lot.park("A", "truck", 0)
+except RuntimeError as e:
+    print(e)
+:end
+
+=A lldc-vending
+:code py
+class Item:
+    def __init__(self, name, price, qty):
+        self.name, self.price, self.qty = name, price, qty
+
+class Idle:
+    def insert(self, m, coin):
+        m.balance += coin
+        m.state = HasMoney()
+        return f"inserted {coin}"
+
+    def select(self, m, code):
+        return "insert money first"
+
+    def cancel(self, m):
+        return "nothing to refund"
+
+class HasMoney:
+    def insert(self, m, coin):
+        m.balance += coin
+        return f"balance {m.balance}"
+
+    def select(self, m, code):
+        item = m.items.get(code)
+        if item is None or item.qty == 0:
+            return "sold out"
+        if m.balance < item.price:
+            return f"need {item.price - m.balance} more"
+        item.qty -= 1
+        change, m.balance = m.balance - item.price, 0
+        m.state = Idle()
+        return f"dispensed {item.name}" + (f", change {change}" if change else "")
+
+    def cancel(self, m):
+        refund, m.balance = m.balance, 0
+        m.state = Idle()
+        return f"refund {refund}"
+
+class Machine:
+    def __init__(self):
+        self.balance, self.state = 0, Idle()
+        self.items = {"A1": Item("Chips", 20, 1), "B1": Item("Cola", 35, 5)}
+
+    def insert(self, coin):
+        return self.state.insert(self, coin)
+
+    def select(self, code):
+        return self.state.select(self, code)
+
+    def cancel(self):
+        return self.state.cancel(self)
+
+m = Machine()
+print(m.select("A1"), m.insert(10), m.select("A1"), m.insert(15),
+      m.select("A1"), m.insert(50), m.select("A1"), sep=" | ")
+:end
+
+=A lldc-lru
+:code py
+class Node:
+    def __init__(self, key=None, value=None):
+        self.key, self.value = key, value
+        self.prev = self.next = None
+
+class LRU:
+    def __init__(self, capacity):
+        self.capacity, self.map = capacity, {}
+        self.head, self.tail = Node(), Node()          # sentinels
+        self.head.next, self.tail.prev = self.tail, self.head
+
+    def _unlink(self, x):
+        x.prev.next, x.next.prev = x.next, x.prev
+
+    def _to_front(self, x):
+        x.prev, x.next = self.head, self.head.next
+        self.head.next.prev = x
+        self.head.next = x
+
+    def get(self, key):
+        x = self.map.get(key)
+        if x is None:
+            return -1
+        self._unlink(x)
+        self._to_front(x)
+        return x.value
+
+    def put(self, key, value):
+        x = self.map.get(key)
+        if x:
+            x.value = value
+            self._unlink(x)
+            self._to_front(x)
+            return
+        if len(self.map) == self.capacity:
+            last = self.tail.prev
+            self._unlink(last)
+            del self.map[last.key]
+        x = self.map[key] = Node(key, value)
+        self._to_front(x)
+
+# shortcut in real code: collections.OrderedDict with move_to_end and popitem(last=False)
+c = LRU(2)
+c.put(1, "a")
+c.put(2, "b")
+c.get(1)
+c.put(3, "c")
+print(c.get(2), c.get(1), c.get(3))
+:end
+
+=A lldc-ratelimiter
+:code py
+from collections import defaultdict, deque
+
+class TokenBucket:
+    def __init__(self, capacity, per_second, clock):
+        self.capacity, self.rate, self.clock = capacity, per_second, clock   # clock is injected
+        self.buckets = {}
+
+    def allow(self, key):
+        now = self.clock()
+        tokens, last = self.buckets.get(key, (self.capacity, now))
+        tokens = min(self.capacity, tokens + (now - last) / 1000 * self.rate)
+        ok = tokens >= 1
+        self.buckets[key] = (tokens - 1 if ok else tokens, now)
+        return ok
+
+class SlidingLog:
+    def __init__(self, limit, window_ms, clock):
+        self.limit, self.window, self.clock = limit, window_ms, clock
+        self.logs = defaultdict(deque)
+
+    def allow(self, key):
+        now, q = self.clock(), self.logs[key]
+        while q and now - q[0] >= self.window:
+            q.popleft()
+        if len(q) >= self.limit:
+            return False
+        q.append(now)
+        return True
+
+time_ms = 0
+
+def clock():
+    return time_ms
+
+tb, sl = TokenBucket(2, 1, clock), SlidingLog(2, 1000, clock)
+print([tb.allow("u") for _ in range(3)], [sl.allow("u") for _ in range(3)])
+time_ms = 1100
+print(tb.allow("u"), sl.allow("u"))
+:end
+
+=A lldc-splitwise
+:code py
+def equal(amount, users):                     # split strategies are just functions
+    return {u: amount / len(users) for u in users}
+
+def percent(pct):
+    return lambda amount, users: {u: amount * pct[u] / 100 for u in users}
+
+class Ledger:
+    def __init__(self):
+        self.net = {}                         # + is owed, - owes
+
+    def add(self, payer, amount, users, split=equal):
+        self.net[payer] = self.net.get(payer, 0) + amount
+        for user, share in split(amount, users).items():
+            self.net[user] = self.net.get(user, 0) - share
+
+    def settle(self):                         # greedy: biggest debtor pays biggest creditor
+        creditors = [[u, b] for u, b in self.net.items() if b > 0.005]
+        debtors = [[u, -b] for u, b in self.net.items() if b < -0.005]
+        out = []
+        while creditors and debtors:
+            creditors.sort(key=lambda x: -x[1])
+            debtors.sort(key=lambda x: -x[1])
+            amount = min(creditors[0][1], debtors[0][1])
+            out.append(f"{debtors[0][0]} pays {creditors[0][0]} {amount:.2f}")
+            creditors[0][1] -= amount
+            debtors[0][1] -= amount
+            if creditors[0][1] < 0.005:
+                creditors.pop(0)
+            if debtors[0][1] < 0.005:
+                debtors.pop(0)
+        return out
+
+ledger = Ledger()
+ledger.add("A", 300, ["A", "B", "C"])
+ledger.add("B", 90, ["A", "B", "C"], percent({"A": 50, "B": 30, "C": 20}))
+print(ledger.settle())
+:end
+
+=A lldc-elevator
+:code py
+class Elevator:
+    def __init__(self):
+        self.floor, self.dir = 0, 0             # dir: 1 up, -1 down, 0 idle
+        self.up, self.down = set(), set()
+
+    def add(self, f):
+        if f > self.floor:
+            self.up.add(f)
+        elif f < self.floor:
+            self.down.add(f)
+
+    def cost(self, f):                          # lower is better
+        if self.dir == 0:
+            return abs(f - self.floor)
+        if self.dir == 1 and f >= self.floor:
+            return f - self.floor
+        if self.dir == -1 and f <= self.floor:
+            return self.floor - f
+        return 100 + abs(f - self.floor)        # has to turn around first
+
+    def step(self):
+        if self.dir == 0:
+            self.dir = 1 if self.up else -1 if self.down else 0
+        if self.dir == 1:
+            if not any(f >= self.floor for f in self.up):
+                self.dir = -1 if self.down else 0
+                return
+            self.floor += 1
+            self.up.discard(self.floor)
+        elif self.dir == -1:
+            if not any(f <= self.floor for f in self.down):
+                self.dir = 1 if self.up else 0
+                return
+            self.floor -= 1
+            self.down.discard(self.floor)
+
+class Controller:
+    def __init__(self, n):
+        self.lifts = [Elevator() for _ in range(n)]
+
+    def request(self, f):
+        best = min(range(len(self.lifts)), key=lambda i: self.lifts[i].cost(f))
+        self.lifts[best].add(f)
+        return best
+
+    def tick(self):
+        for lift in self.lifts:
+            lift.step()
+
+c = Controller(2)
+print("assigned to", c.request(3), c.request(1))
+for _ in range(6):
+    c.tick()
+print([lift.floor for lift in c.lifts])
+:end
+
+=A lldc-bookmyshow
+:code py
+AVAILABLE, LOCKED, BOOKED = "AVAILABLE", "LOCKED", "BOOKED"
+
+class Show:
+    TTL = 5000
+
+    def __init__(self, seats):
+        self.seats = {s: {"status": AVAILABLE, "by": None, "until": 0} for s in seats}
+
+    def _expire(self, now):                     # abandoned locks free themselves
+        for seat in self.seats.values():
+            if seat["status"] == LOCKED and seat["until"] <= now:
+                seat.update(status=AVAILABLE, by=None)
+
+    def lock(self, ids, user, now):
+        self._expire(now)
+        if any(self.seats[i]["status"] != AVAILABLE for i in ids):    # all or nothing
+            return False
+        for i in ids:
+            self.seats[i].update(status=LOCKED, by=user, until=now + self.TTL)
+        return True
+
+    def confirm(self, ids, user, now):
+        self._expire(now)
+        if any(self.seats[i]["status"] != LOCKED or self.seats[i]["by"] != user for i in ids):
+            return False
+        for i in ids:
+            self.seats[i]["status"] = BOOKED
+        return True
+
+show = Show(["A1", "A2", "A3"])
+print(show.lock(["A1", "A2"], "u1", 0), show.lock(["A2", "A3"], "u2", 100), show.confirm(["A1", "A2"], "u1", 200))
+print(show.lock(["A3"], "u2", 300))
+:end
+
+=A lldc-library
+:code py
+from collections import Counter
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Book:
+    isbn: str
+    title: str
+
+@dataclass
+class Copy:
+    id: str
+    book: Book
+    out: bool = False
+
+class Library:
+    LIMIT, FINE_PER_DAY = 2, 5
+
+    def __init__(self):
+        self.copies, self.loans, self.counts = [], {}, Counter()
+
+    def add(self, copy):
+        self.copies.append(copy)
+
+    def borrow(self, member, isbn, day):
+        if self.counts[member] >= self.LIMIT:
+            raise RuntimeError("limit reached")
+        copy = next((c for c in self.copies if c.book.isbn == isbn and not c.out), None)
+        if copy is None:
+            raise RuntimeError("no copy available")
+        copy.out = True
+        self.loans[copy.id] = (member, day + 14)
+        self.counts[member] += 1
+        return copy.id
+
+    def give_back(self, copy_id, day):
+        member, due = self.loans.pop(copy_id)
+        next(c for c in self.copies if c.id == copy_id).out = False
+        self.counts[member] -= 1
+        return max(0, day - due) * self.FINE_PER_DAY
+
+lib, book = Library(), Book("111", "Clean Code")
+lib.add(Copy("c1", book))
+lib.add(Copy("c2", book))
+loan_id = lib.borrow("asha", "111", 0)
+print(loan_id, "fine", lib.give_back(loan_id, 20))
+:end
+
+=A testing-oop
+:code py
+class Session:
+    def __init__(self, clock):              # injected: a test can set the time
+        self.clock = clock
+        self.start = clock()
+
+    def expired(self):
+        return self.clock() - self.start > 500
+
+now = 1000
+s = Session(lambda: now)
+now = 1600
+print(s.expired())
+:end
+
+=A concurrency-oop
+:code py
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+class Counter:
+    def __init__(self):
+        self.n = 0
+        self._lock = threading.Lock()
+
+    def inc(self):
+        with self._lock:            # n += 1 is several steps: guard them
+            self.n += 1
+
+c = Counter()
+with ThreadPoolExecutor(max_workers=4) as pool:
+    for _ in range(1000):
+        pool.submit(c.inc)
+print(c.n)
+:end
+
+=A s2-concurrent
+:code py
+import threading
+from collections import deque
+
+class BlockingQueue:                      # real code: queue.Queue
+    def __init__(self, capacity):
+        self.items, self.capacity = deque(), capacity
+        self.cond = threading.Condition()
+
+    def put(self, x):
+        with self.cond:
+            while len(self.items) == self.capacity:     # full: producer waits
+                self.cond.wait()
+            self.items.append(x)
+            self.cond.notify_all()
+
+    def take(self):
+        with self.cond:
+            while not self.items:                       # empty: consumer waits
+                self.cond.wait()
+            x = self.items.popleft()
+            self.cond.notify_all()
+            return x
+
+q, out = BlockingQueue(2), []
+producer = threading.Thread(target=lambda: [q.put(i) for i in range(1, 6)])
+consumer = threading.Thread(target=lambda: [out.append(q.take()) for _ in range(5)])
+producer.start()
+consumer.start()
+producer.join()
+consumer.join()
+print(out)
+:end
+
+=A s2-ddd
+:code py
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Money:                              # value object
+    cents: int
+
+    def __add__(self, other):
+        return Money(self.cents + other.cents)
+
+class Order:                              # aggregate root
+    def __init__(self, order_id):
+        self.id, self._lines, self._events, self._placed = order_id, [], [], False
+
+    def add(self, sku, price, qty):
+        if self._placed:
+            raise RuntimeError("order is locked")
+        if qty <= 0:
+            raise ValueError("qty must be positive")
+        self._lines.append((sku, price, qty))
+
+    @property
+    def total(self):
+        return sum((Money(p.cents * q) for _, p, q in self._lines), Money(0))
+
+    def place(self):
+        if not self._lines:
+            raise RuntimeError("empty order")
+        self._placed = True
+        self._events.append({"type": "OrderPlaced", "id": self.id, "total": self.total.cents})
+
+    def pull_events(self):
+        events, self._events = self._events, []
+        return events
+
+o = Order(42)
+o.add("pen", Money(500), 2)
+o.place()
+print(o.total.cents, o.pull_events())
+try:
+    o.add("x", Money(1), 1)
+except RuntimeError as e:
+    print(e)
+:end
+
+=A s2-clean
+:code py
+import time
+from dataclasses import dataclass
+from typing import Protocol
+
+@dataclass(frozen=True)
+class User:                                     # domain
+    id: int
+    email: str
+
+class UserRepo(Protocol):                       # port: what the use case needs
+    def save(self, user: User) -> None: ...
+    def by_email(self, email: str) -> "User | None": ...
+
+class RegisterUser:                             # use case: depends on ports only
+    def __init__(self, repo: UserRepo, mailer):
+        self.repo, self.mailer = repo, mailer
+
+    def run(self, email):
+        if self.repo.by_email(email):
+            raise RuntimeError("already registered")
+        user = User(int(time.time()) % 1000, email)
+        self.repo.save(user)
+        self.mailer(email, "welcome")
+        return user.id >= 0
+
+class MemRepo:                                  # adapter
+    def __init__(self):
+        self.users = {}
+
+    def save(self, user):
+        self.users[user.email] = user
+
+    def by_email(self, email):
+        return self.users.get(email)
+
+def mailer(to, message):
+    print("mail to", to, ":", message)
+
+register = RegisterUser(MemRepo(), mailer)
+print(register.run("a@x.com"))
+try:
+    register.run("a@x.com")
+except RuntimeError as e:
+    print(e)
+:end
+
+=A s2-refactor
+:code py
+# BEFORE
+def pay_before(e):
+    if e["type"] == "salaried":
+        return e["salary"] / 12
+    if e["type"] == "hourly":
+        return e["rate"] * e["hours"]
+    if e["type"] == "commission":
+        return e["base"] + e["sales"] * 0.05
+    raise ValueError("unknown")
+
+# AFTER: one class per case
+class Salaried:
+    def __init__(self, salary):
+        self.salary = salary
+
+    def pay(self):
+        return self.salary / 12
+
+class Hourly:
+    def __init__(self, rate, hours):
+        self.rate, self.hours = rate, hours
+
+    def pay(self):
+        return self.rate * self.hours
+
+class Commission:
+    def __init__(self, base, sales):
+        self.base, self.sales = base, sales
+
+    def pay(self):
+        return self.base + self.sales * 0.05
+
+staff = [Salaried(120000), Hourly(500, 8), Commission(1000, 20000)]
+print([e.pay() for e in staff])
+print(pay_before({"type": "hourly", "rate": 500, "hours": 8}))
+:end
+
+=A s2-api
+:code py
+import re
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Email:                                   # validated once, then always valid
+    value: str
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", self.value):
+            raise ValueError("invalid email: " + self.value)
+        object.__setattr__(self, "value", self.value.lower())
+
+    def __str__(self):
+        return self.value
+
+class Group:
+    def __init__(self):
+        self._members = []
+
+    def add(self, email):
+        self._members.append(email)
+
+    def members(self):
+        return tuple(self._members)            # read-only copy
+
+g = Group()
+g.add(Email("A@x.com"))
+snapshot = g.members()                         # a tuple: callers cannot change our list
+print(snapshot[0], len(g.members()))
+try:
+    Email("nope")
+except ValueError as e:
+    print(e)
+:end
+
+=A s2-events
+:code py
+from collections import defaultdict
+
+class Bus:
+    def __init__(self):
+        self._handlers = defaultdict(list)
+
+    def on(self, topic, handler):
+        self._handlers[topic].append(handler)
+
+    def emit(self, topic, event):
+        for handler in self._handlers[topic]:
+            handler(event)
+
+seen, log, bus = set(), [], Bus()
+
+def send_email(event):                     # idempotent consumer
+    if event["id"] in seen:
+        return
+    seen.add(event["id"])
+    log.append(f"email for {event['id']}")
+
+bus.on("OrderPlaced", send_email)
+for order_id in (1, 1, 2):
+    bus.emit("OrderPlaced", {"id": order_id})
+print(log)
+:end
+
+=A friend-protected
+:code py
+# Python has no friend and no enforced private: access is by convention.
+class Secret:
+    def __init__(self):
+        self._code = 1234       # one underscore: "internal, please leave alone"
+        self.__pin = 99         # two underscores: renamed to _Secret__pin
+
+def audit(secret):              # a friend-like helper in the same module
+    return secret._code
+
+s = Secret()
+print(audit(s))
+print(hasattr(s, "__pin"), s._Secret__pin)   # renamed, not hidden
+:end

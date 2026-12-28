@@ -1,0 +1,62 @@
+=A pat-others
+:mcq Why use a Null Object instead of returning null?
++ Callers can use it safely without checking for null everywhere
+- It makes objects faster to create
+- It hides every error for good
+- It stops the class being subclassed
+
+=A lld-library
+:mcq Why model Book and BookCopy as separate classes?
++ Many physical copies share one title, and each copy has its own status and loans
+- To avoid writing a Member class
+- Because a title can never have an author
+- So that loans need no due date
+
+=A lld-elevator
+:mcq Which rule describes the SCAN (elevator) algorithm?
++ Keep moving in one direction, serving stops, then reverse
+- Always serve the newest request first
+- Return to the ground floor after every trip
+- Pick a random pending floor
+
+=A lld-tictactoe-chess
+:mcq How can a tic-tac-toe win be checked in O(1) after each move?
++ Keep a running count for each row, column and diagonal
+- Scan the whole board again
+- Try every possible future game
+- Sort the board cells
+
+=A lld-vending-splitwise
+:mcq In a ticket booking design, how do you stop two users booking the same seat?
++ Reserve the seat atomically, with a lock or a version check, and expire unpaid holds
+- Trust the seat map shown in the browser
+- Let both pay and decide later by email
+- Make every class a singleton
+
+=A qbank-rapid
+:mcq What happens when a subclass declares a static method with the same signature as its parent's (Java)?
++ It hides the parent method; the reference type decides which one runs
+- It overrides it with runtime dispatch
+- The code always fails to compile
+- Both methods run
+
+=A s2-tradeoffs
+:mcq When is composition usually a better choice than inheritance?
++ When behaviour varies or must change at runtime
+- When the hierarchy is a fixed, true is-a relationship
+- When you want subclasses tied to parent internals
+- Only when the language has no classes
+
+=A s2-extend
+:mcq Your parking lot must now support EV charging slots. What shows a good design?
++ A new slot type and rule are added while ParkingLot stays unchanged
+- The whole system is rewritten
+- Every class gets a flag and an if statement
+- All logic moves into one manager class
+
+=A s2-qbank
+:mcq How do you make code that depends on the current time testable?
++ Inject a clock so tests can supply a fixed time
+- Call the system time directly and sleep in tests
+- Run the tests only at midnight
+- Leave it untested

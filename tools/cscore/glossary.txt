@@ -1,0 +1,126 @@
+ACID|Atomicity, consistency, isolation, durability: the guarantees of a database transaction.
+AES|The standard symmetric block cipher.
+Agile|Building software in short iterations with frequent feedback.
+ALU|Arithmetic logic unit: the part of the CPU that calculates.
+Amortised cost|Average cost per operation over a long sequence of operations.
+ARP|Protocol that finds the MAC address for an IPv4 address on the local network.
+AST|Abstract syntax tree: the structure of a program without the extra grammar detail.
+Asymmetric encryption|Encryption with a public and private key pair.
+B+ tree|Balanced search tree with all records or pointers in linked leaves; the usual database index.
+Bandwidth|How much data a link can carry per second.
+Basic block|Straight-line code with one entry and one exit.
+Bayes' theorem|Rule that turns P(evidence given cause) into P(cause given evidence).
+BCNF|Normal form where every determinant of a non-trivial dependency is a superkey.
+Belady's anomaly|More page frames causing more page faults, possible with FIFO.
+Big O|Upper bound on how cost grows with input size.
+Bijection|A function that is one-to-one and onto, so it can be reversed.
+Bipartite graph|A graph whose vertices split into two groups with edges only between groups.
+Bootstrapping|Writing a compiler in the language it compiles.
+BSS|Memory segment for global and static variables that start as zero.
+Bytecode|Portable instructions for a virtual machine.
+Cache|Small fast memory holding recently used data.
+CAP theorem|During a network partition a distributed store must give up consistency or availability.
+CDN|Servers near users that cache and deliver content.
+Certificate|A public key and identity signed by a trusted authority.
+CFG (grammar)|Context-free grammar: rules that define a language's syntax.
+CFG (flow)|Control flow graph: basic blocks joined by jumps.
+CIDR|Address notation such as 10.0.0.0/8 giving the length of the network prefix.
+CI/CD|Automated build, test and delivery of every change.
+Compiler|Program that translates source code to another form before it runs.
+Concurrency|Several tasks making progress in overlapping time.
+Context switch|Saving one task's CPU state and loading another's.
+Contrapositive|For p implies q, the equivalent statement not q implies not p.
+CORS|Browser rule that controls which other origins may read a response.
+CSRF|Attack that makes a logged-in browser send an unwanted request.
+Critical section|Code that only one thread may run at a time.
+Cursor|Database object that walks through a result one row at a time.
+Deadlock|Tasks waiting for each other forever.
+Denormalisation|Adding controlled redundancy to make reads faster.
+DFA|Finite automaton with exactly one move per state and symbol.
+DHCP|Protocol that hands out IP addresses and network settings.
+Digital signature|Proof made with a private key that data came from its owner and was not changed.
+DMA|Direct memory access: a device moves data without the CPU copying each byte.
+DNS|System that maps names to IP addresses.
+Endianness|The order in which the bytes of a number are stored.
+Equivalence relation|A reflexive, symmetric and transitive relation.
+ETL|Extract, transform, load: moving data into a warehouse.
+Expected value|Probability-weighted average of a random quantity.
+Firewall|Filter that allows or blocks network traffic by rules.
+Foreign key|A column that refers to a key in another table.
+Fragmentation|Wasted memory: inside blocks (internal) or between them (external).
+Garbage collection|Automatic freeing of memory that can no longer be reached.
+Hashing|One-way mapping of data to a fixed-size value.
+Heap|Memory for objects allocated at run time; also a tree-based priority queue.
+HTTP|Request and response protocol of the web.
+Idempotent|Doing it twice has the same effect as doing it once.
+IEEE 754|The standard format for floating-point numbers.
+Index|Extra structure that makes lookups faster at the cost of writes and space.
+Induction|Proving a base case and then that each case implies the next.
+Integration test|Test of several parts working together.
+Interrupt|Signal that makes the CPU pause and run a handler.
+IPC|Ways for processes to exchange data: pipes, queues, shared memory, sockets.
+Isolation level|How much of other transactions' work a transaction can see.
+JIT|Compiling to machine code while the program runs.
+Kernel|The core of the operating system, running in privileged mode.
+LALR(1)|Bottom-up parsing method used by yacc and bison.
+Latency|The time one request takes.
+Lexeme|The actual characters matched as a token.
+LL(1)|Top-down parsing with one token of lookahead.
+Load balancer|Spreads requests across several servers.
+MAC address|Hardware address of a network interface.
+Master theorem|Shortcut for solving T(n) = aT(n/b) + f(n).
+MMU|Hardware that translates logical addresses to physical ones.
+MTU|Largest packet a link can carry.
+Mutex|A lock that only its owner may release.
+NAT|Rewriting addresses so many devices share one public IP.
+NFA|Finite automaton that may have several moves for one input.
+Normalisation|Organising tables to remove redundancy and update anomalies.
+NP-complete|Problems in NP that every NP problem reduces to; no fast algorithm is known.
+OLAP|Analytical queries over large history data.
+OLTP|Many short read and write transactions.
+Page fault|Access to a page that is not in memory, handled by the operating system.
+Paging|Splitting memory into fixed-size pages mapped to frames.
+Parse tree|Tree showing how grammar rules produce a sentence.
+PCB|Process control block: the kernel's record of a process.
+Pigeonhole principle|More items than boxes means some box holds two.
+Pipelining|Overlapping the stages of several instructions.
+Port|Number that identifies an application endpoint on a host.
+Primary key|The chosen key that identifies each row.
+Process|A program in execution with its own address space.
+Proxy|A server that forwards requests for another.
+Race condition|A result that depends on the timing of threads.
+Register|The fastest storage, inside the CPU.
+Replication|Keeping copies of data on several servers.
+REST|Style of web API built on resources and HTTP methods.
+RSA|Public-key method whose safety relies on factoring being hard.
+Salt|Random value added before hashing a password.
+Scheduler|Part of the kernel that decides which task runs next.
+Scrum|Agile framework with sprints and fixed roles.
+Semaphore|A counter used to control access to a limited resource.
+Serializability|Concurrent transactions giving the same result as some one-at-a-time order.
+Sharding|Splitting data across servers by a key.
+Socket|Endpoint for sending and receiving over a network.
+SQL injection|Attack where input is executed as part of a query.
+SSA|Form of code where every variable is assigned exactly once.
+Stack frame|Memory for one function call: locals, arguments and return address.
+Starvation|A task that waits forever while others keep being served.
+Subnet mask|Bits that split an IP address into network and host parts.
+Symbol table|The compiler's record of names and their types and scopes.
+Symmetric encryption|Encryption and decryption with the same key.
+System call|A program's request for a kernel service.
+TCP|Reliable, ordered, connection-based transport protocol.
+Tautology|A statement that is true in every case.
+Thrashing|Spending more time paging than working.
+Thread|A unit of execution that shares its process's memory.
+Throughput|Work completed per unit of time.
+TLB|Cache of recent page-table entries.
+TLS|Protocol that encrypts and authenticates connections.
+Token|A category of lexeme such as identifier or number.
+Two's complement|The usual binary form for signed integers.
+UDP|Lightweight transport without delivery guarantees.
+Unit test|Test of one small piece in isolation.
+View|A saved query that behaves like a table.
+Virtual memory|Giving each process a large address space backed by RAM and disk.
+VLAN|A logical network inside a physical switch network.
+WAL|Write-ahead log: record the change before applying it.
+XSS|Attack that runs injected script in another user's browser.

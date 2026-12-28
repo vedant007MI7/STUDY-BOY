@@ -51,7 +51,7 @@ Redundant links create loops that cause broadcast storms; STP blocks some ports 
 
 =T cn-ip | IP addressing, subnetting and CIDR | IPv4 maths | ipv4, ip address, class a b c, subnet mask, cidr, subnetting, vlsm, network address, broadcast address, private ip, rfc 1918, loopback, apipa, default gateway, supernetting
 IPv4 = 32 bits. **CIDR** `a.b.c.d/n`: n network bits; hosts = 2^(32-n) - 2. Private ranges: **10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16**; loopback 127.0.0.1. **Subnetting** borrows host bits to create smaller networks; **VLSM** uses different mask lengths. Same network if (IP AND mask) is equal.
-:code
+:code text
 192.168.10.0/26  -> mask 255.255.255.192
  block size = 64; subnets: .0 .64 .128 .192
  usable hosts per subnet = 2^6 - 2 = 62
@@ -195,7 +195,7 @@ SFTP runs over SSH (single port); FTPS is FTP wrapped in TLS (multiple ports, fi
 
 =T cn-sockets | Socket programming and client-server | How apps use the network | socket, bind, listen, accept, connect, send, recv, client server, peer to peer, blocking, non blocking, select, epoll, event loop, port, file descriptor, c10k
 Server: `socket` > `bind` > `listen` > `accept`; client: `socket` > `connect`; both `send/recv` then `close`. To handle many clients: thread per connection, thread pool, or **I/O multiplexing** (`select/poll/epoll`) with an event loop (Node.js, Nginx), solving the **C10K** problem.
-:code
+:code text
 Server (TCP):  socket() -> bind(port) -> listen() -> accept() -> recv()/send() -> close()
 Client (TCP):  socket() -> connect(ip, port) -> send()/recv() -> close()
 :end

@@ -20,8 +20,9 @@
   V.flow = function (app, topic, d) {
     var pos = layout(d.actors.length), ents = {}, lines = {}, tints = {}, hasNote = d.steps.some(function (s) { return s.n; });
     d.actors.forEach(function (a, i) {
-      var e = { kind: a[1], x: pos[i][0], y: pos[i][1], tint: a[3] || 'sky', label: a[2], lp: pos[i][2], show: a[4] === 0 ? 0 : 1 };
-      var df = DEF[a[1]] || {}; for (var k in df) e[k] = df[k];
+      var kind = a[1] === 'note' ? 'doc' : a[1]; // an actor called 'note' means a document in the scene, not the state panel
+      var e = { kind: kind, x: pos[i][0], y: pos[i][1], tint: a[3] || 'sky', label: a[2], lp: pos[i][2], show: a[4] === 0 ? 0 : 1 };
+      var df = DEF[kind] || {}; for (var k in df) e[k] = df[k];
       ents[a[0]] = e; tints[a[3] || 'sky'] = a[3] === 'cream' ? 'neutral' : (a[2] || a[0]);
     });
     if (hasNote) ents.info = { kind: 'note', x: 16, y: 14, head: 1, lines: [d.noteTitle || 'STATE', ''], show: 1 };
@@ -50,10 +51,10 @@
   /* ---------------- BARS ---------------- */
   V.bars = function (app, topic, d) {
     var n = d.arr.length, sp = Math.min(1.1, 7.4 / n), x0 = 4 - (n - 1) * sp / 2, mx = Math.max.apply(null, d.arr), mn = Math.min.apply(null, d.arr), ents = {}, rec = [];
-    var cells = d.arr.map(function (v, i) { return { id: 'c' + i, v: v }; });
-    cells.forEach(function (c, i) { ents[c.id] = { kind: 'cube', x: x0 + i * sp, y: 4, w: sp * .78, d: .8, h: 10 + (c.v - Math.min(0, mn)) / (mx - Math.min(0, mn) || 1) * 70, tint: 'sky', label: String(c.v), lp: 'top', show: 1 }; });
+    var cells = d.arr.map(function (v, i) { return { id: 'c' + i, v: v, lab: d.labels ? d.labels[i] : null }; });
+    cells.forEach(function (c, i) { ents[c.id] = { kind: 'cube', x: x0 + i * sp, y: 4, w: sp * .78, d: .8, h: d.flat ? 22 : 10 + (c.v - Math.min(0, mn)) / (mx - Math.min(0, mn) || 1) * 70, tint: 'sky', label: String(c.lab != null ? c.lab : c.v), lp: 'top', show: 1 }; });
     ents.info = { kind: 'note', x: 16, y: 14, head: 1, lines: [d.noteTitle || 'STATE', ''], show: 1 };
-    var c = { a: cells, n: n, swap: function (i, j) { var t = cells[i]; cells[i] = cells[j]; cells[j] = t; }, step: function (t, x, o) { rec.push({ t: t, x: x, o: o || {}, ord: cells.map(function (z) { return z.id; }), vals: cells.map(function (z) { return z.v; }) }); } };
+    var c = { a: cells, n: n, swap: function (i, j) { var t = cells[i]; cells[i] = cells[j]; cells[j] = t; }, step: function (t, x, o) { rec.push({ t: t, x: x, o: o || {}, ord: cells.map(function (z) { return z.id; }), vals: cells.map(function (z) { return z.v; }), labs: cells.map(function (z) { return String(z.lab != null ? z.lab : z.v); }) }); } };
     d.run(c);
     var steps = rec.map(function (r, i) {
       var o = r.o, op = [], ptr = {}, g = [];
@@ -65,7 +66,7 @@
         if ((o.alt || []).indexOf(s) >= 0) t = 'lilac';
         if ((o.found || []).indexOf(s) >= 0) t = 'gold';
         if ((o.hi || []).indexOf(s) >= 0) { t = 'terra'; g.push(id); }
-        op.push(['move', id, x0 + s * sp, 4, (o.lift || []).indexOf(s) >= 0 ? 14 : 0]); op.push([(o.hide || []).indexOf(id) >= 0 ? 'hide' : 'show', id]); if (o.txt && o.txt[id] != null) op.push(['text', id, String(o.txt[id])]); op.push(['tint', id, t]); op.push(['badge', id, ptr[s] || '', 'info']);
+        op.push(['move', id, x0 + s * sp, 4, (o.lift || []).indexOf(s) >= 0 ? 14 : 0]); op.push([(o.hide || []).indexOf(id) >= 0 ? 'hide' : 'show', id]); if (o.txt && o.txt[id] != null) op.push(['text', id, String(o.txt[id])]); op.push(['tint', id, t]); op.push(['badge', id, ptr[s] || '', 'info']); op.push(['label', id, r.labs[s]]);
       });
       if (g.length) op.push(['glow'].concat(g));
       var lines = (o.note || []).slice(); lines.unshift(d.noteTitle || 'STATE'); if (!o.note) lines.push('[' + r.vals.join(', ') + ']');
@@ -86,7 +87,7 @@
     function find(a, b) { var f = dir ? [[a, b]] : [[a, b], [b, a]]; for (var i = 0; i < f.length; i++) { if (keys['b:' + f[i][0] + '>' + f[i][1]] || lines['p:' + f[i][0] + '>' + f[i][1]]) return f[i]; } return [a, b]; }
     var c = { step: function (t, x, o) { rec.push({ t: t, x: x, o: o || {} }); } };
     d.run(c);
-    rec.forEach(function (r) { (r.o.edges || []).concat(r.o.tree || []).forEach(function (e) { if (!keys['b:' + e[0] + '>' + e[1]] && !keys['b:' + e[1] + '>' + e[0]]) keys['b:' + e[0] + '>' + e[1]] = [e[0], e[1]]; }); });
+    rec.forEach(function (r) { (r.o.edges || []).concat(r.o.tree || []).forEach(function (e) { if (!keys['b:' + e[0] + '>' + e[1]] && (dir || !keys['b:' + e[1] + '>' + e[0]])) keys['b:' + e[0] + '>' + e[1]] = [e[0], e[1]]; }); }); // in a directed graph b→a is its own line
     Object.keys(keys).forEach(function (k) { var e = keys[k]; lines[k] = { a: e[0], b: e[1], za: 4, zb: 4, arrow: dir ? 1 : 0 }; lines['p' + k.slice(1)] = { a: e[0], b: e[1], za: 5, zb: 5, arrow: dir ? 1 : 0, tint: 'terra', flow: 1 }; });
     var steps = rec.map(function (r, i) {
       var o = r.o, op = [], cur = [].concat(o.cur || []);

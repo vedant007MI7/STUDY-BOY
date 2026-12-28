@@ -1,0 +1,140 @@
+ACR|Azure Container Registry: a private registry for container images and Helm charts.
+ACID|Atomicity, consistency, isolation, durability: the guarantees of a database transaction.
+AKS|Azure Kubernetes Service: managed Kubernetes where Azure runs the control plane.
+Always On availability group|SQL Server feature that keeps copies of databases on secondary replicas with failover.
+API|Application Programming Interface: the contract one program uses to call another.
+API gateway|A single entry point that handles shared concerns such as authentication, rate limits and routing.
+App registration|The definition of an application in Entra ID: its ids, redirect URIs, secrets and permissions.
+App Service|Azure's managed platform for hosting web apps and APIs.
+Application Gateway|Regional layer 7 load balancer in Azure with an optional web application firewall.
+Application Insights|Azure Monitor feature that collects requests, dependencies, exceptions and traces from your app.
+ARM template|JSON description of Azure resources, deployed by Azure Resource Manager.
+Artifact|The output of a build, such as a package or image, that later stages deploy.
+ASP.NET Core|Cross-platform .NET framework for building web apps and APIs.
+async / await|C# keywords that let a method wait for work without blocking its thread.
+Autoscaling|Adding or removing instances automatically based on load or a schedule.
+Availability zone|A physically separate data centre location within an Azure region.
+Azure DevOps|Microsoft's suite for repositories, pipelines, boards, artifacts and test plans.
+Azure Front Door|Global entry point for HTTP traffic with load balancing, caching and a web application firewall.
+Azure Functions|Serverless compute that runs code when a trigger fires.
+Azure Monitor|The service that gathers metrics and logs from Azure resources and applications.
+Azure Policy|Rules that audit or block resources that break your standards.
+Backoff|Waiting longer between each retry so a struggling service can recover.
+Bastion|Azure service for RDP and SSH to virtual machines that have no public IP.
+Bicep|A concise language for Azure infrastructure that compiles to ARM templates.
+Blob storage|Azure object storage for files, images, backups and logs.
+Blue-green deployment|Two identical environments; traffic switches from the old one to the new one at once.
+Buffer pool|The memory area where SQL Server keeps recently used data pages.
+Canary release|Sending a small share of traffic to a new version before rolling it out to everyone.
+CD|Continuous delivery or deployment: automatically getting tested builds ready for, or into, production.
+CI|Continuous integration: merging often and building and testing every change automatically.
+Circuit breaker|A pattern that stops calling a failing dependency for a while instead of piling up requests.
+CLR|Common Language Runtime: runs .NET code and provides garbage collection and type safety.
+Clustered index|An index that stores the table's rows in key order; a table can have only one.
+Cold start|The delay while a new instance loads before it can handle its first request.
+ConfigMap|Kubernetes object holding non-secret configuration as key-value pairs or files.
+Container|A process isolated with its own filesystem and limits that shares the host's kernel.
+Control plane|The part of a cluster that decides what should run: API server, scheduler, controllers and etcd.
+CORS|Cross-Origin Resource Sharing: headers that let a browser allow requests to another origin.
+Cosmos DB|Azure's globally distributed multi-model database with selectable consistency levels.
+CQRS|Command Query Responsibility Segregation: separate models for writing and reading.
+CTE|Common table expression: a named temporary result used within one SQL statement.
+DaemonSet|Kubernetes workload that runs one pod on every (selected) node.
+Deadlock|Two transactions each waiting for a lock the other holds; SQL Server kills one of them.
+Deployment (Kubernetes)|Manages a set of identical pods, with rolling updates and rollback.
+Deployment slot|A separate live copy of an App Service app that can be swapped with production.
+DevOps|Development and operations working together, with automation from commit to running service.
+DevSecOps|Building security checks into every stage of delivery instead of adding them at the end.
+DI|Dependency injection: a class receives what it needs instead of creating it.
+Dockerfile|Text file of instructions used to build a container image.
+DTU / vCore|Two Azure SQL purchasing models: bundled performance units, or chosen compute and memory.
+Durable Functions|Extension of Azure Functions for stateful, long-running workflows written in code.
+EF Core|Entity Framework Core: the .NET object-relational mapper.
+Entra ID|Microsoft's cloud identity service, formerly Azure Active Directory.
+ETag|A version tag for a resource, used for caching and to detect conflicting updates.
+etcd|The key-value store that holds a Kubernetes cluster's state.
+Event Grid|Azure service that routes events from sources to subscribers.
+Event Hubs|Azure service for very high volume event streaming with replay.
+Eventual consistency|Copies of data may differ for a short time but converge if writes stop.
+Execution plan|The steps SQL Server chose to run a query, with costs and row estimates.
+ExpressRoute|A private network connection from on-premises to Azure that avoids the public internet.
+Filtered index|An index over only the rows that match a condition.
+GitOps|Git holds the desired state and an agent keeps the running system matching it.
+gRPC|A fast RPC framework using HTTP/2 and Protocol Buffers.
+Health probe|A check a load balancer or orchestrator uses to decide whether an instance is healthy.
+Helm|Package manager for Kubernetes using templated charts.
+HPA|Horizontal Pod Autoscaler: changes the number of pods based on metrics.
+IaC|Infrastructure as Code: describing infrastructure in versioned files and applying them automatically.
+Idempotency|Doing an operation again leaves the same result as doing it once.
+Idempotency key|A unique id a client sends so a retried request is not applied twice.
+Image|A read-only, layered package of an application and everything it needs to run.
+Ingress|Kubernetes rules for HTTP routing into the cluster, applied by an ingress controller.
+Isolation level|How much one transaction can see of others' uncommitted or concurrent changes.
+JWT|JSON Web Token: a signed token that carries claims about a user or app.
+Key Vault|Azure service for storing secrets, keys and certificates.
+Key lookup|Extra read of the clustered index because a non-clustered index lacks a needed column.
+KQL|Kusto Query Language, used to query Log Analytics and Application Insights.
+Kubelet|The agent on each node that runs and monitors the pods assigned to it.
+Latency|How long a single request takes.
+Least privilege|Giving each identity only the access it needs, and no more.
+LINQ|Language Integrated Query: querying collections and databases in C#.
+Liveness probe|Kubernetes check that restarts a container when it stops responding correctly.
+Load balancer|Spreads incoming traffic across several instances.
+Log Analytics|Azure workspace where logs are stored and queried.
+Managed identity|An identity Azure manages for a resource so code needs no stored password.
+Microservices|An application built as small services that are deployed independently.
+Middleware|A component in the ASP.NET Core pipeline that handles a request and can pass it on.
+MSDTC|Microsoft Distributed Transaction Coordinator, for transactions across several resources.
+MVCC|Multi-version concurrency control: readers see an older version instead of waiting for writers.
+Namespace|A way to divide one Kubernetes cluster into separate groups of objects.
+NetworkPolicy|Kubernetes rules that limit which pods can talk to which.
+Non-clustered index|A separate structure of keys pointing to the rows; a table can have many.
+NSG|Network security group: allow and deny rules for traffic in an Azure virtual network.
+OAuth 2.0|A framework that lets an app get limited access on a user's or its own behalf.
+OIDC|OpenID Connect: sign-in built on top of OAuth 2.0.
+OOM kill|The system or cluster ending a process that used more memory than allowed.
+OpenAPI|A standard machine-readable description of an HTTP API (formerly Swagger).
+Parameter sniffing|SQL Server builds a plan for the first parameter values, which may suit other values badly.
+PIM|Privileged Identity Management: time-limited, approved activation of admin roles.
+Pipeline|Automated steps that build, test and deploy code.
+Pod|The smallest unit Kubernetes runs: one or more containers sharing network and storage.
+Private endpoint|A private IP in your virtual network for an Azure service.
+Prompt injection|Input that tries to override a model's instructions.
+RAG|Retrieval-augmented generation: find relevant documents and give them to the model with the question.
+Rate limiting|Capping how many requests a client can make in a period.
+RBAC|Role-based access control: permissions granted through roles.
+Readiness probe|Kubernetes check that keeps traffic away from a pod until it is ready.
+Recovery model|SQL Server setting (simple, full or bulk-logged) that controls what can be restored.
+ReplicaSet|Keeps a chosen number of identical pods running.
+Resilience|The ability to keep working, or recover quickly, when parts fail.
+Resource group|A container for Azure resources that are managed together.
+Retry policy|Rules for when and how often a failed call is tried again.
+Reverse proxy|A server that receives requests and forwards them to the servers behind it.
+Rolling update|Replacing instances a few at a time so the service stays up.
+RPO|Recovery point objective: how much data loss is acceptable, measured in time.
+RTO|Recovery time objective: how long recovery may take.
+SARGable|A condition written so SQL Server can use an index to find rows.
+SAST / DAST|Security testing of source code without running it / of the running application.
+Secret (Kubernetes)|Object for sensitive values; base64 encoded by default, so access must be restricted.
+Semantic versioning|MAJOR.MINOR.PATCH: breaking change, new feature, bug fix.
+Serverless|You supply code and pay for use while the platform manages servers and scaling.
+Service (Kubernetes)|A stable address that load balances across a set of pods.
+Service Bus|Azure message broker with queues and topics for reliable business messaging.
+Service principal|The identity of an application within a tenant.
+SLA / SLO / SLI|The promise to customers / the internal target / the measured value.
+SRE|Site reliability engineering: running services with software engineering methods and error budgets.
+SSMS|SQL Server Management Studio, the main tool for managing SQL Server.
+StatefulSet|Kubernetes workload that gives pods stable names and their own storage.
+Stored procedure|Saved SQL code that runs on the server, often with parameters.
+tempdb|SQL Server's shared database for temporary objects and work tables.
+Terraform|A tool for infrastructure as code across many cloud providers.
+Throughput|How many requests or how much data are handled per unit of time.
+TLS|Transport Layer Security: encryption and server identity for network connections.
+Trunk-based development|Small short-lived branches merged into the main branch often.
+Twelve-factor app|A set of practices for services, such as keeping config in the environment.
+VNet|Azure virtual network: your own private network in the cloud.
+VNet integration|Lets an App Service app send traffic into a virtual network.
+Volume|Storage that outlives a container, used to keep data.
+WAF|Web application firewall: filters common web attacks.
+Window function|SQL function that calculates across related rows without collapsing them.
+Workload identity federation|Signing in to Azure from a pipeline or cluster with short-lived tokens instead of stored secrets.

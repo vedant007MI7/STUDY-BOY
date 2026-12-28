@@ -112,7 +112,7 @@ function md(t){const L=t.split('\n');let o='',ul=false,tb=null;
 function renderSide(){
   let h=`<div class="brand">🧠 CS CORE</div><input type="search" id="sq" placeholder="Search any concept…" value="${esc(sessionStorage.getItem('cq')||'')}">
   <div class="pbar"><i style="width:${Math.round(100*learned.size/ORDER.length)}%"></i></div><div class="mut" style="font-size:12px;margin:3px 0 8px">Learned ${learned.size} / ${ORDER.length} topics</div>
-  <div class="nav"><a href="#/" data-r="home">🏠 Start</a><a href="#/az" data-r="az">🔤 A to Z index</a><a href="#/cards" data-r="cards">🃏 Interview flashcards</a><a href="#/quiz" data-r="quiz">🎯 Quiz</a></div>`;
+  <div class="nav"><a href="#/" data-r="home">🏠 Start</a><a href="#/az" data-r="az">🔤 A to Z index and glossary</a><a href="#/cards" data-r="cards">🃏 Interview flashcards</a><a href="#/quiz" data-r="quiz">🎯 Quiz</a></div>`;
   D.secs.forEach((s,i)=>{h+=`<div class="sec" data-i="${i}"><div class="h"><span>${esc(s.n)}</span><small>${s.t.length}</small></div><div class="items">`+s.t.map(id=>`<a href="#/t/${id}" data-id="${id}"><span>${esc(T[id].n)}</span>${learned.has(id)?'<small>✓</small>':''}</a>`).join('')+`</div></div>`});
   $('#side').innerHTML=h;
   $$('#side .sec>.h').forEach(hd=>hd.onclick=()=>{const s=hd.parentElement;const o=s.classList.contains('open');$$('#side .sec.open').forEach(x=>x!==s&&x.classList.remove('open'));s.classList.toggle('open',!o)});
@@ -124,7 +124,7 @@ function markSide(r){$$('#side a.act').forEach(a=>a.classList.remove('act'));
 /* pages */
 function pageHome(){
   const tr=D.secs;
-  let h=`<h1>🧠 CS CORE: Operating Systems, Networks, DBMS and more, A to Z</h1><p class="mut">${tr.length} tracks, ${ORDER.length} topics, ${Object.values(T).reduce((a,t)=>a+t.iq.length,0)} interview questions with show-answer buttons, ${Object.values(T).reduce((a,t)=>a+t.mcq.length,0)} quiz questions. Pick a track, read each topic, then test yourself.</p>
+  let h=`<h1>🧠 CS CORE: Operating Systems, Networks, DBMS and more, A to Z</h1><p class="mut">${tr.length} tracks, ${ORDER.length} topics, ${Object.values(T).reduce((a,t)=>a+t.iq.length,0)} interview questions with show-answer buttons, ${Object.values(T).reduce((a,t)=>a+t.mcq.length,0)} quiz questions and ${D.gl.length} glossary terms. Pick a track, read each topic, then test yourself.</p>
   <div class="detect"><input type="search" id="hq" style="flex:1;min-width:220px;padding:10px" placeholder="Search: AKS, idempotency, clustered index, async await, blue green…"><button class="pri" id="hgo">SEARCH</button><a class="btn" href="#/quiz">🎯 QUIZ (ALL)</a><a class="btn" href="#/cards">🃏 FLASHCARDS</a></div>`;
   tr.forEach((s,i)=>{const done=s.t.filter(id=>learned.has(id)).length;
     h+=`<div class="sechead"><i style="background:${HUES[i%8]}"></i>${esc(s.n)} <span class="mut" style="font-weight:400">· ${s.t.length} topics · ${done} learned</span> <a class="btn" style="margin-left:auto;font-size:12px" href="#/quiz/${i}">🎯 Quiz</a> <a class="btn" style="font-size:12px" href="#/cards/${i}">🃏 Cards</a></div><div class="grid2">`+s.t.map(id=>`<a class="box" style="border-left:5px solid ${HUES[i%8]};color:var(--tx)" href="#/t/${id}"><b>${esc(T[id].n)}${learned.has(id)?' ✓':''}</b><div class="mut" style="font-size:13px">${esc(T[id].s)}</div></a>`).join('')+`</div>`});
@@ -140,7 +140,7 @@ function pageTopic(id){
   const t=T[id];if(!t)return pageHome();const i=ORDER.indexOf(id),prev=ORDER[i-1],next=ORDER[i+1];
   let h=`<div class="crumbs"><a href="#/">🧠 CS CORE</a><i>›</i><span class="c">${esc(D.secs[t.sec].n)}</span></div><h1>${esc(t.n)}</h1><p class="mut" style="margin-top:-4px">${esc(t.s)}</p>
   <div style="margin:6px 0 12px"><button id="lk" class="${learned.has(id)?'pri':''}">${learned.has(id)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div><div class="body">${md(t.body)}</div>`;
-  const LN={js:'JavaScript',cpp:'C++',cs:'C#',sql:'SQL',yaml:'YAML',bash:'Shell',json:'JSON',ps:'PowerShell',hcl:'Terraform',bicep:'Bicep',dockerfile:'Dockerfile',http:'HTTP'},langs=Object.keys(t.codes||{});
+  const LN={text:'Example',js:'JavaScript',cpp:'C++',cs:'C#',sql:'SQL',yaml:'YAML',bash:'Shell',json:'JSON',ps:'PowerShell',hcl:'Terraform',bicep:'Bicep',dockerfile:'Dockerfile',http:'HTTP'},langs=Object.keys(t.codes||{});
   if(langs.length){CL=langs.includes(CL)?CL:langs[0];
     h+=`<h2>EXAMPLE</h2><div class="chips" id="lt">${langs.map(l=>`<button data-l="${l}" class="${l===CL?'on':''}">${LN[l]||l}</button>`).join('')}<span style="margin-left:10px"></span><button id="cp" style="font-size:12px">COPY</button></div><pre id="code" style="margin-top:8px">${esc(t.codes[CL])}</pre>`}
   if(t.trap)h+=`<h2>⚠ WATCH OUT</h2><div class="box warn body">${md(t.trap)}</div>`;
@@ -161,7 +161,7 @@ function pageAZ(){
   D.gl.forEach(g=>items.push({n:g[0],g:g[1]}));
   items.sort((a,b)=>a.n.toLowerCase().localeCompare(b.n.toLowerCase()));
   const by={};items.forEach(x=>{const L=(x.n[0]||'#').toUpperCase();(by[L]=by[L]||[]).push(x)});
-  let h=`<h1>🔤 A to Z</h1><p class="mut">Topics (blue) and glossary terms. ${items.length} entries.</p><div class="letters">${Object.keys(by).sort().map(L=>`<a href="#/az" data-l="${L}">${L}</a>`).join('')}</div>`;
+  let h=`<h1>🔤 A to Z</h1><p class="mut">Topics (highlighted) and glossary terms. ${items.length} entries.</p><div class="letters">${Object.keys(by).sort().map(L=>`<a href="#/az" data-l="${L}">${L}</a>`).join('')}</div>`;
   Object.keys(by).sort().forEach(L=>{h+=`<h2 id="L${L}">${L}</h2><div class="az">`+by[L].map(x=>x.id?`<a href="#/t/${x.id}"><b>${esc(x.n)}</b><span class="mut">${esc(x.s)}</span></a>`:`<a style="cursor:default"><b style="color:var(--mut)">${esc(x.n)}</b><span>${esc(x.g)}</span></a>`).join('')+`</div>`});
   $('#main').innerHTML=h;$$('.letters a').forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById('L'+a.dataset.l);el&&el.scrollIntoView({behavior:'smooth'})});
 }

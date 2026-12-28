@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INTERVIEW ROOM: behavioural, mock and machine coding practice</title>
+<style>
+:root{--bg:#f6f8fb;--panel:#fff;--panel2:#eef2f7;--bd:#d5dde8;--tx:#1b2430;--mut:#5f6f84;--ac:#1a6fe0;--acc:#1a6fe0;--accwash2:#eef4ff;--ok:#118a57;--bad:#d03b3b;--warn:#b86e00;--code:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
+#app{display:flex;min-height:100vh}
+#side{width:300px;flex:none;background:var(--panel);border-right:1px solid var(--bd);height:100vh;position:sticky;top:0;overflow:auto;padding:10px;z-index:30}
+#main{flex:1;min-width:0;padding:18px 26px 70px;max-width:1100px}
+#menu{display:none;position:fixed;top:8px;left:8px;z-index:40;background:var(--panel);border:1px solid var(--bd);color:var(--tx);border-radius:8px;padding:6px 10px;font-size:18px}
+@media(max-width:850px){#side{position:fixed;left:-320px;transition:left .2s;width:290px}#side.open{left:0;box-shadow:0 0 40px #0008}#menu{display:block}#main{padding:50px 12px 60px}}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input[type=text],input[type=search],select,textarea{background:var(--panel2);border:1px solid var(--bd);border-radius:6px;padding:7px 9px}
+textarea{width:100%;resize:vertical}
+button,.btn{background:var(--panel2);border:1px solid var(--bd);border-radius:6px;padding:6px 13px;cursor:pointer;display:inline-block;color:var(--tx)}
+button.pri,.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+#app a.btn.pri{color:#fff}
+a.btn:hover{text-decoration:none}
+#side input[type=search]{width:100%;margin:6px 0}
+.nav a{display:block;padding:5px 8px;border-radius:6px;color:var(--tx)}.nav a:hover,.nav a.act{background:var(--panel2);text-decoration:none}.nav a.act{font-weight:700}
+.sec{margin:4px 0}.sec>.h{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;cursor:pointer;border-radius:6px;font-weight:600;font-size:13.5px}.sec>.h:hover{background:var(--panel2)}.sec>.h small{color:var(--mut);font-weight:400;white-space:nowrap}
+.sec .items{display:none;margin-left:8px;border-left:1px solid var(--bd);padding-left:4px}.sec.open .items{display:block}
+.items a{font-size:13.5px;padding:3px 8px;display:flex;justify-content:space-between;gap:6px;color:var(--tx)}.items a:hover,.items a.act{background:var(--panel2);text-decoration:none}
+.badge{display:inline-block;border:1px solid var(--bd);color:var(--mut);padding:0 8px;font-size:12px;white-space:nowrap;border-radius:10px}
+h1{font-size:26px;margin:6px 0 10px}h2{font-size:19px;margin:22px 0 8px}h3{font-size:15px;margin:0 0 6px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.pbar{height:7px;background:var(--panel2);border:1px solid var(--bd);border-radius:6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--ok)}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:13px}.crumbs i{color:var(--mut);font-style:normal}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row .push{margin-left:auto}
+.box{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:12px 16px;margin:10px 0}
+.box ul,.box ol{margin:4px 0;padding-left:20px}.box li{margin:2px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.grid2>.box{margin:0}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.num{background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:12px 16px}.num b{display:block;font-size:28px;line-height:1.2}.num span{color:var(--mut);font-size:13px}
+.plist{border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--panel)}
+.plist a{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);color:var(--tx)}.plist a:last-child{border-bottom:0}.plist a:hover{background:var(--panel2);text-decoration:none}
+.plist .t{flex:1;min-width:0}.plist .t small{display:block;color:var(--mut)}
+.done{color:var(--ok);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.opts button{padding:4px 12px;font-size:13.5px}
+.opts button.on,.rate button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:16px 0 2px}
+.fld{margin:10px 0}.fld label{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:14px;margin-bottom:3px}.fld label small{font-weight:400;color:var(--mut)}
+.checks{list-style:none;padding:0;margin:0}.checks li{padding:2px 0}.checks li:before{content:"○ ";color:var(--mut)}.checks li.yes:before{content:"✓ ";color:var(--ok);font-weight:700}.checks li.no:before{content:"! ";color:var(--warn);font-weight:700}
+.pre{white-space:pre-wrap}
+.big{font-size:22px;line-height:1.4;font-weight:650;margin:6px 0 10px}
+.tm{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;padding:6px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--panel)}
+.tm.low{color:var(--warn)}.tm.over{color:var(--bad);border-color:var(--bad)}
+.rate{display:flex;gap:6px;flex-wrap:wrap}.rate button{min-width:44px}
+.tick{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer}.tick input{margin-top:5px;width:16px;height:16px;flex:none}
+pre{background:var(--code);border:1px solid var(--bd);border-radius:8px;padding:12px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:6px 0}
+code{background:var(--code);border:1px solid var(--bd);border-radius:4px;padding:0 4px;font:12.5px ui-monospace,Consolas,monospace}
+#ed{font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace!important;min-height:420px;tab-size:2;white-space:pre;overflow:auto;background:var(--code)}
+.res-row{display:flex;gap:10px;padding:7px 10px;border-bottom:1px solid var(--bd);align-items:flex-start}.res-row:last-child{border-bottom:0}
+.res-row>b{width:46px;flex:none;font-size:12px;padding-top:2px}.pass{color:var(--ok)}.fail{color:var(--bad)}
+.res-row small{display:block;color:var(--mut);word-break:break-word;font-family:ui-monospace,Consolas,monospace}
+.log{margin:4px 0 0;font-size:12px;max-height:140px}
+.verdict{font-size:17px;font-weight:700;margin:8px 0}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<button id="menu" aria-label="Menu">☰</button>
+<div id="app"><aside id="side"></aside><main id="main"></main></div>
+<script id="ATDATA" type="application/json">/*DATA*/</script>
+<script id="RUNNER" type="text/plain">/*RUNNER*/</script>
+<script>
+const D = JSON.parse(document.getElementById('ATDATA').textContent);
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const inl = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const ask = (msg, yes) => (window.arcConfirm ? window.arcConfirm(msg, yes) : Promise.resolve(window.confirm(msg)));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const clock = (s) => { const n = Math.abs(Math.round(s)); return (s < 0 ? '+' : '') + Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+const when = (ts) => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const BEH = []; D.beh.forEach((s, i) => s.q.forEach((q) => BEH.push({ ...q, sec: i, secName: s.n })));
+const BQ = Object.fromEntries(BEH.map((q) => [q.id, q]));
+const PROB = Object.fromEntries(D.code.map((p) => [p.id, p]));
+const DES = Object.fromEntries(D.design.map((p) => [p.id, p]));
+const SUBJECTS = [...new Set(D.tech.map((t) => t.s))];
+const CORE = ['tell-me', 'why-leaving', 'why-us', 'strengths', 'weakness', 'proud-project', 'disagree-peer', 'mistake', 'outage', 'salary', 'ask-them'];
+const STAR = [
+  ['s', 'Situation', 'Where and when? One or two sentences.'],
+  ['t', 'Task', 'What was your responsibility?'],
+  ['a', 'Action', 'What did YOU do? This should be the longest part.'],
+  ['r', 'Result', 'What changed? Add a number if you can.'],
+];
+const TYPES = { hr: 'HR round', beh: 'Behavioural round', tech: 'Technical rapid fire', full: 'Full loop', mine: 'My questions', design: 'System design' };
+
+/* ---------- saved data ---------- */
+let answers = lsGet('answers', {});   // qid -> {s,t,a,r,text,rating,at}
+let mocks = lsGet('mocks', {});       // finished sessions by id (objects merge cleanly across devices)
+let code = lsGet('code', {});         // pid -> {src, passed, total, solved, best, at, tries, start, checks}
+let mine = lsGet('mine', {});         // own questions by id: {id,q,type,notes,at}
+let prefs = lsGet('prefs', { n: 5, mins: 2, voice: false, level: 'sde1', dmins: 45, subjects: [], withMine: false });
+const save = {
+  answers: () => lsSet('answers', answers), mocks: () => lsSet('mocks', mocks), code: () => lsSet('code', code),
+  mine: () => lsSet('mine', mine), prefs: () => lsSet('prefs', prefs),
+};
+const mockList = () => Object.values(mocks).sort((a, b) => b.at - a.at);
+const mineList = () => Object.values(mine).sort((a, b) => b.at - a.at);
+function addMock(rec) {
+  mocks[rec.id] = rec;
+  mockList().slice(60).forEach((m) => delete mocks[m.id]);
+  save.mocks();
+}
+const textOf = (a) => (a ? (a.text || ['s', 't', 'a', 'r'].map((k) => a[k]).filter(Boolean).join('\n')) : '').trim();
+const prepared = (id) => textOf(answers[id]).split(/\s+/).filter(Boolean).length >= 20;
+const nPrepared = () => BEH.filter((q) => prepared(q.id)).length;
+const nSolved = () => D.code.filter((p) => code[p.id] && code[p.id].solved).length;
+
+/* ---------- read aloud ---------- */
+const canSpeak = 'speechSynthesis' in window;
+function speak(t) {
+  if (!canSpeak) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t.replace(/`/g, ''));
+  u.lang = 'en-IN'; u.rate = 0.98;
+  speechSynthesis.speak(u);
+}
+const hush = () => { if (canSpeak) speechSynthesis.cancel(); };
+
+/* ---------- ticking clock ---------- */
+let ticker = null;
+function tickEvery(fn) { clearInterval(ticker); fn(); ticker = setInterval(fn, 500); }
+function showTimer(el, left) {
+  el.textContent = clock(left);
+  el.className = 'tm' + (left < 0 ? ' over' : left <= 20 ? ' low' : '');
+}
+
+/* ---------- side bar ---------- */
+let filter = '';
+function renderSide() {
+  const done = nPrepared();
+  let h = `<div class="brand">🎤 INTERVIEW ROOM</div><input type="search" id="sq" placeholder="Search questions…" value="${esc(filter)}">
+  <div class="pbar"><i id="pfill" style="width:${Math.round((100 * done) / BEH.length)}%"></i></div><div class="mut sm" id="ptext" style="margin:3px 0 8px">Answers prepared ${done} / ${BEH.length}</div>
+  <div class="nav"><a href="#/" data-r="home">🏠 Start</a><a href="#/mock" data-r="mock">⏱ Mock interview</a><a href="#/code" data-r="code">💻 Machine coding</a><a href="#/bank" data-r="bank">📋 Question bank</a><a href="#/mine" data-r="mine">✍ My questions</a><a href="#/history" data-r="history">📈 History</a></div>`;
+  D.beh.forEach((s, i) => {
+    h += `<div class="sec" data-i="${i}"><div class="h"><span>${esc(s.n)}</span><small>${s.q.length}</small></div><div class="items">` +
+      s.q.map((q) => `<a href="#/q/${q.id}" data-id="${q.id}"><span>${esc(q.q)}</span>${prepared(q.id) ? '<small class="done">✓</small>' : ''}</a>`).join('') + '</div></div>';
+  });
+  $('#side').innerHTML = h;
+  $$('#side .sec>.h').forEach((hd) => (hd.onclick = () => {
+    const s = hd.parentElement, open = s.classList.contains('open');
+    $$('#side .sec.open').forEach((x) => x !== s && x.classList.remove('open'));
+    s.classList.toggle('open', !open);
+  }));
+  $('#sq').oninput = (e) => { filter = e.target.value; applyFilter(); };
+  applyFilter();
+  markSide();
+}
+function applyFilter() {
+  const f = filter.trim().toLowerCase();
+  $$('#side .sec').forEach((s) => {
+    let hits = 0;
+    $$('.items a', s).forEach((a) => {
+      const q = BQ[a.dataset.id];
+      const show = !f || (q.q + ' ' + q.why + ' ' + q.secName).toLowerCase().includes(f);
+      a.style.display = show ? '' : 'none';
+      if (show) hits++;
+    });
+    s.style.display = hits ? '' : 'none';
+    if (f) s.classList.toggle('open', hits > 0);
+  });
+}
+function markSide() {
+  const p = location.hash.slice(2).split('/');
+  const tab = { '': 'home', mock: 'mock', run: 'mock', report: 'history', code: 'code', bank: 'bank', mine: 'mine', history: 'history' }[p[0] || ''];
+  $$('#side .nav a').forEach((a) => a.classList.toggle('act', a.dataset.r === tab));
+  $$('#side .items a').forEach((a) => a.classList.toggle('act', p[0] === 'q' && a.dataset.id === p[1]));
+  if (p[0] === 'q' && BQ[p[1]]) $$('#side .sec').forEach((s) => s.classList.toggle('open', +s.dataset.i === BQ[p[1]].sec));
+}
+
+/* ---------- home ---------- */
+const row = (q) => `<a href="#/q/${q.id}"><span class="t">${esc(q.q)}<small>${esc(q.secName)}</small></span>${prepared(q.id) ? '<span class="done">✓ prepared</span>' : '<span class="mut sm">not yet</span>'}</a>`;
+function pageHome() {
+  const run = lsGet('run', null);
+  const done = mockList(), rated = done.filter((m) => m.score != null);
+  const avg = rated.length ? Math.round(rated.reduce((a, m) => a + m.score, 0) / rated.length) : null;
+  $('#main').innerHTML = `<h1>🎤 Interview Room</h1>
+  <p class="mut">Practise the parts of an interview that reading alone does not train: answering out loud, against a clock, and writing a small design that runs.</p>
+  ${run ? `<div class="box"><b>You have an unfinished mock interview (${esc(TYPES[run.type] || 'mock')}).</b><div class="row"><a class="btn pri" href="#/run">Resume</a><button id="drop">Discard</button></div></div>` : ''}
+  <div class="nums">
+    <div class="num"><b>${nPrepared()}<small class="mut"> / ${BEH.length}</small></b><span>answers prepared</span></div>
+    <div class="num"><b>${done.length}</b><span>mock interviews done${avg != null ? ' · average ' + avg + '%' : ''}</span></div>
+    <div class="num"><b>${nSolved()}<small class="mut"> / ${D.code.length}</small></b><span>machine coding solved</span></div>
+  </div>
+  <div class="row"><a class="btn pri" href="#/mock">⏱ Start a mock interview</a><a class="btn" href="#/code">💻 Practise machine coding</a><a class="btn" href="#/bank">📋 All questions</a></div>
+  <h2>Prepare these first</h2><div class="plist">${CORE.map((id) => BQ[id]).filter(Boolean).map(row).join('')}</div>
+  <h2>How to use this</h2>
+  <div class="box"><ol>
+    <li>Write your own answer to each question above. Short points are enough.</li>
+    <li>Press <b>Practise</b> on a question and say it aloud from memory in two minutes.</li>
+    <li>Do one mock interview every few days and rate yourself honestly.</li>
+    <li>Solve a machine coding problem against the clock once or twice a week.</li>
+  </ol><p class="mut sm">Example answers show the shape of a good answer. Use only your own facts in a real interview.</p></div>`;
+  const d = $('#drop');
+  if (d) d.onclick = async () => { if (await ask('Discard the unfinished mock interview?', 'Discard')) { lsSet('run', null); pageHome(); } };
+}
+function pageBank() {
+  $('#main').innerHTML = `<h1>📋 Question bank</h1><p class="mut">${BEH.length} behavioural and HR questions. Open one to see what it tests and to write your answer.</p>` +
+    D.beh.map((s, i) => `<h2>${esc(s.n)}</h2><div class="plist">${BEH.filter((q) => q.sec === i).map(row).join('')}</div>`).join('');
+}
+
+/* ---------- one question + answer builder ---------- */
+const WPM = 130;
+const words = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+function checksFor(q, a) {
+  const parts = q.star ? STAR.map(([k]) => a[k] || '') : [a.text || ''];
+  const total = parts.reduce((n, p) => n + words(p), 0), secs = Math.round((total / WPM) * 60);
+  const list = [];
+  if (q.star) {
+    const action = a.a || '', result = a.r || '';
+    const mineCount = (action.match(/\bI\b/g) || []).length, ours = (action.match(/\b(we|our|us)\b/gi) || []).length;
+    list.push([parts.every((p) => words(p) > 0), 'All four parts are filled in']);
+    list.push([words(action) > 0 && parts.every((p, i) => i === 2 || words(action) >= words(p)), 'Action is the longest part']);
+    list.push([mineCount >= 1 && mineCount >= ours, `Action says what you did ("I" ${mineCount}, "we" ${ours})`]);
+    list.push([/\d|\bhalf\b|\bdouble[d]?\b|\bzero\b/i.test(result), 'Result has a number or a clear measure']);
+    list.push([secs >= 45 && secs <= 150, 'Takes about 1 to 2 minutes to say']);
+  } else if (q.id !== 'ask-them') {
+    list.push([total >= 40, 'Has enough substance (40 words or more)']);
+    list.push([secs > 0 && secs <= 100, 'Takes less than about 90 seconds to say']);
+  } else {
+    list.push([parts[0].split('?').length > 2, 'At least two questions ready']);
+  }
+  return { total, secs, list };
+}
+function pageQuestion(id) {
+  const q = BQ[id];
+  if (!q) return pageBank();
+  const i = BEH.findIndex((x) => x.id === id), prev = BEH[i - 1], next = BEH[i + 1];
+  const a = answers[id] || {};
+  const li = (l) => '<ul>' + l.map((x) => `<li>${inl(x)}</li>`).join('') + '</ul>';
+  $('#main').innerHTML = `<div class="crumbs"><a href="#/bank">📋 Question bank</a><i>›</i><span>${esc(q.secName)}</span></div>
+  <h1>${esc(q.q)}</h1>
+  <div class="row">${canSpeak ? '<button id="say">🔊 Read aloud</button>' : ''}<button class="pri" id="prac">⏱ Practise (2 min)</button></div>
+  <div class="box"><h3>What they are testing</h3>${inl(q.why)}</div>
+  <div class="grid2"><div class="box"><h3>How to answer</h3><ol>${q.how.map((x) => `<li>${inl(x)}</li>`).join('')}</ol></div>
+  <div class="box"><h3>Avoid</h3>${li(q.avoid)}</div></div>
+  <div class="box"><h3>Likely follow-ups</h3>${li(q.follow)}</div>
+  <div class="row"><button id="ex">Show an example answer</button></div>
+  <div class="box" id="exbox" hidden><h3>Example to adapt</h3><p class="pre">${inl(q.sample)}</p><p class="mut sm">This is an example, not your story. Replace every fact with your own.</p></div>
+  <h2>Your answer</h2>
+  ${q.star
+    ? STAR.map(([k, n, ph]) => `<div class="fld"><label for="f-${k}">${n}<small id="w-${k}"></small></label><textarea id="f-${k}" data-k="${k}" rows="${k === 'a' ? 5 : 2}" placeholder="${esc(ph)}"></textarea></div>`).join('')
+    : '<div class="fld"><textarea id="f-text" data-k="text" rows="7" placeholder="Write your points here. Saved as you type."></textarea></div>'}
+  <div class="box"><div class="row"><b id="len"></b><span class="mut sm push" id="saved">Saved as you type</span></div><ul class="checks" id="checks"></ul></div>
+  <div class="row"><button id="copy">Copy my answer</button><button id="clear">Clear</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:20px">${prev ? `<a class="btn" href="#/q/${prev.id}">⟵ Previous</a>` : '<span></span>'}${next ? `<a class="btn" href="#/q/${next.id}">Next ⟶</a>` : '<span></span>'}</div>`;
+
+  const fields = $$('#main textarea[data-k]');
+  fields.forEach((f) => (f.value = a[f.dataset.k] || ''));
+  const update = () => {
+    const cur = {};
+    fields.forEach((f) => (cur[f.dataset.k] = f.value));
+    const c = checksFor(q, cur);
+    if (q.star) STAR.forEach(([k]) => ($('#w-' + k).textContent = words(cur[k] || '') + ' words'));
+    $('#len').textContent = `${c.total} words · about ${clock(c.secs)} spoken`;
+    $('#checks').innerHTML = c.list.map(([ok, label]) => `<li class="${c.total ? (ok ? 'yes' : 'no') : ''}">${esc(label)}</li>`).join('');
+  };
+  let t;
+  const persist = () => {
+    const cur = { ...(answers[id] || {}) };
+    fields.forEach((f) => (cur[f.dataset.k] = f.value));
+    cur.at = Date.now();
+    if (textOf(cur) || cur.rating) answers[id] = cur; else delete answers[id];
+    save.answers();
+    const was = $$('#side .items a').find((x) => x.dataset.id === id);
+    if (was) { const m = was.querySelector('.done'); if (prepared(id) && !m) was.insertAdjacentHTML('beforeend', '<small class="done">✓</small>'); else if (!prepared(id) && m) m.remove(); }
+    const done = nPrepared();
+    if ($('#ptext')) { $('#ptext').textContent = `Answers prepared ${done} / ${BEH.length}`; $('#pfill').style.width = Math.round((100 * done) / BEH.length) + '%'; }
+  };
+  fields.forEach((f) => { f.oninput = () => { update(); clearTimeout(t); t = setTimeout(persist, 500); }; f.onblur = () => { clearTimeout(t); persist(); }; });
+  update();
+  $('#ex').onclick = () => { const b = $('#exbox'); b.hidden = !b.hidden; $('#ex').textContent = b.hidden ? 'Show an example answer' : 'Hide the example'; };
+  if ($('#say')) $('#say').onclick = () => speak(q.q);
+  $('#copy').onclick = () => { const txt = fields.map((f) => f.value).filter(Boolean).join('\n\n'); navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { $('#copy').textContent = 'Copied'; setTimeout(() => ($('#copy') && ($('#copy').textContent = 'Copy my answer')), 1200); }); };
+  $('#clear').onclick = async () => { if (textOf(answers[id]) && await ask('Clear your answer to this question?', 'Clear')) { delete answers[id]; save.answers(); pageQuestion(id); renderSide(); } };
+  $('#prac').onclick = () => { persist(); pagePractise(q); };
+}
+function pagePractise(q) {
+  const end = Date.now() + 120000;
+  let shown = false;
+  const a = answers[q.id];
+  $('#main').innerHTML = `<div class="crumbs"><span>Practice · ${esc(q.secName)}</span></div><div class="big">${esc(q.q)}</div>
+  <div class="row"><span class="tm" id="tm"></span><button class="pri" id="stop">I've finished</button><button id="peek">Show my notes</button><button id="back">Back</button></div>
+  <p class="mut">Say your answer aloud as if the interviewer is in front of you.</p>
+  <div class="box pre" id="notes" hidden></div><div id="after"></div>`;
+  $('#notes').textContent = textOf(a) || 'You have not written an answer yet.';
+  tickEvery(() => showTimer($('#tm'), (end - Date.now()) / 1000));
+  speakIfOn(q.q);
+  $('#peek').onclick = () => { shown = !shown; $('#notes').hidden = !shown; $('#peek').textContent = shown ? 'Hide my notes' : 'Show my notes'; };
+  $('#back').onclick = () => { clearInterval(ticker); hush(); pageQuestion(q.id); };
+  $('#stop').onclick = () => {
+    clearInterval(ticker); hush();
+    const used = Math.round((120000 - (end - Date.now())) / 1000);
+    $('#stop').disabled = true; $('#notes').hidden = false;
+    $('#after').innerHTML = `<div class="box"><b>You spoke for ${clock(used)}.</b><p>How did it go?</p>${rateRow(answers[q.id] && answers[q.id].rating)}<p class="mut sm">1 = froze or rambled · 3 = fine with gaps · 5 = clear, specific, on time</p></div>`;
+    bindRate((v) => { answers[q.id] = { ...(answers[q.id] || {}), rating: v, at: Date.now() }; save.answers(); });
+  };
+}
+const speakIfOn = (t) => { if (prefs.voice) speak(t); };
+const rateRow = (cur) => '<div class="rate">' + [1, 2, 3, 4, 5].map((v) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${v}</button>`).join('') + '</div>';
+function bindRate(fn) {
+  $$('.rate button').forEach((b) => (b.onclick = () => { $$('.rate button').forEach((x) => x.classList.toggle('on', x === b)); fn(+b.dataset.v); }));
+}
+
+/* ---------- mock interview: set up ---------- */
+let pickType = 'beh';
+function pageMock() {
+  const run = lsGet('run', null);
+  if (!prefs.subjects.length) prefs.subjects = SUBJECTS.slice();
+  const opt = (name, val, label, cur) => `<button data-o="${name}" data-v="${esc(val)}" class="${String(cur) === String(val) ? 'on' : ''}">${esc(label)}</button>`;
+  const isDesign = pickType === 'design', needSubj = pickType === 'tech' || pickType === 'full';
+  $('#main').innerHTML = `<h1>⏱ Mock interview</h1>
+  <p class="mut">One question at a time, with a clock. Answer aloud, then compare and rate yourself.</p>
+  ${run ? `<div class="box"><b>You have an unfinished mock interview (${esc(TYPES[run.type])}).</b><div class="row"><a class="btn pri" href="#/run">Resume</a><button id="drop">Discard</button></div></div>` : ''}
+  <div class="lbl">Round</div><div class="opts">${Object.entries(TYPES).map(([k, v]) => opt('type', k, v, pickType)).join('')}</div>
+  ${needSubj ? `<div class="lbl">Technical subjects</div><div class="opts">${SUBJECTS.map((s) => `<button data-s="${esc(s)}" class="${prefs.subjects.includes(s) ? 'on' : ''}">${esc(s)}</button>`).join('')}</div>
+  <div class="row"><button id="all">All</button><button id="none">None</button></div>` : ''}
+  ${isDesign ? `<div class="lbl">Level of the checklist</div><div class="opts">${opt('level', 'sde1', 'SDE-1', prefs.level)}${opt('level', 'sde2', 'SDE-2', prefs.level)}</div>
+  <div class="lbl">Time</div><div class="opts">${[30, 45, 60].map((m) => opt('dmins', m, m + ' min', prefs.dmins)).join('')}</div>
+  <div class="lbl">Problem</div><select id="dp" style="max-width:100%"><option value="">Surprise me</option>${['HLD', 'LLD'].map((c) => `<optgroup label="${c === 'HLD' ? 'High-level design' : 'Low-level design'}">${D.design.filter((p) => p.category === c).map((p) => `<option value="${p.id}">${esc(p.title)} (${p.difficulty})</option>`).join('')}</optgroup>`).join('')}</select>` : ''}
+  ${pickType === 'full' ? '<p class="mut">12 questions: your introduction, 3 behavioural, 6 technical, 1 HR, then your questions to them.</p>' : ''}
+  ${!isDesign && pickType !== 'full' ? `<div class="lbl">Questions</div><div class="opts">${[3, 5, 8, 12].map((n) => opt('n', n, n, prefs.n)).join('')}</div>` : ''}
+  ${!isDesign ? `<div class="lbl">Minutes per question</div><div class="opts">${[1, 2, 3, 5].map((m) => opt('mins', m, m, prefs.mins)).join('')}</div>
+  ${canSpeak ? `<label class="tick"><input type="checkbox" id="voice" ${prefs.voice ? 'checked' : ''}> Read each question aloud</label>` : ''}
+  ${pickType !== 'mine' && mineList().length ? `<label class="tick"><input type="checkbox" id="withMine" ${prefs.withMine ? 'checked' : ''}> Mix in my own questions</label>` : ''}` : ''}
+  <p id="why" class="mut"></p>
+  <div class="row"><button class="pri" id="start">Start the interview</button></div>`;
+  $$('[data-o]').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.o, v = b.dataset.v;
+    if (k === 'type') pickType = v; else { prefs[k] = k === 'level' ? v : +v; save.prefs(); }
+    pageMock();
+  }));
+  $$('[data-s]').forEach((b) => (b.onclick = () => {
+    const s = b.dataset.s;
+    prefs.subjects = prefs.subjects.includes(s) ? prefs.subjects.filter((x) => x !== s) : prefs.subjects.concat(s);
+    save.prefs(); b.classList.toggle('on');
+  }));
+  if ($('#all')) $('#all').onclick = () => { prefs.subjects = SUBJECTS.slice(); save.prefs(); pageMock(); };
+  if ($('#none')) $('#none').onclick = () => { prefs.subjects = []; save.prefs(); $$('[data-s]').forEach((b) => b.classList.remove('on')); };
+  if ($('#voice')) $('#voice').onchange = (e) => { prefs.voice = e.target.checked; save.prefs(); };
+  if ($('#withMine')) $('#withMine').onchange = (e) => { prefs.withMine = e.target.checked; save.prefs(); };
+  if ($('#drop')) $('#drop').onclick = async () => { if (await ask('Discard the unfinished mock interview?', 'Discard')) { lsSet('run', null); pageMock(); } };
+  $('#start').onclick = async () => {
+    if (lsGet('run', null) && !(await ask('This replaces your unfinished mock interview.', 'Start new'))) return;
+    const session = build();
+    if (!session) return;
+    lsSet('run', session);
+    location.hash = '#/run';
+  };
+}
+function build() {
+  const why = (m) => { $('#why').textContent = m; return null; };
+  const base = { id: uid(), type: pickType, at: Date.now(), i: 0, mins: prefs.mins };
+  if (pickType === 'design') {
+    const chosen = $('#dp').value;
+    const pool = D.design.filter((p) => !mockList().some((m) => m.type === 'design' && m.pid === p.id));
+    const p = DES[chosen] || shuffle(pool.length ? pool : D.design)[0];
+    return { ...base, pid: p.id, level: prefs.level, mins: prefs.dmins, notes: '', shown: {}, hints: 0, ticks: {}, done: false };
+  }
+  const beh = (q) => ({ k: 'beh', ref: q.id, q: q.q });
+  const tech = (i) => ({ k: 'tech', ref: i, q: D.tech[i].q });
+  const own = (m) => ({ k: 'mine', ref: m.id, q: m.q });
+  const hrSec = 0, askSec = D.beh.length - 1;
+  const hrPool = shuffle(BEH.filter((q) => q.sec === hrSec && q.id !== 'tell-me'));
+  const behPool = shuffle(BEH.filter((q) => q.sec !== hrSec && q.sec !== askSec));
+  const techPool = shuffle(D.tech.map((t, i) => [t, i]).filter(([t]) => prefs.subjects.includes(t.s)).map(([, i]) => i));
+  const minePool = shuffle(mineList());
+  const n = prefs.n;
+  let items = [];
+  if (pickType === 'hr') items = [beh(BQ['tell-me']), ...hrPool.slice(0, n - 2).map(beh), beh(BQ['ask-them'])];
+  if (pickType === 'beh') items = behPool.slice(0, n).map(beh);
+  if (pickType === 'tech') { if (!techPool.length) return why('Choose at least one subject.'); items = techPool.slice(0, n).map(tech); }
+  if (pickType === 'full') {
+    if (!techPool.length) return why('Choose at least one subject.');
+    items = [beh(BQ['tell-me']), ...behPool.slice(0, 3).map(beh), ...techPool.slice(0, 6).map(tech), beh(hrPool[0]), beh(BQ['ask-them'])];
+  }
+  if (pickType === 'mine') { if (!minePool.length) return why('Add some questions under "My questions" first.'); items = minePool.slice(0, n).map(own); }
+  else if (prefs.withMine && minePool.length) {
+    const extra = minePool.slice(0, 2).map(own);
+    const tail = pickType === 'hr' || pickType === 'full' ? items.splice(items.length - 1) : [];
+    items = items.concat(extra, tail);
+  }
+  return { ...base, items };
+}
+
+/* ---------- mock interview: running ---------- */
+let followAt = 0;
+function guidance(item) {
+  if (item.k === 'tech') {
+    const t = D.tech[item.ref];
+    return `<div class="box"><h3>Model answer</h3><p>${inl(t.a)}</p><p class="mut sm">${esc(t.s)} · ${esc(t.t)}</p></div>`;
+  }
+  if (item.k === 'mine') {
+    const m = mine[item.ref];
+    return `<div class="box"><h3>Your notes</h3><p class="pre">${esc((m && m.notes) || 'No notes saved for this question.')}</p></div>`;
+  }
+  const q = BQ[item.ref], a = textOf(answers[q.id]);
+  return `<div class="grid2"><div class="box"><h3>How to answer</h3><ol>${q.how.map((x) => `<li>${inl(x)}</li>`).join('')}</ol></div>
+  <div class="box"><h3>Avoid</h3><ul>${q.avoid.map((x) => `<li>${inl(x)}</li>`).join('')}</ul></div></div>
+  <div class="box"><h3>${a ? 'Your prepared answer' : 'Example to adapt'}</h3><p class="pre">${a ? esc(a) : inl(q.sample)}</p>${a ? '' : `<p class="mut sm">You have no prepared answer yet. <a href="#/q/${q.id}">Write one</a> after the interview.</p>`}</div>`;
+}
+function pageRun() {
+  const run = lsGet('run', null);
+  if (!run) { location.hash = '#/mock'; return; }
+  if (run.type === 'design') return pageDesign(run);
+  const item = run.items[run.i];
+  if (!item) return finish(run);
+  if (!item.from) { item.from = Date.now(); lsSet('run', run); speakIfOn(item.q); }
+  const label = item.k === 'tech' ? D.tech[item.ref].s : item.k === 'mine' ? 'My question' : BQ[item.ref].secName;
+  $('#main').innerHTML = `<div class="row"><b>Question ${run.i + 1} of ${run.items.length}</b><span class="badge">${esc(label)}</span><button class="push" id="end">End interview</button></div>
+  <div class="pbar"><i style="width:${Math.round((100 * run.i) / run.items.length)}%"></i></div>
+  <div class="big" style="margin-top:14px">${inl(item.q)}</div>
+  <div class="row"><span class="tm" id="tm"></span>${canSpeak ? '<button id="say">🔊</button>' : ''}${item.used == null ? '<button class="pri" id="done">I\'ve answered</button>' : ''}${item.k === 'beh' ? '<button id="more">Ask me a follow-up</button>' : ''}</div>
+  <div id="fu"></div>
+  <textarea id="notes" rows="4" placeholder="Optional: key points you said, or what you missed"></textarea>
+  <div id="after"></div>`;
+  const notes = $('#notes');
+  notes.value = item.notes || '';
+  notes.oninput = () => { item.notes = notes.value; lsSet('run', run); };
+  const reveal = () => {
+    $('#after').innerHTML = `${guidance(item)}<div class="box"><b>Rate your answer</b>${rateRow(item.rating)}<p class="mut sm">1 = could not answer · 3 = fine with gaps · 5 = clear and complete</p></div>
+    <div class="row"><button class="pri" id="next">${run.i + 1 < run.items.length ? 'Next question ⟶' : 'Finish'}</button></div>`;
+    bindRate((v) => { item.rating = v; lsSet('run', run); });
+    $('#next').onclick = () => { hush(); run.i++; lsSet('run', run); followAt = 0; run.i < run.items.length ? pageRun() : finish(run); window.scrollTo(0, 0); };
+  };
+  if (item.used == null) {
+    const end = item.from + run.mins * 60000;
+    tickEvery(() => showTimer($('#tm'), (end - Date.now()) / 1000));
+    $('#done').onclick = () => { clearInterval(ticker); hush(); item.used = Math.round((Date.now() - item.from) / 1000); lsSet('run', run); $('#done').remove(); $('#tm').textContent = clock(item.used) + ' used'; $('#tm').className = 'tm'; reveal(); };
+  } else {
+    clearInterval(ticker);
+    $('#tm').textContent = clock(item.used) + ' used';
+    reveal();
+  }
+  if ($('#say')) $('#say').onclick = () => speak(item.q);
+  if ($('#more')) $('#more').onclick = () => {
+    const f = BQ[item.ref].follow, next = f[followAt++ % f.length];
+    $('#fu').innerHTML = `<div class="box"><b>Follow-up:</b> ${esc(next)}</div>`;
+    speakIfOn(next);
+  };
+  $('#end').onclick = async () => {
+    const answered = run.items.filter((x) => x.used != null).length;
+    if (!(await ask(answered ? `End now? ${answered} answered question(s) will be saved.` : 'Leave this interview? Nothing has been answered yet.', 'End'))) return;
+    hush(); finish(run);
+  };
+}
+function finish(run) {
+  clearInterval(ticker);
+  const items = (run.items || []).filter((x) => x.used != null);
+  lsSet('run', null);
+  if (!items.length) { location.hash = '#/mock'; pageMock(); return; }
+  const rated = items.filter((x) => x.rating);
+  const rec = {
+    id: run.id, type: run.type, at: run.at, mins: run.mins,
+    items: items.map((x) => ({ k: x.k, ref: x.ref, q: x.q, used: x.used, rating: x.rating || 0, notes: (x.notes || '').slice(0, 1500) })),
+    secs: items.reduce((a, x) => a + x.used, 0),
+    score: rated.length ? Math.round((rated.reduce((a, x) => a + x.rating, 0) / rated.length) * 20) : null,
+  };
+  addMock(rec);
+  location.hash = '#/report/' + rec.id;
+}
+
+/* ---------- mock interview: system design ---------- */
+const OUTLINE = '1. Requirements (what is in and out)\n\n2. Estimates (users, requests per second, storage)\n\n3. API\n\n4. Data model\n\n5. High-level design\n\n6. Deep dive into the hard part\n\n7. Failures, bottlenecks and trade-offs\n';
+const ul = (l) => '<ul>' + (l || []).map((x) => `<li>${inl(x)}</li>`).join('') + '</ul>';
+function pageDesign(run) {
+  const p = DES[run.pid];
+  if (!p) { lsSet('run', null); location.hash = '#/mock'; return; }
+  const parts = [['req', 'Requirements', () => `<h3>Functional</h3>${ul(p.functional)}<h3>Non-functional</h3>${ul(p.nonFunctional)}`], ['ask', 'Ask the interviewer', () => ul(p.clarifying)], ['scale', 'Scale', () => ul(p.scale) + (p.constraints.length ? '<h3>Constraints</h3>' + ul(p.constraints) : '')]];
+  $('#main').innerHTML = `<div class="row"><b>System design · ${run.level === 'sde2' ? 'SDE-2' : 'SDE-1'} · ${run.mins} min</b><button class="push" id="end">${run.done ? 'Discard' : 'Give up'}</button></div>
+  <h1>${esc(p.title)}</h1><p>${inl(p.statement)}</p>
+  <div class="row"><span class="tm" id="tm"></span>${parts.map(([k, n]) => `<button data-p="${k}">${n}</button>`).join('')}<button id="hint">Hint</button></div>
+  <div id="info"></div>
+  <textarea id="notes" rows="18" style="font-family:ui-monospace,Consolas,monospace"></textarea>
+  <div class="row">${run.done ? '' : '<button class="pri" id="done">Finish and check my design</button>'}</div>
+  <div id="after"></div>`;
+  const notes = $('#notes');
+  notes.value = run.notes || OUTLINE;
+  notes.oninput = () => { run.notes = notes.value; lsSet('run', run); };
+  const info = () => {
+    $('#info').innerHTML = parts.filter(([k]) => run.shown[k]).map(([, n, f]) => `<div class="box"><div class="lbl" style="margin-top:0">${n}</div>${f()}</div>`).join('') +
+      (run.hints ? `<div class="box"><div class="lbl" style="margin-top:0">Hints</div>${ul(p.hints.slice(0, run.hints))}</div>` : '');
+    $('#hint').disabled = run.hints >= p.hints.length;
+  };
+  $$('[data-p]').forEach((b) => (b.onclick = () => { run.shown[b.dataset.p] = !run.shown[b.dataset.p]; lsSet('run', run); info(); }));
+  $('#hint').onclick = () => { run.hints = Math.min(p.hints.length, run.hints + 1); lsSet('run', run); info(); };
+  info();
+  const review = () => {
+    const list = run.level === 'sde2' ? p.rubricSDE2 : p.rubricSDE1, s = p.solution;
+    const block = (title, text) => (text ? `<h3 style="margin-top:12px">${title}</h3><p class="pre">${inl(text)}</p>` : '');
+    $('#after').innerHTML = `<h2>Check yourself</h2><div class="box">${list.map((x, i) => `<label class="tick"><input type="checkbox" data-t="${i}" ${run.ticks[i] ? 'checked' : ''}> <span>${inl(x)}</span></label>`).join('')}<div class="verdict" id="sc"></div></div>
+    <h2>Reference answer</h2><div class="box">${block('Overview', s.overview)}${block('Components', s.components)}${block('Data model', s.dataModel)}${block('APIs', s.apis)}${block('Scaling', s.scaling)}${block('Trade-offs', s.tradeoffs)}${block('Failures', s.failures)}${s.diagram ? `<pre>${esc(s.diagram)}</pre>` : ''}</div>
+    <div class="row"><button class="pri" id="keep">Save result</button></div>`;
+    const score = () => { const n = Object.values(run.ticks).filter(Boolean).length; $('#sc').textContent = `${n} of ${list.length} covered`; return Math.round((100 * n) / list.length); };
+    $$('[data-t]').forEach((c) => (c.onchange = () => { run.ticks[c.dataset.t] = c.checked; lsSet('run', run); score(); }));
+    score();
+    $('#keep').onclick = () => {
+      const rec = { id: run.id, type: 'design', at: run.at, pid: p.id, title: p.title, level: run.level, secs: run.used, score: score(), notes: (run.notes || '').slice(0, 6000), ticks: run.ticks };
+      addMock(rec); lsSet('run', null); location.hash = '#/report/' + rec.id;
+    };
+  };
+  if (run.done) { clearInterval(ticker); $('#tm').textContent = clock(run.used) + ' used'; review(); }
+  else {
+    const end = run.at + run.mins * 60000;
+    tickEvery(() => showTimer($('#tm'), (end - Date.now()) / 1000));
+    $('#done').onclick = () => { clearInterval(ticker); run.done = true; run.used = Math.round((Date.now() - run.at) / 1000); lsSet('run', run); $('#done').remove(); $('#tm').textContent = clock(run.used) + ' used'; $('#end').textContent = 'Discard'; review(); $('#after').scrollIntoView({ behavior: 'smooth' }); };
+  }
+  $('#end').onclick = async () => { if (await ask('Leave this design round without saving it?', 'Leave')) { clearInterval(ticker); lsSet('run', null); location.hash = '#/mock'; } };
+}
+
+/* ---------- reports and history ---------- */
+function pageReport(id) {
+  const m = mocks[id];
+  if (!m) return pageHistory();
+  let h = `<div class="crumbs"><a href="#/history">📈 History</a><i>›</i><span>${when(m.at)}</span></div><h1>${esc(TYPES[m.type])}${m.title ? ': ' + esc(m.title) : ''}</h1>
+  <div class="nums"><div class="num"><b>${m.score == null ? '–' : m.score + '%'}</b><span>${m.type === 'design' ? 'checklist covered' : 'your own rating'}</span></div><div class="num"><b>${clock(m.secs || 0)}</b><span>time spent</span></div>${m.items ? `<div class="num"><b>${m.items.length}</b><span>questions answered</span></div>` : ''}</div>`;
+  if (m.type === 'design') {
+    const p = DES[m.pid], list = p ? (m.level === 'sde2' ? p.rubricSDE2 : p.rubricSDE1) : [];
+    const missed = list.filter((x, i) => !m.ticks[i]);
+    h += (missed.length ? `<h2>Missed last time</h2><div class="box">${ul(missed)}</div>` : '<div class="box done">Every checklist item covered.</div>') + `<h2>Your notes</h2><pre class="pre">${esc(m.notes)}</pre>`;
+  } else {
+    const weak = m.items.filter((x) => x.rating && x.rating <= 3).length;
+    h += weak ? `<p class="mut">${weak} question(s) rated 3 or lower. Go back over those first.</p>` : '';
+    h += m.items.map((x, i) => `<div class="box"><b>${i + 1}. ${inl(x.q)}</b><div class="mut sm">${x.rating ? 'Rated ' + x.rating + ' / 5' : 'Not rated'} · ${clock(x.used)}</div>${x.notes ? `<p class="pre">${esc(x.notes)}</p>` : ''}${x.k === 'beh' && BQ[x.ref] ? `<a href="#/q/${x.ref}">Improve this answer →</a>` : x.k === 'tech' && D.tech[x.ref] && D.tech[x.ref].q === x.q ? `<details><summary>Model answer</summary><p>${inl(D.tech[x.ref].a)}</p></details>` : ''}</div>`).join('');
+  }
+  h += `<div class="row"><a class="btn pri" href="#/mock">New mock interview</a><button id="del">Delete this record</button></div>`;
+  $('#main').innerHTML = h;
+  $('#del').onclick = async () => { if (await ask('Delete this record?', 'Delete')) { delete mocks[id]; save.mocks(); location.hash = '#/history'; } };
+}
+function pageHistory() {
+  const solved = D.code.filter((p) => code[p.id] && code[p.id].total);
+  $('#main').innerHTML = `<h1>📈 History</h1><h2>Mock interviews</h2>` +
+    (mockList().length ? `<div class="plist">${mockList().map((m) => `<a href="#/report/${m.id}"><span class="t">${esc(TYPES[m.type])}${m.title ? ': ' + esc(m.title) : ''}<small>${when(m.at)} · ${clock(m.secs || 0)}${m.items ? ' · ' + m.items.length + ' questions' : ''}</small></span><b>${m.score == null ? '–' : m.score + '%'}</b></a>`).join('')}</div>` : '<p class="mut">No mock interviews yet.</p>') +
+    '<h2>Machine coding</h2>' +
+    (solved.length ? `<div class="plist">${solved.map((p) => { const c = code[p.id]; return `<a href="#/code/${p.id}"><span class="t">${esc(p.title)}<small>${when(c.at)} · ${c.tries || 1} run(s)${c.best ? ' · best ' + clock(c.best) : ''}</small></span><span class="${c.solved ? 'done' : 'mut'}">${c.solved ? '✓ solved' : c.passed + '/' + c.total + ' tests'}</span></a>`; }).join('')}</div>` : '<p class="mut">No attempts yet.</p>');
+}
+
+/* ---------- my own questions ---------- */
+function pageMine(editId) {
+  const cur = mine[editId], list = mineList();
+  $('#main').innerHTML = `<h1>✍ My questions</h1><p class="mut">Add questions you were asked, or ones you want to practise. They can be used in mock interviews.</p>
+  <div class="box"><div class="fld"><label for="mq">Question</label><textarea id="mq" rows="2"></textarea></div>
+  <div class="fld"><label for="mt">Type</label><select id="mt"><option>Behavioural</option><option>HR</option><option>Technical</option><option>Coding</option><option>Other</option></select></div>
+  <div class="fld"><label for="mn">Your answer or notes</label><textarea id="mn" rows="4"></textarea></div>
+  <div class="row"><button class="pri" id="add">${cur ? 'Save changes' : 'Add question'}</button>${cur ? '<button id="cancel">Cancel</button>' : ''}<span class="mut" id="msg"></span></div></div>
+  ${list.length ? list.map((m) => `<div class="box"><div class="row"><span class="badge">${esc(m.type)}</span><button class="push" data-e="${m.id}">Edit</button><button data-d="${m.id}">Delete</button></div><b>${esc(m.q)}</b>${m.notes ? `<p class="pre">${esc(m.notes)}</p>` : ''}</div>`).join('') : '<p class="mut">Nothing added yet.</p>'}`;
+  if (cur) { $('#mq').value = cur.q; $('#mt').value = cur.type; $('#mn').value = cur.notes; $('#cancel').onclick = () => pageMine(); }
+  $('#add').onclick = () => {
+    const q = $('#mq').value.trim();
+    if (!q) { $('#msg').textContent = 'Type the question first.'; return; }
+    const rec = { id: cur ? cur.id : uid(), q, type: $('#mt').value, notes: $('#mn').value.trim(), at: cur ? cur.at : Date.now() };
+    mine[rec.id] = rec;
+    save.mine(); pageMine();
+  };
+  $$('[data-e]').forEach((b) => (b.onclick = () => { pageMine(b.dataset.e); window.scrollTo(0, 0); }));
+  $$('[data-d]').forEach((b) => (b.onclick = async () => { if (await ask('Delete this question?', 'Delete')) { delete mine[b.dataset.d]; save.mine(); pageMine(); } }));
+}
+
+/* ---------- machine coding ---------- */
+function pageCodeList() {
+  $('#main').innerHTML = `<h1>💻 Machine coding</h1><p class="mut">A machine coding round asks you to build a small working program with clean classes, against the clock. Write the code in the box, then run the tests.</p>
+  <div class="plist">${D.code.map((p) => {
+    const c = code[p.id] || {};
+    const state = c.solved ? `<span class="done">✓ solved${c.best ? ' in ' + clock(c.best) : ''}</span>` : c.total ? `<span class="mut sm">${c.passed}/${c.total} tests</span>` : c.src ? '<span class="mut sm">started</span>' : '<span class="mut sm">new</span>';
+    return `<a href="#/code/${p.id}"><span class="t">${esc(p.title)}<small>${p.level} · ${p.mins} min · ${p.tests.length} tests</small></span>${state}</a>`;
+  }).join('')}</div>`;
+}
+
+const RUNNER = document.getElementById('RUNNER').textContent;
+const WORKER = RUNNER + '\nself.onmessage=function(e){var d=e.data;for(var i=0;i<d.tests.length;i++){self.postMessage({start:i});var r=runTest(d.code,d.tests[i]);self.postMessage({i:i,r:r})}self.postMessage({done:true})};';
+function runTests(src, tests) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }));
+    const w = new Worker(url), out = [];
+    let timer = null, cur = 0;
+    const end = (why) => {
+      clearTimeout(timer); w.terminate(); URL.revokeObjectURL(url);
+      for (let i = 0; i < tests.length; i++) if (!out[i]) out[i] = { err: i === cur ? why : 'Not run, because an earlier test stopped the run', logs: [] };
+      resolve(out);
+    };
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => end('Took longer than 5 seconds. Look for an endless loop, or work that grows with the size of the data.'), 5000); };
+    w.onmessage = (e) => {
+      const m = e.data;
+      if (m.start !== undefined) { cur = m.start; arm(); } else if (m.done) end(''); else out[m.i] = m.r;
+    };
+    w.onerror = (e) => { e.preventDefault(); end('The code could not run: ' + e.message); };
+    arm();
+    w.postMessage({ code: src, tests: tests.map((t) => t.b) });
+  });
+}
+
+function editorKeys(ta, onRun) {
+  const insert = (text) => { if (!document.execCommand || !document.execCommand('insertText', false, text)) { ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } };
+  ta.addEventListener('keydown', (e) => {
+    const s = ta.selectionStart, v = ta.value, lineStart = v.lastIndexOf('\n', s - 1) + 1;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); }
+    else if (e.key === 'Enter' && !e.shiftKey) {
+      const line = v.slice(lineStart, s), indent = line.match(/^[ \t]*/)[0] + (/[{[(]\s*$/.test(line) ? '  ' : '');
+      e.preventDefault(); insert('\n' + indent);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      if (!e.shiftKey) insert('  ');
+      else if (v.slice(lineStart, lineStart + 2) === '  ') { ta.setRangeText('', lineStart, lineStart + 2, 'end'); ta.selectionStart = ta.selectionEnd = Math.max(lineStart, s - 2); ta.dispatchEvent(new Event('input')); }
+    } else if (e.key === 'Escape') ta.blur();
+  });
+}
+let hintsShown = 0;
+function pageProblem(id) {
+  const p = PROB[id];
+  if (!p) return pageCodeList();
+  hintsShown = 0;
+  const c = code[id] || (code[id] = {});
+  const keep = () => save.code();
+  $('#main').innerHTML = `<div class="crumbs"><a href="#/code">💻 Machine coding</a><i>›</i><span>${p.level}</span></div><h1>${esc(p.title)}</h1><p>${inl(p.statement)}</p>
+  <div class="grid2"><div class="box"><h3>Requirements</h3><ul>${p.reqs.map((x) => `<li>${inl(x)}</li>`).join('')}</ul></div><div class="box"><h3>What to build</h3><pre>${esc(p.api)}</pre></div></div>
+  <div class="row"><span class="tm" id="tm"></span><button id="clockbtn"></button><span class="mut sm" id="best"></span></div>
+  <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Your code"></textarea>
+  <div class="row"><button class="pri" id="run">▶ Run tests</button><button id="hint">Hint</button><button id="sol">Reference solution</button><button class="push" id="reset">Reset code</button></div>
+  <p class="mut sm">JavaScript. Ctrl+Enter runs the tests, Tab indents, Esc leaves the editor. <code>console.log</code> output appears under each test.</p>
+  <div id="hints"></div><div id="res"></div><div id="solbox"></div><div id="self"></div>`;
+  const ed = $('#ed');
+  ed.value = c.src != null ? c.src : p.starter;
+  let t;
+  ed.addEventListener('input', () => { c.src = ed.value; clearTimeout(t); t = setTimeout(keep, 600); });
+  ed.addEventListener('blur', () => { clearTimeout(t); keep(); });
+  const clockUI = () => {
+    const running = !!c.start;
+    $('#clockbtn').textContent = running ? 'Stop the clock' : `Start ${p.mins}-minute round`;
+    $('#best').textContent = c.best ? 'Best: ' + clock(c.best) : '';
+    if (running) tickEvery(() => showTimer($('#tm'), (c.start + p.mins * 60000 - Date.now()) / 1000));
+    else { clearInterval(ticker); $('#tm').className = 'tm'; $('#tm').textContent = clock(p.mins * 60); }
+  };
+  $('#clockbtn').onclick = () => { c.start = c.start ? 0 : Date.now(); keep(); clockUI(); };
+  clockUI();
+  const checklist = () => {
+    c.checks = c.checks || {};
+    $('#self').innerHTML = `<h2>Review your design</h2><div class="box"><p class="mut">Passing tests is half of the round. Tick what is true of your code.</p>${p.rubric.map((x, i) => `<label class="tick"><input type="checkbox" data-c="${i}" ${c.checks[i] ? 'checked' : ''}> <span>${inl(x)}</span></label>`).join('')}</div>`;
+    $$('[data-c]').forEach((b) => (b.onchange = () => { c.checks[b.dataset.c] = b.checked; keep(); }));
+  };
+  if (c.solved) checklist();
+  const run = async () => {
+    const btn = $('#run');
+    if (!btn || btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'Running…';
+    $('#res').innerHTML = '';
+    const src = ed.value, results = await runTests(src, p.tests);
+    if (!$('#res') || !$('#ed') || $('#ed') !== ed) return; // left the page meanwhile
+    btn.disabled = false; btn.textContent = '▶ Run tests';
+    let passed = 0;
+    const rows = results.map((r, i) => {
+      const test = p.tests[i], ok = !r.err && r.got === JSON.stringify(test.e);
+      if (ok) passed++;
+      return `<div class="res-row"><b class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</b><div style="min-width:0;flex:1">${esc(test.n)}${ok ? '' : r.err ? `<small class="fail">${esc(r.err)}</small>` : `<small>got      ${esc(r.got.slice(0, 300))}</small><small>expected ${esc(JSON.stringify(test.e).slice(0, 300))}</small>`}${!ok ? `<details><summary class="mut sm">Test code</summary><pre>${esc(test.b.replace(/; /g, ';\n'))}</pre></details>` : ''}${r.logs && r.logs.length ? `<pre class="log">${esc(r.logs.join('\n'))}</pre>` : ''}</div></div>`;
+    }).join('');
+    $('#res').innerHTML = `<div class="verdict ${passed === p.tests.length ? 'pass' : ''}">${passed === p.tests.length ? '✓ All ' + passed + ' tests pass' : passed + ' of ' + p.tests.length + ' tests pass'}</div><div class="plist">${rows}</div>`;
+    Object.assign(c, { src, passed, total: p.tests.length, at: Date.now(), tries: (c.tries || 0) + 1 });
+    if (passed === p.tests.length) {
+      if (c.start) { const took = Math.round((Date.now() - c.start) / 1000); c.best = c.best ? Math.min(c.best, took) : took; c.start = 0; clockUI(); }
+      c.solved = true; checklist();
+    }
+    keep();
+  };
+  $('#run').onclick = run;
+  editorKeys(ed, run);
+  $('#hint').onclick = () => {
+    hintsShown = Math.min(p.hints.length, hintsShown + 1);
+    $('#hints').innerHTML = `<div class="box"><h3>Hints</h3><ul>${p.hints.slice(0, hintsShown).map((x) => `<li>${inl(x)}</li>`).join('')}</ul></div>`;
+    $('#hint').disabled = hintsShown >= p.hints.length;
+  };
+  $('#sol').onclick = async () => {
+    if ($('#solbox').innerHTML) { $('#solbox').innerHTML = ''; return; }
+    if (!c.solved && !(await ask('Look at the reference solution before solving it yourself?', 'Show it'))) return;
+    $('#solbox').innerHTML = `<h2>Reference solution</h2><p class="mut">One reasonable design, not the only one.</p><pre>${esc(p.solution)}</pre>`;
+  };
+  $('#reset').onclick = async () => { if (await ask('Replace your code with the empty starter?', 'Reset')) { c.src = p.starter; ed.value = p.starter; keep(); $('#res').innerHTML = ''; } };
+}
+
+/* ---------- router ---------- */
+function route() {
+  clearInterval(ticker); hush();
+  const p = location.hash.slice(2).split('/');
+  const pages = { '': pageHome, bank: pageBank, q: () => pageQuestion(p[1]), mock: pageMock, run: pageRun, report: () => pageReport(p[1]), code: () => (p[1] ? pageProblem(p[1]) : pageCodeList()), mine: () => pageMine(), history: pageHistory };
+  (pages[p[0] || ''] || pageHome)();
+  markSide();
+  $('#side').classList.remove('open');
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+// a link to the page already shown (for example from practice mode) redraws it
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash) route(); });
+$('#menu').onclick = () => $('#side').classList.toggle('open');
+$('#main').addEventListener('click', () => $('#side').classList.remove('open'));
+renderSide();
+route();
+</script>
+</body>
+</html>

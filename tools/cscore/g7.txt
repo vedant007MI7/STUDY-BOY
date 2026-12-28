@@ -1,0 +1,238 @@
+=S Compiler Design
+
+=T cd-phases | Compiler phases: from characters to machine code | Front end, optimiser, back end | compiler phases, front end, back end, symbol table, lexical analysis, syntax analysis, semantic analysis, intermediate code, code generation, pass, cross compiler, bootstrapping, llvm
+A compiler works as a pipeline. The **front end** understands the source language: **lexical analysis** (characters to tokens), **syntax analysis** (tokens to a tree) and **semantic analysis** (declarations and types). The **middle end** improves an **intermediate representation (IR)**. The **back end** turns IR into machine code: instruction selection, **register allocation** and scheduling. Every phase uses the **symbol table** (names, types, scopes) and reports **errors**.
+
+Why split it: with one shared IR, M languages and N machines need M front ends plus N back ends instead of M x N compilers. LLVM is the best known example.
+:code text
+source   : total = price + qty * 2.5
+lexical  : id(total) = id(price) + id(qty) * num(2.5)
+syntax   : =( total, +( price, *( qty, 2.5 ) ) )
+semantic : qty is an int, so insert int-to-float(qty)
+IR       : t1 = float(qty) ; t2 = t1 * 2.5 ; total = price + t2
+target   : CVT F1, qty ; MULF F1, #2.5 ; ADDF F1, price ; STF total, F1
+:end
+:iq What are the phases of a compiler?
+Lexical, syntax and semantic analysis, intermediate code generation, optimisation and target code generation, all sharing a symbol table and error handler.
+:iq Front end vs back end?
+The front end depends on the source language (analysis); the back end depends on the target machine (synthesis). The IR sits between them.
+:iq What is a symbol table?
+A table of names with their type, scope and storage location, and parameters for functions. Usually hash tables stacked by scope.
+:iq Phase vs pass?
+A phase is a logical step; a pass is one reading of the program or its IR. One pass can cover several phases.
+:iq What is a cross compiler?
+A compiler that runs on one machine and produces code for another, for example building ARM binaries on an x86 laptop.
+:mcq Which phase reports "undeclared variable"?
+- Lexical analysis
+- Syntax analysis
++ Semantic analysis
+- Code generation
+
+=T cd-lexical | Lexical analysis: tokens and finite automata | Regex to NFA to DFA | lexer, scanner, token, lexeme, pattern, regular expression, finite automata, nfa, dfa, thompson construction, subset construction, minimisation, maximal munch, lex, flex
+The **lexer** (scanner) reads characters and groups them into **tokens**. The **lexeme** is the actual text (`count`), the **token** is its category (identifier) and the **pattern** is the rule, usually a **regular expression**: identifier = letter (letter | digit)*.
+
+A regular expression becomes an **NFA** (Thompson's construction), then a **DFA** (subset construction), which is often **minimised**. A DFA has exactly one move per state and character, so scanning is O(n). The lexer takes the **longest match** (`>=` is one token, not `>` and `=`); when two rules match the same text the earlier rule wins, which is why `if` is a keyword and not an identifier. It also skips spaces and comments. Tools: lex and flex.
+:code text
+input : if (x1 >= 42) y = y + 1;
+tokens: IF ( ID(x1) GE NUM(42) ) ID(y) ASSIGN ID(y) PLUS NUM(1) ;
+:end
+:iq Token, lexeme and pattern?
+Token: the category. Lexeme: the matched text. Pattern: the rule describing all lexemes of that token.
+:iq NFA vs DFA?
+An NFA may have several moves, or an empty move, for the same input; a DFA has exactly one. Both accept the same languages, but a DFA is faster to run and can be exponentially larger.
+:iq Why can a regular expression not check balanced brackets?
+A finite automaton has a fixed number of states, so it cannot count unbounded nesting. That needs a context-free grammar, which uses a stack.
+:mcq Which rule makes `>=` scan as one token?
+- Left recursion removal
++ Longest match
+- Operator precedence
+- Left factoring
+:trap Balanced brackets and arbitrary nesting are not regular. Do not try to parse them with one regular expression.
+
+=T cd-grammar | Context-free grammars, parse trees and ambiguity | The rules of syntax | cfg, bnf, terminal, non-terminal, derivation, leftmost derivation, parse tree, ast, ambiguity, dangling else, left recursion, left factoring, precedence, associativity
+A **context-free grammar (CFG)** has terminals (tokens), non-terminals, a start symbol and productions such as `E → E + T | T`. Replacing non-terminals until only tokens remain is a **derivation** (leftmost or rightmost); drawn as a tree it is a **parse tree**. The **AST** keeps the meaning and drops the extra grammar nodes.
+
+A grammar is **ambiguous** if some sentence has two parse trees. `E → E + E | E * E | id` is ambiguous for `id + id * id`. Fix it with one non-terminal per precedence level:
+
+- `E → E + T | T` (plus binds loosest and is left associative)
+- `T → T * F | F`
+- `F → ( E ) | id`
+
+Top-down parsers also need **left recursion** removed (`A → A α | β` becomes `A → β A'`, `A' → α A' | ε`) and **left factoring** when two productions start the same way.
+:code text
+ambiguous: E -> E + E | E * E | id       input: id + id * id
+tree 1: (id + id) * id      tree 2: id + (id * id)      two meanings
+:end
+:iq What makes a grammar ambiguous?
+At least one string has two different parse trees, equivalently two different leftmost derivations.
+:iq What is the dangling else problem?
+In `if a then if b then x else y` the else could belong to either if. Languages bind it to the nearest unmatched if.
+:iq Why remove left recursion?
+A recursive descent function for `A → A α` would call itself forever before reading any input.
+:mcq Which of these is left recursive?
+- A → a A
++ A → A a | b
+- A → b A c
+- A → ( A )
+
+=T cd-topdown | Top-down parsing: recursive descent and LL(1) | FIRST, FOLLOW and the parse table | recursive descent, predictive parser, ll1, first set, follow set, parsing table, backtracking, lookahead
+A **top-down** parser builds the tree from the start symbol downwards, following a leftmost derivation. **Recursive descent** writes one function per non-terminal. If one token of lookahead is always enough to choose the production, the grammar is **LL(1)**: Left to right scan, Leftmost derivation, 1 token.
+
+- **FIRST(A)**: tokens that can start a string derived from A.
+- **FOLLOW(A)**: tokens that can appear right after A. Needed when A can derive ε (the empty string).
+- Table entry **M[A, t]** is the production to use for non-terminal A on token t. Two productions in one cell means the grammar is not LL(1).
+
+Ambiguous and left-recursive grammars are never LL(1).
+:code js
+// E -> T { + T }     T -> F { * F }     F -> number | ( E )
+function evaluate(src) {
+  const t = src.match(/\d+|[+*()]/g);
+  let i = 0;
+  const E = () => { let v = T(); while (t[i] === '+') { i++; v += T(); } return v; };
+  const T = () => { let v = F(); while (t[i] === '*') { i++; v *= F(); } return v; };
+  const F = () => { if (t[i] === '(') { i++; const v = E(); i++; return v; } return +t[i++]; };
+  return E();
+}
+console.log(evaluate('2 + 3 * (4 + 1)'));   // 17
+:end
+:iq What does LL(1) mean?
+The input is read Left to right, a Leftmost derivation is produced, and 1 token of lookahead is used.
+:iq When is FOLLOW needed?
+When a non-terminal can derive the empty string: the tokens that may follow it tell the parser to take the empty production.
+:iq Recursive descent vs table-driven LL parsing?
+The same idea: recursive descent uses hand-written functions and the call stack; the table-driven version uses an explicit stack and a table.
+:mcq A left-recursive grammar is
+- always LL(1)
++ never LL(1)
+- LL(1) if it is unambiguous
+- LL(1) if it has no ε
+
+=T cd-bottomup | Bottom-up parsing: shift-reduce and the LR family | How yacc and bison work | shift reduce, handle, lr0, slr1, lalr1, clr1, lr1, operator precedence, conflict, yacc, bison, rightmost derivation
+A **bottom-up** parser starts from the tokens and **reduces** them back to the start symbol, tracing a rightmost derivation in reverse. Its two moves are **shift** (push the next token) and **reduce** (replace the **handle** on top of the stack with the left side of a production).
+
+Power, from weakest to strongest: **LR(0) < SLR(1) < LALR(1) < CLR(1)**. SLR uses FOLLOW sets to decide when to reduce; CLR keeps exact lookaheads and has many states; LALR merges CLR states with the same core, giving SLR's table size with most of CLR's power. **yacc and bison build LALR(1)** parsers by default.
+
+Conflicts: **shift/reduce** (the dangling else) and **reduce/reduce** (two rules could apply).
+:code text
+grammar: E -> E + id | id           input: id + id
+stack        input        action
+$            id + id $    shift
+$ id         + id $       reduce E -> id
+$ E          + id $       shift
+$ E +        id $         shift
+$ E + id     $            reduce E -> E + id
+$ E          $            accept
+:end
+:iq What is a handle?
+The right side of a production on top of the stack whose reduction is one step of the rightmost derivation in reverse.
+:iq LL vs LR parsers?
+LL builds the tree top-down with a leftmost derivation. LR builds it bottom-up, handles left recursion and accepts more grammars, but is harder to write by hand.
+:iq SLR vs LALR vs CLR?
+They differ in how precisely they know the lookahead: FOLLOW sets (SLR), merged lookaheads (LALR), exact lookaheads (CLR).
+:mcq Which parser type does yacc generate by default?
+- LL(1)
+- SLR(1)
++ LALR(1)
+- Recursive descent
+
+=T cd-semantic | Semantic analysis and syntax-directed translation | Types, scopes and attributes | type checking, type inference, type coercion, symbol table, scope, static scoping, dynamic scoping, attribute grammar, synthesized attribute, inherited attribute, s attributed, l attributed, sdt
+The syntax can be right and the program still wrong: `int x = "hi" * y;` with `y` undeclared. **Semantic analysis** checks declarations, **scopes** and **types**, and inserts conversions (**coercion**). With **static (lexical) scoping** a name refers to the nearest enclosing declaration in the source text; with **dynamic scoping** it refers to the variable of the most recent caller.
+
+**Syntax-directed translation** attaches **attributes** to grammar symbols and computes them with rules:
+
+- **Synthesized** attributes come from the children (the value of an expression). A definition using only these is **S-attributed** and fits bottom-up parsing.
+- **Inherited** attributes come from the parent or left siblings (the declared type flowing into `int a, b, c`). **L-attributed** definitions allow these and fit top-down parsing.
+:code text
+E -> E1 + T      E.val = E1.val + T.val
+T -> T1 * F      T.val = T1.val * F.val
+F -> num         F.val = num.value
+For 3 + 4 * 2 the values rise from the leaves and the root gets E.val = 11
+:end
+:iq Static vs dynamic typing?
+Static: types are checked before running (Java, C#). Dynamic: values carry their types and are checked while running (Python, JavaScript).
+:iq What is type coercion?
+An implicit conversion that the compiler or runtime inserts, such as int to double in `2 + 3.5`.
+:iq Synthesized vs inherited attributes?
+Synthesized ones are computed from a node's children; inherited ones are passed down from the parent or across from siblings.
+:mcq An S-attributed definition uses
++ only synthesized attributes
+- only inherited attributes
+- both, in any order
+- no attributes
+
+=T cd-ir | Intermediate code, basic blocks and control flow | Three-address code, DAG, SSA | intermediate representation, three address code, quadruple, triple, basic block, leader, control flow graph, dag, ssa, phi function, bytecode, il
+Most compilers translate to an **intermediate representation** before machine code. **Three-address code** allows at most one operator per line (`t1 = b * c`), stored as **quadruples** (op, arg1, arg2, result) or **triples**. A **DAG** shows a shared subexpression once.
+
+A **basic block** is a straight run of instructions with one entry and one exit. A new block starts (a **leader**) at the first instruction, at every jump target and after every jump. Blocks and jumps form the **control flow graph (CFG)**, which optimisers analyse. In **SSA form** every variable is assigned exactly once, and a **φ (phi)** function picks the value where paths join, which makes data flow easy to follow. Java bytecode and .NET IL are stack-based IRs.
+:code text
+sum = 0; for (i = 0; i < n; i++) sum = sum + a[i];
+B1:  sum = 0 ; i = 0
+B2:  if i >= n goto B4
+B3:  t1 = i * 4 ; t2 = a[t1] ; sum = sum + t2 ; i = i + 1 ; goto B2
+B4:  (after the loop)
+:end
+:iq What is three-address code?
+An IR where each instruction has at most one operator and up to three addresses, such as `x = y op z`.
+:iq What is a basic block?
+A longest possible run of instructions entered only at the top and left only at the bottom.
+:iq What is SSA?
+Static single assignment: each variable name is assigned once, which simplifies constant propagation and dead code removal.
+:mcq An if-else followed by one statement usually gives how many basic blocks?
+- 2
+- 3
++ 4
+- 5
+
+=T cd-optimize | Code optimisation | What the compiler does for you | constant folding, constant propagation, common subexpression elimination, dead code elimination, loop invariant code motion, strength reduction, inlining, loop unrolling, peephole, liveness analysis, data flow analysis
+An optimisation must **keep the observable behaviour** of the program. The common ones:
+
+- **Constant folding and propagation**: compute `60 * 60` at compile time and spread the result.
+- **Common subexpression elimination**: compute `a * b` once and reuse it.
+- **Dead code elimination**: drop results nobody reads and code that cannot run.
+- **Loop-invariant code motion**: move work that never changes out of the loop.
+- **Strength reduction**: replace `i * 4` in a loop with adding 4 each time.
+- **Inlining**: replace a call with the function body, which opens more chances.
+
+**Local** optimisations work inside one basic block; **global** ones cover a whole function using **data-flow analysis** (liveness asks: will this value be read later?). **Peephole** optimisation tidies small windows of the final instructions.
+:code text
+before                              after
+x = 60 * 60                         x = 3600
+for i in 0..n:                      t = y * z
+    a[i] = y * z + i * 4            p = 0
+dead = x + 1     (never read)       for i in 0..n:
+                                        a[i] = t + p
+                                        p = p + 4
+:end
+:iq What is loop-invariant code motion?
+Moving a computation whose value does not change inside a loop to just before the loop.
+:iq What is strength reduction?
+Replacing an expensive operation with a cheaper one, such as a multiplication in a loop with an addition.
+:iq Can inlining make code slower?
+Yes. It grows the code, which can hurt the instruction cache, so compilers inline mostly small or hot functions.
+:mcq Replacing `2 * 3` with `6` at compile time is
++ constant folding
+- strength reduction
+- dead code elimination
+- inlining
+:trap In C and C++ an optimiser may assume undefined behaviour never happens, so code that relies on signed overflow can behave differently at -O2.
+
+=T cd-codegen | Code generation, register allocation and the runtime | From IR to real instructions | instruction selection, register allocation, graph coloring, interference graph, spilling, linear scan, instruction scheduling, activation record, stack frame, calling convention, garbage collection
+The back end picks machine instructions (**instruction selection**), orders them to avoid pipeline stalls (**scheduling**) and decides which values live in registers (**register allocation**). Allocation is classically modelled as **graph colouring**: values that are live at the same time are joined by an edge in the **interference graph**, and each colour is a register. With too few colours a value is **spilled** to memory. JIT compilers often use the faster **linear scan** method.
+
+Each call gets an **activation record** (stack frame): return address, saved registers, locals and some arguments. The **calling convention** says where arguments go and who saves which registers. The **runtime** supplies what generated code needs, such as memory allocation and garbage collection.
+:code text
+a = 1 ; b = 2 ; c = a + b ; d = c + b ; return d
+live together: a-b and b-c        (a is dead after c = a + b)
+two registers are enough:  a = R1, b = R2, c = R1, d = R1
+:end
+:iq How is register allocation modelled?
+As colouring an interference graph: nodes are values, edges join values that are live at the same time, colours are registers.
+:iq What is spilling?
+Keeping a value in memory because no register is free, and loading it when needed.
+:iq What is in a stack frame?
+The return address, saved registers, local variables and arguments that did not fit in registers.
+:mcq Two variables need different registers when
+- they have the same type
+- they are in the same function
++ their live ranges overlap
+- one of them is a constant

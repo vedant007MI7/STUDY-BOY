@@ -29,7 +29,7 @@
         do: [['send', 'dev', 'bld', { label: 'git push', tint: 'gold', ms: 900 }], ['glow', 'bld'], ['pulse', 'bld'], ['badge', 'bld', 'artifact v42', 'ok'], ['note', 'info', ['PIPELINE', 'build ✔']]] },
       { tag: 'Concept', title: 'Automated tests', short: 'Test',
         text: 'The artifact goes through <b>unit and integration tests</b> (plus linting and security scans). If anything fails, the pipeline <b>stops</b> and the author is told. Broken code never gets any further.',
-        do: [['send', 'bld', 'tst', { label: 'v42', tint: 'gold', ms: 900 }], ['glow', 'tst'], ['pulse', 'tst'], ['badge', 'tst', 'tests pass', 'ok'], ['note', 'info', ['PIPELINE', 'build ✔', 'test ✔']]] },
+        do: [['send', 'bld', 'tst', { label: 'v42', tint: 'gold', ms: 900 }], ['glow', 'tst'], ['pulse', 'tst'], ['badge', 'tst', 'passed', 'ok'], ['note', 'info', ['PIPELINE', 'build ✔', 'test ✔']]] },
       { tag: 'Concept', title: 'Deploy to staging', short: 'Staging',
         text: 'The same artifact is deployed to <b>staging</b>, an environment that mirrors production, for smoke tests and acceptance checks. <b>Build once, deploy the same artifact everywhere</b>, so what you tested is what you ship.',
         do: [['send', 'tst', 'stg', { label: 'v42', tint: 'gold', ms: 900 }], ['glow', 'stg'], ['badge', 'stg', 'v42', 'ok'], ['note', 'info', ['PIPELINE', 'build ✔', 'test ✔', 'staging ✔']]] },

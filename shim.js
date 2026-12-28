@@ -35,15 +35,20 @@
     return out;
   }
 
+  // true when both hold exactly the same keys and values
+  function same(a, b) { var ka = Object.keys(a); return ka.length === Object.keys(b).length && ka.every(function (k) { return has(b, k) && a[k] === b[k]; }); }
+
   function push() {
     if (pushing) return; if (!dirty) { setStatus('saved'); return; }
     pushing = true; var sent = ver;
     fetch('/api/state/' + A.app, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: M, base: base }) })
       .then(function (r) {
         if (r.status === 409) return r.json().then(function (s) { // another device saved in between: merge, save, reload so the page shows the merged data
+          // the server already has exactly this data (our own save on the way out got there first): nothing to merge or reload
+          if (same(s.data || {}, M)) { base = s.ts; if (ver === sent) { dirty = false; setStatus('saved'); } backup(); return; }
           M = mergeAll(s.data || {}, M); base = s.ts; ver++; backup(); pushing = false;
           return fetch('/api/state/' + A.app, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: M, base: base }) })
-            .then(function (r2) { return r2.json(); }).then(function (j) { base = j.ts; dirty = false; backup(); toast('Merged with changes from another device. Reloading…'); setTimeout(function () { location.reload(); }, 1200); });
+            .then(function (r2) { if (!r2.ok) throw new Error('http ' + r2.status); return r2.json(); }).then(function (j) { base = j.ts; dirty = false; backup(); toast('Merged with changes from another device. Reloading…'); setTimeout(function () { location.reload(); }, 1200); });
         });
         if (r.status === 401) { setStatus('login'); pushing = false; return; }
         if (!r.ok) throw new Error('http ' + r.status);
@@ -73,6 +78,34 @@
   document.addEventListener('input', function () { lastInput = Date.now(); }, true);
   document.addEventListener('keydown', function () { lastInput = Date.now(); }, true);
   setInterval(function () { if (document.visibilityState === 'visible') checkRemote(false); }, 30000);
+
+  /* ---- in-page "are you sure?" box (the browser's confirm() drops out of full screen) ---- */
+  window.arcConfirm = function (message, yesLabel) {
+    return new Promise(function (done) {
+      var css = 'position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(29,27,24,.45)';
+      var wrap = document.createElement('div'); wrap.id = 'arc-ask'; wrap.style.cssText = css;
+      wrap.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="arc-ask-t" style="width:min(360px,100%);background:#faf4ea;color:#1d1b18;border:1px solid #c9bca9;border-radius:14px;box-shadow:0 18px 40px -16px rgba(80,60,35,.7);padding:18px;font:500 14px/1.5 system-ui,sans-serif;text-align:left"><p id="arc-ask-t" style="margin:0 0 14px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-v="0" style="font:600 13px system-ui,sans-serif;background:#faf4ea;color:#34302b;border:1px solid #c9bca9;border-radius:999px;padding:8px 16px;cursor:pointer">Cancel</button><button type="button" data-v="1" style="font:600 13px system-ui,sans-serif;background:#c8643a;color:#fff;border:1px solid #b05329;border-radius:999px;padding:8px 16px;cursor:pointer"></button></div></div>';
+      var back = document.activeElement, btns = wrap.querySelectorAll('button');
+      wrap.querySelector('p').textContent = message;
+      btns[1].textContent = yesLabel || 'Yes';
+      function close(v) {
+        document.removeEventListener('keydown', key, true);
+        window.removeEventListener('hashchange', cancel);
+        wrap.remove(); try { if (back && back.focus) back.focus(); } catch (e) {}
+        done(v);
+      }
+      function cancel() { close(false); }
+      function key(e) {
+        e.stopPropagation(); // page shortcuts stay off while the box is open
+        if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+        else if (e.key === 'Tab') { e.preventDefault(); btns[document.activeElement === btns[0] ? 1 : 0].focus(); }
+      }
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) cancel(); else if (e.target.dataset && e.target.dataset.v) close(e.target.dataset.v === '1'); });
+      document.addEventListener('keydown', key, true);
+      window.addEventListener('hashchange', cancel);
+      document.body.appendChild(wrap); btns[0].focus();
+    });
+  };
 
   /* ---- retro pill UI ---- */
   var pill, st, tstEl;

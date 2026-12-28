@@ -3,7 +3,7 @@
 **Start with GUIDE.md** (click-by-click, local + live).
 
 
-One retro game-console menu. Nine games = your five apps plus ALGO TREE, OOPS, DEVOPS and CS CORE:
+One retro game-console menu. Ten games = your five apps plus ALGO TREE, OOPS, DEVOPS, CS CORE and INTERVIEW ROOM:
 
 | Button | Opens |
 |---|---|
@@ -12,6 +12,9 @@ One retro game-console menu. Nine games = your five apps plus ALGO TREE, OOPS, D
 | SYSTEM DESIGN | SDLab |
 | DSA LAB | DSALab |
 | ALGO VISUAL | AlgoViz |
+| ALGO TREE | Problem type to algorithm, practice mode |
+| OOPS / DEVOPS / CS CORE | Topic notes, interview questions, quizzes, glossaries |
+| INTERVIEW ROOM | Behavioural and HR practice, mock interviews, machine coding with tests |
 
 Every change you make inside any app is saved to a **SQLite database** on the server (`data/arcade.db`) a second after you change it. Open the same address on another device and you get the same progress.
 

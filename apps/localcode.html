@@ -213,7 +213,7 @@ function home() {
   $('#fsrc').onchange = e => { F.src = e.target.value; drawList(); };
   $('#fr').onchange = e => { F.run = e.target.value === '1'; drawList(); };
   $('#rand').onclick = () => { const pool = P.filter(p => !S.solved.has(p.id) && p.tests); const p = pool[Math.floor(Math.random() * pool.length)] || P[0]; location.hash = '#/p/' + p.id; };
-  $('#reset').onclick = () => { if (confirm('Clear solved status? (Your saved code stays.)')) { S.solved.clear(); store.set('solved', []); home(); } };
+  $('#reset').onclick = () => { (window.arcConfirm||(m=>Promise.resolve(window.confirm(m))))('Clear solved status? (Your saved code stays.)', 'Clear').then(ok => { if (ok) { S.solved.clear(); store.set('solved', []); home(); } }); };
   drawList();
 }
 
@@ -447,7 +447,7 @@ function problem(id) {
 
   const saved = store.get(codeKey(p, lang), null);
   view.ed = makeEditor($('#ed'), saved == null ? startCode(p, lang) : saved, lang, () => store.set(codeKey(p, lang), view.ed.get()));
-  $('#reset').onclick = () => { if (confirm('Reset to the starter code?')) { view.ed.set(startCode(p, lang)); store.set(codeKey(p, lang), view.ed.get()); } };
+  $('#reset').onclick = () => { (window.arcConfirm||(m=>Promise.resolve(window.confirm(m))))('Reset to the starter code?', 'Reset').then(ok => { if (ok) { view.ed.set(startCode(p, lang)); store.set(codeKey(p, lang), view.ed.get()); } }); };
   view.p = p; view.lang = () => lang;
   $('#run').onclick = () => execute('run'); $('#submit').onclick = () => execute('submit');
   $('#submit').style.display = p.tests ? '' : 'none';
@@ -624,7 +624,7 @@ function bankRun(i) {
   w.onerror = er => finish({ fatal: 'Error: ' + (er.message || 'could not run') });
   w.onmessage = ev => {
     const { out, err } = ev.data;
-    if (err && !out.length) return finish({ fatal: 'Runtime error: ' + err });
+    if (err && !out.length) return finish({ fatal: 'Runtime error: ' + err + (/\breturn\b/.test(code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')) ? '' : ' (Tip: your code has no return statement yet.)') });
     const cases = r.x.map((exp, k) => ({ ok: out[k] === exp, got: out[k], exp }));
     if (out.length > r.x.length) cases.push({ ok: false, got: out.slice(r.x.length).join('\\n'), exp: '(no extra output)' });
     if (err) cases.push({ ok: false, got: 'Runtime error: ' + err, exp: '(no error)' });
@@ -760,7 +760,7 @@ function bankProblem(i) {
   $('#ltabs').querySelectorAll('button').forEach(b => b.onclick = () => showLeft(b.dataset.t)); showLeft('d');
   const saved = store.get(ck, null);
   view.ed = makeEditor($('#ed'), saved == null ? start() : saved, 'js', () => store.set(ck, view.ed.get()));
-  $('#reset').onclick = () => { if (confirm('Reset to the starter code?')) { view.ed.set(start()); store.set(ck, view.ed.get()); } };
+  $('#reset').onclick = () => { (window.arcConfirm||(m=>Promise.resolve(window.confirm(m))))('Reset to the starter code?', 'Reset').then(ok => { if (ok) { view.ed.set(start()); store.set(ck, view.ed.get()); } }); };
   const draw = () => {
     const b = $('#cbody'); if (!b) return;
     if (bview.tab === 'r') b.innerHTML = bankResHtml(bview.res);
@@ -793,7 +793,7 @@ function bankRun2() {
   w.onmessage = ev => {
     const { out, err } = ev.data;
     if (!r) return finish(err ? { fatal: 'Runtime error: ' + err } : { free: out.join('\n') });
-    if (err && !out.length) return finish({ fatal: 'Runtime error: ' + err });
+    if (err && !out.length) return finish({ fatal: 'Runtime error: ' + err + (/\breturn\b/.test(code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')) ? '' : ' (Tip: your code has no return statement yet.)') });
     const cases = r.x.map((exp, k) => ({ ok: out[k] === exp, got: out[k], exp }));
     if (out.length > r.x.length) cases.push({ ok: false, got: out.slice(r.x.length).join('\n'), exp: '(no extra output)' });
     if (err) cases.push({ ok: false, got: 'Runtime error: ' + err, exp: '(no error)' });

@@ -61,7 +61,7 @@ VM: full guest OS, strong isolation, heavier. Container: shared kernel, process-
 
 =T os-pyq | OS numerical practice set | Typical exam and interview calculations | gate, turnaround, waiting time, page fault count, effective access time, disk scheduling, semaphore value, banker, belady, round robin gantt
 Practise: (1) **Round Robin** Gantt charts with quantum; (2) **SRTF** waiting times; (3) **page replacement** fault counts with FIFO/LRU/OPT; (4) **EAT** with TLB and page faults; (5) **disk scheduling** total head movement; (6) **Banker's** safe sequence; (7) **semaphore** value puzzles; (8) page-table size = entries x entry size.
-:code
+:code text
 Round Robin, quantum 2: P1(arr 0, burst 5), P2(arr 1, burst 3), P3(arr 2, burst 1)
 Gantt: P1 0-2 | P2 2-4 | P3 4-5 | P1 5-7 | P2 7-8 | P1 8-9
 Completion: P1=9, P2=8, P3=5.  Turnaround = CT - AT: P1=9, P2=7, P3=3.  Waiting = TAT - BT: P1=4, P2=4, P3=2.
@@ -115,7 +115,7 @@ A wrong prediction flushes the pipeline and wastes several cycles; predictors ke
 
 =T co-cache | Cache memory and memory hierarchy | Locality and mapping | cache, l1, l2, l3, hit ratio, miss, direct mapped, set associative, fully associative, write through, write back, replacement policy, locality, temporal, spatial, cache line, amat, cold miss, capacity miss, conflict miss, false sharing, tlb
 Hierarchy: registers > L1 > L2 > L3 > RAM > SSD/disk (faster = smaller and costlier). Caches rely on **temporal and spatial locality**. **Mapping**: **direct** (one possible line), **fully associative**, **set associative**. **Write-through** vs **write-back**. Miss types: **compulsory, capacity, conflict**. **AMAT** = hit time + miss rate x miss penalty.
-:code
+:code text
 Address 32 bits, cache 16 KB, 64-byte lines, direct mapped:
  lines = 16 KB / 64 = 256 -> index 8 bits, offset 6 bits, tag = 32 - 8 - 6 = 18 bits
 AMAT = 1 ns + 0.05 x 100 ns = 6 ns

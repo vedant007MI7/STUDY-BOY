@@ -1,0 +1,210 @@
+=S Discrete Mathematics
+
+=T dm-logic | Logic: truth tables and quantifiers | The language of conditions | proposition, connective, truth table, tautology, contradiction, implication, contrapositive, converse, inverse, de morgan, predicate, quantifier, for all, there exists, boolean algebra
+A **proposition** is either true or false. Connectives: NOT (¬), AND (∧), OR (∨), implies (→), if and only if (↔). **p → q** is false only when p is true and q is false, so it equals **¬p ∨ q**. Its **contrapositive** ¬q → ¬p is equivalent; the **converse** q → p is not. **De Morgan**: ¬(p ∧ q) = ¬p ∨ ¬q and ¬(p ∨ q) = ¬p ∧ ¬q. A **tautology** is always true.
+
+**Predicate logic** adds variables and quantifiers: ∀x (for all) and ∃x (there exists). Negation swaps them: ¬∀x P(x) = ∃x ¬P(x). So "not every item passed" means "some item failed".
+:code js
+for (const [p, q] of [[true, true], [true, false], [false, true], [false, false]]) {
+  const implies = !p || q;
+  const contrapositive = q || !p;      // (not q) implies (not p)
+  const converse = !q || p;
+  console.log(p, q, implies, contrapositive, converse);
+}
+:end
+:iq When is "p implies q" false?
+Only when p is true and q is false.
+:iq Converse, inverse and contrapositive?
+For p → q: converse q → p, inverse ¬p → ¬q, contrapositive ¬q → ¬p. Only the contrapositive is equivalent to the original.
+:iq Negate "every user has a role".
+There exists a user who has no role.
+:mcq !(a && b) is the same as
+- !a && !b
++ !a || !b
+- a || b
+- !a && b
+
+=T dm-sets | Sets, relations and functions | The vocabulary under databases and types | set, subset, power set, union, intersection, cartesian product, relation, reflexive, symmetric, transitive, antisymmetric, equivalence relation, partial order, function, injective, surjective, bijective, cardinality
+A **set** is an unordered collection without duplicates. A set of n elements has **2^n subsets** (its power set). The **Cartesian product** A x B holds all ordered pairs, and a **relation** is any subset of it.
+
+Properties of a relation on one set: **reflexive** (every a relates to itself), **symmetric** (aRb gives bRa), **antisymmetric** (aRb and bRa only when a = b), **transitive** (aRb and bRc give aRc). Reflexive + symmetric + transitive is an **equivalence relation**, which splits the set into **equivalence classes** (what union-find maintains). Reflexive + antisymmetric + transitive is a **partial order** (divisibility, or task dependencies once you add "same task").
+
+A **function** maps each input to exactly one output: **injective** (no two inputs share an output), **surjective** (every output is used), **bijective** (both, so it has an inverse).
+:code text
+A = {1, 2, 3}: the power set has 8 subsets and A x A has 9 pairs
+"same remainder mod 3" on 0..8 gives the classes {0,3,6} {1,4,7} {2,5,8}
+:end
+:iq What is an equivalence relation?
+A reflexive, symmetric and transitive relation. It partitions the set into classes of mutually related elements.
+:iq Injective vs surjective?
+Injective: different inputs give different outputs. Surjective: every element of the codomain is reached.
+:iq Where do relations show up in software?
+Database tables are relations (sets of tuples), dependency graphs describe partial orders, and equality should be an equivalence relation.
+:mcq How many subsets does a set of 5 elements have?
+- 10
+- 25
++ 32
+- 120
+:trap A correct equals() must be reflexive, symmetric and transitive, and equal objects must give equal hash codes, or hash sets misbehave.
+
+=T dm-counting | Counting: permutations, combinations and pigeonhole | How many ways? | product rule, sum rule, factorial, permutation, combination, binomial coefficient, pascal triangle, stars and bars, inclusion exclusion, pigeonhole principle, catalan
+**Product rule**: independent choices multiply. **Sum rule**: separate cases add.
+
+- **Permutations** (order matters): nPr = n! / (n-r)!
+- **Combinations** (order does not matter): nCr = n! / (r! (n-r)!)
+- **Pascal's rule**: C(n, r) = C(n-1, r-1) + C(n-1, r)
+- **Stars and bars**: n identical items into k boxes can be done in C(n+k-1, k-1) ways
+- **Inclusion-exclusion**: |A ∪ B| = |A| + |B| - |A ∩ B|
+- **Pigeonhole**: put n items into fewer than n boxes and some box holds at least two
+- **Catalan** numbers 1, 1, 2, 5, 14, 42 count balanced bracket strings and binary tree shapes
+:code js
+function choose(n, r) {                 // exact, without huge factorials
+  let c = 1;
+  for (let i = 1; i <= r; i++) c = c * (n - r + i) / i;
+  return c;
+}
+console.log(choose(5, 2), choose(52, 5));   // 10 2598960
+:end
+:iq Permutation vs combination?
+A permutation counts ordered selections and a combination unordered ones: nPr = nCr x r!.
+:iq Give a pigeonhole example.
+Among 13 people at least two share a birth month, because there are only 12 months.
+:iq Why must hash tables handle collisions?
+There are more possible keys than buckets, so by the pigeonhole principle two keys can land in the same bucket.
+:mcq In how many ways can you pick 2 of 5 people, ignoring order?
+- 20
++ 10
+- 25
+- 7
+
+=T dm-probability | Probability and expected value | Bayes, independence and averages | probability, conditional probability, bayes theorem, independent events, mutually exclusive, expected value, variance, linearity of expectation, birthday paradox, geometric distribution
+A probability lies between 0 and 1. **P(A or B) = P(A) + P(B) - P(A and B)**. **Conditional probability** P(A|B) = P(A and B) / P(B). Events are **independent** when P(A and B) = P(A) x P(B), which is different from **mutually exclusive** (they cannot both happen). **Bayes**: P(A|B) = P(B|A) x P(A) / P(B).
+
+**Expected value** is the probability-weighted average, and it is **linear**: E[X + Y] = E[X] + E[Y] even when X and Y depend on each other. That gives quick analyses, such as the average cost of randomised quicksort. **Birthday paradox**: with 23 people the chance that two share a birthday is just over 50%, which is why hash collisions appear sooner than people expect.
+:code text
+1% of requests are bad. A filter flags 99% of bad ones and 5% of good ones.
+In 10000 requests: 100 bad (99 flagged), 9900 good (495 flagged)
+P(bad | flagged) = 99 / (99 + 495) = 1/6, about 17%
+:end
+:iq State Bayes' theorem in words.
+The chance of a cause given the evidence is how likely that cause produces the evidence, times how common the cause is, divided by how common the evidence is.
+:iq Independent vs mutually exclusive?
+Independent events do not change each other's probability. Mutually exclusive events cannot both happen, so they are strongly dependent.
+:iq Expected tosses of a fair coin until the first head?
+2, because a geometric distribution has mean 1/p and p = 1/2.
+:mcq The probability of two heads in two fair tosses is
+- 1/2
+- 1/3
++ 1/4
+- 3/4
+:trap A test that is "99% accurate" can still be wrong for most positives when the thing it looks for is rare. Always use the base rate.
+
+=T dm-proofs | Proof techniques and induction | Showing it always works | proof, direct proof, contradiction, contrapositive, induction, strong induction, base case, inductive step, loop invariant, counterexample, termination
+- **Direct**: assume the premise and derive the result.
+- **Contrapositive**: prove ¬q → ¬p instead of p → q.
+- **Contradiction**: assume the statement is false and reach nonsense (the proof that √2 is irrational).
+- **Induction**: prove the **base case**, then show that if it holds for k it holds for k+1. **Strong induction** assumes it for every value up to k.
+- **Counterexample**: one is enough to disprove a "for all" claim.
+
+In programming, induction is how you argue that recursion is correct, and a **loop invariant** (true before the loop, kept by every iteration, useful at exit) is how you argue that a loop is correct. Also show that it **terminates**.
+:code text
+claim: 1 + 2 + ... + n = n(n+1)/2
+base : n = 1 gives 1 = 1
+step : assume it for k; then the sum to k+1 = k(k+1)/2 + (k+1) = (k+1)(k+2)/2
+:end
+:iq What are the two parts of an induction proof?
+The base case and the inductive step from k to k+1.
+:iq What is a loop invariant? Give one.
+A statement that holds before and after every iteration. In insertion sort: the first i items are the original first i items in sorted order.
+:iq Why is testing some examples not a proof?
+It shows the claim for those values only; a "for all" claim needs an argument that covers every value.
+:mcq To disprove "every odd number is prime" you need
+- an induction proof
++ one counterexample, such as 9
+- a list of primes
+- a proof for every odd number
+
+=T dm-recurrence | Recurrence relations and the master theorem | The cost of recursive algorithms | recurrence, master theorem, recursion tree, substitution method, divide and conquer, fibonacci, geometric series
+A **recurrence** defines a cost in terms of smaller inputs. Solve it with a **recursion tree**, by **substitution** (guess, then prove by induction) or with the **master theorem** for T(n) = a T(n/b) + f(n). Compare f(n) with n^(log_b a):
+
+- f smaller by a polynomial factor: T = Θ(n^(log_b a)), the leaves dominate.
+- f of the same order: T = Θ(n^(log_b a) log n), every level costs about the same.
+- f larger by a polynomial factor (and a f(n/b) <= c f(n) for some c < 1): T = Θ(f(n)), the root dominates.
+
+| Recurrence | Result | Example |
+| --- | --- | --- |
+| T(n/2) + 1 | O(log n) | binary search |
+| T(n-1) + 1 | O(n) | linear recursion |
+| 2T(n/2) + n | O(n log n) | merge sort |
+| T(n-1) + n | O(n^2) | worst-case quicksort |
+| T(n-1) + T(n-2) + 1 | O(1.62^n) | naive Fibonacci |
+:code text
+merge sort, n = 8: level 0 costs 8, level 1 costs 4+4, level 2 costs 2+2+2+2
+3 levels of merging x 8 per level = n log2 n = 24
+:end
+:iq Solve T(n) = 2T(n/2) + n.
+Θ(n log n): each of the log n levels costs n.
+:iq Solve T(n) = T(n/2) + 1.
+Θ(log n).
+:iq When does the master theorem not apply?
+When the subproblem shrinks by subtraction (T(n-1)), the parts have different sizes, or f(n) differs from n^(log_b a) by less than a polynomial factor, such as n log n against n.
+:mcq T(n) = 4T(n/2) + n solves to
+- Θ(n)
+- Θ(n log n)
++ Θ(n^2)
+- Θ(n^3)
+
+=T dm-graphs | Graph theory essentials | Degrees, trees, paths and colouring | graph theory, vertex, edge, degree, handshaking lemma, tree, spanning tree, euler path, euler circuit, hamiltonian, bipartite, planar, graph coloring, connected components, dag
+A graph is a set of vertices joined by edges, directed or not. **Handshaking lemma**: the degrees add up to **2E**, so the number of odd-degree vertices is even. A **tree** is connected with no cycle and has exactly **V - 1** edges. A complete graph has V(V-1)/2 edges.
+
+- **Euler path** (every edge once): all edges in one connected piece and 0 or 2 odd-degree vertices; 0 gives a circuit.
+- **Hamiltonian path** (every vertex once): no simple test; deciding it is NP-complete.
+- **Bipartite**: can be 2-coloured, the same as having no odd cycle.
+- **Planar** (drawable without crossings) and connected: V - E + F = 2.
+- **Colouring** with the fewest colours is NP-hard in general (register allocation, exam timetables).
+:code text
+square A-B-C-D plus the diagonal A-C: degrees 3, 2, 3, 2 = 10 = 2 x 5 edges
+two odd vertices (A and C): an Euler path from A to C exists, but no circuit
+:end
+:iq State the handshaking lemma.
+The sum of all degrees equals twice the number of edges.
+:iq How do you check that a graph is bipartite?
+BFS or DFS, giving neighbours the opposite colour; two neighbours with the same colour mean an odd cycle.
+:iq Euler vs Hamiltonian?
+Euler uses every edge once and has a simple degree test. Hamiltonian visits every vertex once and has no known efficient test.
+:mcq A tree with 10 vertices has how many edges?
++ 9
+- 10
+- 11
+- 45
+
+=T dm-number | Number theory and modular arithmetic | GCD, primes and remainders | gcd, euclidean algorithm, lcm, modulo, modular arithmetic, modular inverse, fast exponentiation, sieve of eratosthenes, prime, fermat little theorem, rsa, overflow
+**Euclid's algorithm**: gcd(a, b) = gcd(b, a mod b) until b is 0, in O(log min(a, b)) steps. lcm(a, b) = a / gcd(a, b) x b.
+
+**Modular arithmetic**: you may reduce after each + and x: (a x b) mod m = ((a mod m) x (b mod m)) mod m. Division needs a **modular inverse**; for a prime p and a not divisible by p, the inverse of a is a^(p-2) mod p (**Fermat**). **Fast exponentiation** squares its way up in O(log e) steps. The **sieve of Eratosthenes** finds all primes up to n in O(n log log n). These ideas sit behind hashing, checksums and **RSA**, whose safety relies on factoring large numbers being hard.
+:code js
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+function power(base, exp, mod) {        // BigInt, so nothing overflows
+  let r = 1n;
+  base %= mod;
+  while (exp > 0n) {
+    if (exp & 1n) r = r * base % mod;
+    base = base * base % mod;
+    exp >>= 1n;
+  }
+  return r;
+}
+console.log(gcd(48, 18), power(3n, 13n, 1000000007n));   // 6 1594323n
+:end
+:iq How does Euclid's algorithm work?
+Replace (a, b) with (b, a mod b) until the second number is 0; the first is then the gcd.
+:iq Why do coding problems use mod 1000000007?
+It is a large prime: results stay in range, the product of two reduced values fits in 64 bits, and every non-zero value has a modular inverse.
+:iq How do you compute x^n quickly?
+Square and multiply: halve the exponent each step, O(log n) multiplications.
+:mcq gcd(48, 18) is
+- 3
++ 6
+- 9
+- 12
+:trap In C++, Java, C# and JavaScript, -7 % 3 is -1, not 2. Use ((x % m) + m) % m when you need a non-negative remainder.

@@ -48,7 +48,7 @@ Event handlers not detached, static collections growing, captured closures, undi
 `async`/`await` lets a method release its thread while waiting for I/O (DB, HTTP). A `Task` represents the future result. In ASP.NET Core it keeps threads free so the server handles more concurrent requests. Rules: **async all the way**, never `.Result`/`.Wait()` on tasks (deadlocks and thread starvation), pass **CancellationToken**, use `Task.WhenAll` for parallel I/O.
 :code cs
 public async Task<Order> GetAsync(int id, CancellationToken ct) {
-    var (a, b) = (db.Orders.FindAsync(id, ct).AsTask(), http.GetStringAsync("/rates", ct));
+    var (a, b) = (db.Orders.FindAsync(new object[] { id }, ct).AsTask(), http.GetStringAsync("/rates", ct));
     await Task.WhenAll(a, b);                     // run both I/O calls concurrently
     return a.Result;                              // safe: already completed
 }

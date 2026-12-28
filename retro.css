@@ -32,6 +32,9 @@ a:hover{text-decoration-color:var(--acc)}
 main strong,main b:not(.nn),#app strong,#app b:not(.nn){color:var(--ink);font-weight:650}
 main em,#app em{color:var(--muted)}
 main a,#app a{color:var(--accink)}
+/* A-to-Z index: only the entries that open a topic look like links */
+#app .az a{color:var(--ink)}
+#app .az a[href]>b{color:var(--accink)}
 :not(pre)>code{color:var(--accink);background:var(--accwash2);border:1px solid #c8643a2e;padding:1px 6px;border-radius:6px;font-size:.88em}
 hr{border:0;border-top:1px solid var(--line)}
 /* --- controls --- */
@@ -99,6 +102,12 @@ main [class*="card"] h2,main [class*="card"] h3,#app [class*="card"] h2,#app [cl
 [class*="box"][style*="color:"] h3,[class*="box"][style*="color:"] b{color:var(--ink)!important}
 #side a,#side .sec .h{color:var(--ink2)}
 #side a:hover{color:var(--accink)}
+/* the topic you are on (its number badge sits on an inner span, so style the link itself) */
+#side a.act,#side .items a.act,#side .nav a.act,#tree a.act,#tree a.on{background:var(--accwash2)!important;color:var(--accink)!important;box-shadow:inset 3px 0 0 var(--acc);border-radius:8px;font-weight:650}
+#side a.act *,#tree a.act *,#tree a.on *{color:var(--accink)!important}
+#side a.act .nn,#tree a.act .nn,#tree a.on .nn{background:var(--accwash)!important;border-color:#c8643a55!important}
+/* section headers on the start page: one accent dot instead of rainbow squares */
+.sechead i{background:var(--acc)!important;width:7px!important;height:7px!important;border-radius:50%!important}
 /* --- status pill, toasts, back button (defined inline by the shim) --- */
 #arc-pill{background:var(--sheet)!important;border:1px solid var(--line2)!important;border-radius:999px!important;box-shadow:var(--sh2)!important;font:600 11px/1 var(--sans)!important;overflow:hidden}
 #arc-pill a,#arc-pill span{padding:7px 11px!important;color:var(--ink2)!important}#arc-pill a:hover{background:var(--accwash2)!important;color:var(--accink)!important}
@@ -114,8 +123,8 @@ main [class*="card"] h2,main [class*="card"] h3,#app [class*="card"] h2,#app [cl
   html.sbc #side{display:none!important}
   html.sbc #app{grid-template-columns:1fr!important}
   html.sbc .layout{grid-template-columns:1fr!important}
-  html[data-arc-app=dsalab] #side .brand,html[data-arc-app=sdlab] #side .brand,html[data-arc-app=algoviz] #side .brand,html[data-arc-app=algotree] #side .brand,html[data-arc-app=oops] #side .brand,html[data-arc-app=devops] #side .brand,html[data-arc-app=cscore] #side .brand{padding-left:50px}
-  html.sbc[data-arc-app=algotree] #main,html.sbc[data-arc-app=oops] #main,html.sbc[data-arc-app=devops] #main,html.sbc[data-arc-app=cscore] #main,html.sbc[data-arc-app=dsalab] #main,html.sbc[data-arc-app=sdlab] #main,html.sbc[data-arc-app=algoviz] #app>main{padding-left:64px!important}
+  html[data-arc-app=dsalab] #side .brand,html[data-arc-app=sdlab] #side .brand,html[data-arc-app=algoviz] #side .brand,html[data-arc-app=algotree] #side .brand,html[data-arc-app=oops] #side .brand,html[data-arc-app=devops] #side .brand,html[data-arc-app=cscore] #side .brand,html[data-arc-app=interview] #side .brand{padding-left:50px}
+  html.sbc[data-arc-app=algotree] #main,html.sbc[data-arc-app=oops] #main,html.sbc[data-arc-app=devops] #main,html.sbc[data-arc-app=cscore] #main,html.sbc[data-arc-app=interview] #main,html.sbc[data-arc-app=dsalab] #main,html.sbc[data-arc-app=sdlab] #main,html.sbc[data-arc-app=algoviz] #app>main{padding-left:64px!important}
   html[data-arc-app=jslab] #top #menu{display:none!important}
   html[data-arc-app=jslab] #top,html[data-arc-app=localcode] #top{padding-left:58px!important}
 }

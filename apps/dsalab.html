@@ -163,7 +163,7 @@ function home(){const tot=DATA.topics.filter(t=>!t.cheat).length,dn=Object.keys(
  view(h);
  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='dsalab-progress.json';a.click()};
  $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{Object.assign(S,JSON.parse(t));save();sidebar();route();toast('Imported')}catch(x){toast('Invalid file')}})};
- $('#rst').onclick=()=>{if(confirm('Delete all saved progress, notes and code?')){S={done:{},pdone:{},notes:{},code:{},theme:S.theme,last:'',recent:[]};save();sidebar();route()}}}
+ $('#rst').onclick=()=>{(window.arcConfirm||(m=>Promise.resolve(window.confirm(m))))('Delete all saved progress, notes and code?','Delete all').then(ok=>{if(ok){S={done:{},pdone:{},notes:{},code:{},theme:S.theme,last:'',recent:[]};save();sidebar();route()}})}}
 function sectionPage(n){const s=SEC[n];if(!s)return notFound();const ts=DATA.topics.filter(t=>t.sec===n);const ps=P.filter(p=>p.s===n);
  view(`<div class="mut"><a href="#/">Home</a> › Section ${n}</div><h1>${String(n).padStart(2,'0')} ${esc(s.title)}</h1>
  <div class="row"><a class="btn pri" href="#/problems?sec=${n}">🧩 ${ps.length} problems</a><span class="mut">${ps.filter(p=>p.rn).length} runnable · ${ps.filter(pdone).length} solved</span></div>

@@ -476,7 +476,7 @@ function exercisePage(id, idx) {
   let liveT;
   const upd = () => { const live = $('#live'); if (live) live.innerHTML = liveBarHtml(view.ed.get(), kind === 'predict' ? null : e); if (state.tab === 'a') drawCons(); };
   view.ed = makeEditor($('#ed'), saved == null ? startSrc : saved, () => { store.set('code:' + key, view.ed.get()); clearTimeout(liveT); liveT = setTimeout(upd, 450); }, () => (kind === 'predict' ? runCode() : runTests()));
-  $('#reset').onclick = () => { if (confirm('Reset to the starter code?')) { view.ed.set(startSrc); store.set('code:' + key, startSrc); } };
+  $('#reset').onclick = () => { (window.arcConfirm||(m=>Promise.resolve(window.confirm(m))))('Reset to the starter code?', 'Reset').then(ok => { if (ok) { view.ed.set(startSrc); store.set('code:' + key, startSrc); } }); };
   setTimeout(() => { view.ed.refresh(); upd(); }, 60);
 
   const consTab = tb => { state.tab = tb; $$('#ctabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tb)); drawCons(); };

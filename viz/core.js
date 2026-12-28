@@ -85,6 +85,15 @@
   };
   K.lock = function (g, e) { var h = 12; box(g, .8, .8, h, e.tint || 'gold'); var p = P(0, 0, h); S('path', { d: 'M' + f1(p[0] - 6) + ',' + f1(p[1]) + ' v-7 a6,6 0 0 1 12,0 v7', fill: 'none', stroke: INK, 'stroke-width': 2 }, g); return h + 12; };
   K.text = function (g, e) { var t = S('text', { x: 0, y: 0, 'text-anchor': 'middle', 'class': 'cap' }, g); t.textContent = e.text || ''; return 0; };
+  K.doc = function (g, e) { // a sheet of paper lying on the floor
+    var w = e.w || 1, d = e.d || 1.25, h = e.h || 5, a = w / 2, b = d / 2;
+    box(g, w, d, h, e.tint || 'cream');
+    [-0.34, -0.11, 0.12, 0.35].forEach(function (k, i) {
+      var p = P(-a + 0.16, k * d, h), q = P(a - (i === 3 ? 0.45 : 0.16), k * d, h);
+      S('line', { x1: f1(p[0]), y1: f1(p[1]), x2: f1(q[0]), y2: f1(q[1]), stroke: INK, 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: 0.55 }, g);
+    });
+    return h;
+  };
   K.note = function (g, e) { // screen-space card with up to a few lines
     var ls = e.lines || [''], wmax = 0; ls.forEach(function (l) { wmax = Math.max(wmax, String(l).length); });
     var w = Math.max(70, wmax * 6.7 + 20), h = ls.length * 15 + 14;
@@ -164,9 +173,19 @@
   };
   Scene.prototype.linePath = function (id) {
     var l = this.Ls[id].d, a = this.anchor(l.a, l.za == null ? -4 : l.za), b = this.anchor(l.b, l.zb == null ? -4 : l.zb), via = l.via;
-    var d = 'M' + f1(a[0]) + ',' + f1(a[1]);
-    if (via) via.forEach(function (v) { var q = P(v[0], v[1], v[2] || 0); d += ' L' + f1(q[0]) + ',' + f1(q[1]); });
+    var d = 'M' + f1(a[0]) + ',' + f1(a[1]), last = a;
+    if (via) via.forEach(function (v) { var q = P(v[0], v[1], v[2] || 0); d += ' L' + f1(q[0]) + ',' + f1(q[1]); last = q; });
+    if (l.arrow) b = this.trim(l.b, last) || b;
     return d + ' L' + f1(b[0]) + ',' + f1(b[1]);
+  };
+  // an arrow stops at the target's outline, so its head is not hidden underneath the shape
+  Scene.prototype.trim = function (id, from) {
+    var o = this.E[id], e = o.def, st = this.state.e[id], p = P(st.x, st.y, st.z || 0), h = o.top || 0;
+    var rx = e.kind === 'disc' ? (e.w || 0.8) / 2 * C * 1.414 : ((e.w || 1) + (e.d || 1)) / 2 * C * 0.8;
+    var ry = rx / 2 + h / 2, cx = p[0], cy = p[1] - h / 2, dx = cx - from[0], dy = cy - from[1], len = Math.sqrt(dx * dx + dy * dy);
+    if (!len) return null;
+    var ux = dx / len, uy = dy / len, t = 1 / Math.sqrt(ux * ux / (rx * rx) + uy * uy / (ry * ry)) + 3;
+    return len > t + 10 ? [cx - ux * t, cy - uy * t] : null;
   };
   Scene.prototype.render = function (animate) {
     var self = this, s = this.state, order = [];

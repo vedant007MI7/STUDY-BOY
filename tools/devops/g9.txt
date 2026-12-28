@@ -1,0 +1,713 @@
+=A api-idempotency
+:mcq A payment request times out and the client retries with the same idempotency key. What should the server do?
++ Return the result of the first attempt without charging again
+- Charge again, because it is a new HTTP request
+- Reject every retry with a 500 error
+- Create a new key and process it
+
+=A api-caching
+:mcq A client sends If-None-Match with the current ETag on a GET. What does the server return?
++ 304 Not Modified with no body
+- 200 OK with the full body
+- 201 Created
+- 410 Gone
+
+=A api-gateway
+:mcq Which job typically belongs in an API gateway?
++ Shared concerns such as authentication, rate limiting and routing
+- Storing the business data of each service
+- Running the domain logic of every service
+- Replacing each service's database
+
+=A api-grpc-graphql
+:mcq Which of these uses HTTP/2 with Protocol Buffers by default?
++ gRPC
+- GraphQL
+- REST
+- WebSockets
+
+=A api-cors
+:mcq Who enforces the same-origin policy that CORS relaxes?
++ The browser
+- The DNS resolver
+- The database
+- The load balancer
+
+=A api-microservices
+:mcq Which is a common cost of moving from a monolith to microservices?
++ Network failures and data consistency across services become your problem
+- The whole system must now be deployed together
+- Teams can no longer release on their own
+- Parts can no longer be scaled separately
+
+=A api-openapi
+:mcq What is contract-first API design?
++ Agreeing the OpenAPI description first, then writing or generating code from it
+- Writing the code, then documenting it if time allows
+- Signing a legal contract with each consumer
+- Testing the API only in production
+
+=A api-observability
+:mcq What lets you follow one request across several services?
++ A trace or correlation id passed along with the request
+- A separate log file for each developer
+- Higher CPU limits
+- Restarting the services in order
+
+=A api-security
+:mcq Where must authorization be checked?
++ On the server, for every request and resource
+- Only in the UI, by hiding buttons
+- Only once, at sign-in
+- In the client before it sends the request
+
+=A cs-value-ref
+:mcq You assign one struct variable to another and then change the copy. What happens to the original?
++ It is unchanged, because the value was copied
+- It changes too, because both point to one object
+- It becomes null
+- The code does not compile
+
+=A cs-linq
+:mcq When does `var q = list.Where(x => x > 5);` actually run the filter?
++ When q is enumerated
+- At the moment q is declared
+- Only when the list is modified
+- At compile time
+
+=A cs-delegates-events
+:mcq What does declaring a delegate as an `event` add?
++ Outside code can only subscribe or unsubscribe, not invoke or replace it
+- It runs each handler on its own thread
+- It stops handlers from throwing
+- It makes the handlers static
+
+=A cs-generics
+:mcq What does `where T : class, new()` require of T?
++ A reference type with a public parameterless constructor
+- A struct with a static method
+- An interface with a default method
+- Any type whose constructor takes arguments
+
+=A cs-middleware
+:mcq Why does the order of middleware in ASP.NET Core matter?
++ Each runs in the order added and can stop or change the request before the next
+- It does not matter; the framework sorts them
+- Only the last one added ever runs
+- Order only affects compile time
+
+=A cs-config
+:mcq Where should a production database password come from?
++ A secret store such as Key Vault, or protected environment configuration
+- appsettings.json committed to Git
+- A constant in the code
+- A comment in the pipeline file
+
+=A cs-efcore
+:mcq Which call makes a read-only EF Core query cheaper by skipping change tracking?
++ AsNoTracking()
+- Include()
+- SaveChanges()
+- Attach()
+
+=A cs-linq-ef-tx
+:mcq How can EF Core detect that someone else changed a row after you read it?
++ A concurrency token such as a rowversion is checked during the update
+- The table stays locked while the page is open
+- The server clock is compared
+- It has no way to detect this
+
+=A cs-records-patterns
+:mcq What does `==` compare on two records of the same type by default?
++ The values of their members
+- Only their memory references
+- Only the first property
+- Their variable names
+
+=A cs-exceptions
+:mcq How do you rethrow an exception and keep its original stack trace?
++ Use `throw;` inside the catch block
+- Use `throw ex;`
+- Return null instead
+- Log it and carry on
+
+=A cs-solid-patterns
+:mcq Which everyday .NET feature is an example of Chain of Responsibility?
++ The middleware pipeline
+- DbContext
+- ILogger
+- IHttpClientFactory
+
+=A cs-testing
+:mcq In a unit test of a service that reads from a database, what should stand in for the database?
++ A fake or mock repository, so the test is fast and repeatable
+- The production database
+- A manual check in the UI
+- A load test
+
+=A cs-strings-memory
+:mcq Why use StringBuilder when building text in a large loop?
++ Strings are immutable, so repeated += creates many temporary objects
+- A string cannot hold more than 255 characters
+- StringBuilder is stored in the database
+- += does not compile inside loops
+
+=A sql-ssms
+:mcq Which part of SQL Server keeps recently used data pages in memory?
++ The buffer pool
+- The transaction log file
+- SQL Server Agent
+- SSMS
+
+=A sql-datatypes
+:mcq Which type is the right choice for money?
++ DECIMAL with a set precision and scale
+- FLOAT
+- REAL
+- NVARCHAR
+
+=A sql-keys-constraints
+:mcq How does a UNIQUE constraint differ from a PRIMARY KEY in SQL Server?
++ It allows a NULL, and a table can have several of them
+- It allows duplicate values
+- A table can have only one of them
+- It never creates an index
+
+=A sql-normalization
+:mcq What does third normal form remove?
++ Dependencies of non-key columns on other non-key columns
+- All indexes
+- All foreign keys
+- Every NULL value
+
+=A sql-window-cte
+:mcq Which gives each row in a department its own number, highest salary first, even when salaries tie?
++ ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)
+- RANK() OVER (ORDER BY dept)
+- COUNT(*) with GROUP BY dept
+- TOP 3 with no ORDER BY
+
+=A sql-transactions
+:mcq Which ACID property says committed data survives a crash?
++ Durability
+- Atomicity
+- Consistency
+- Isolation
+
+=A sql-procs-views
+:mcq What is a normal (non-indexed) view?
++ A saved query that reads the base tables when it is used
+- A copy of the data refreshed each night
+- A trigger that runs on insert
+- A backup of one table
+
+=A sql-temp
+:mcq Which is usually true of #temp tables compared with table variables?
++ They have column statistics, so they suit larger row sets
+- They are visible to every session
+- They exist only in the client application
+- They cannot have indexes
+
+=A sql-paging-json
+:mcq Why is keyset pagination faster than OFFSET for deep pages?
++ It seeks past the last key seen instead of reading and discarding rows
+- It keeps every row in the browser
+- It drops the indexes first
+- It reads the table backwards
+
+=A sql-backup-recovery
+:mcq What do you need to restore a database to a chosen point in time?
++ Full recovery model with log backups
+- Simple recovery model with full backups only
+- A differential backup on its own
+- A copy of the data file taken while running
+
+=A sql-ha-dr
+:mcq What does an Always On availability group provide?
++ Copies of databases on secondary replicas with failover
+- Automatic index tuning
+- A replacement for backups
+- Column-level encryption
+
+=A sql-security
+:mcq What is the main defence against SQL injection?
++ Parameterised queries
+- Longer passwords
+- Turning off the transaction log
+- Selecting fewer columns
+
+=A sql-perf-ops
+:mcq A query has suddenly become slow. What is a sensible first step?
++ Look at its actual execution plan and the wait statistics
+- Reinstall the server
+- Add an index on every column
+- Restart SQL Server and hope
+
+=A sql-azure
+:mcq Which Azure option is closest to a full SQL Server instance while Azure manages the platform?
++ Azure SQL Managed Instance
+- Azure SQL single database
+- Azure Table Storage
+- Azure Cache for Redis
+
+=A sql-design-qs
+:mcq How do you find the second highest salary correctly when values repeat?
++ Use DENSE_RANK() by salary descending and keep rank 2
+- Take TOP 2 ordered ascending
+- Subtract 1 from MAX(salary)
+- GROUP BY the employee name
+
+=A az-basics
+:mcq What is a resource group for?
++ Managing, securing and deleting related resources together
+- Choosing a physical server
+- Setting the billing currency
+- Creating a virtual network address range
+
+=A az-appservice
+:mcq Which App Service feature gives near-zero-downtime releases with easy rollback?
++ Deployment slots with swap
+- A larger VM size
+- A custom domain
+- Log stream
+
+=A az-functions
+:mcq What is a cold start in Azure Functions?
++ The delay while a new instance is loaded after idle time or on scale-out
+- A function that runs only in cold regions
+- A crash caused by low temperature limits
+- A trigger that has been disabled
+
+=A az-containers
+:mcq Which service runs a single container with no servers or orchestrator to manage?
++ Azure Container Instances
+- Azure Container Registry
+- Azure Kubernetes Service
+- Azure DevOps
+
+=A az-storage
+:mcq Which storage service is meant for files such as images and backups?
++ Blob storage
+- Queue storage
+- Table storage
+- Azure Cache for Redis
+
+=A az-databases
+:mcq Which Azure database offers several consistency levels and global distribution?
++ Cosmos DB
+- Azure SQL Database
+- Azure Database for MySQL
+- Azure Files
+
+=A az-messaging
+:mcq Which service fits very high volume event streaming with replay, such as telemetry?
++ Event Hubs
+- Service Bus queues
+- Storage queues
+- Event Grid
+
+=A az-networking
+:mcq What does a private endpoint do?
++ Gives a platform service a private IP inside your virtual network
+- Opens a service to the public internet
+- Replaces DNS
+- Encrypts virtual machine disks
+
+=A az-lb
+:mcq Which service gives global HTTP load balancing with a web application firewall at the edge?
++ Azure Front Door
+- Azure Load Balancer
+- Application Gateway
+- VNet peering
+
+=A az-keyvault
+:mcq How should an app hosted in Azure sign in to Key Vault?
++ With a managed identity
+- With a password in appsettings.json
+- With the subscription owner's login
+- No sign-in is needed
+
+=A az-apim
+:mcq What can API Management add without changing the backend code?
++ Policies such as rate limits, transformations and token checks
+- Changes to the database schema
+- New business rules inside your service
+- Compilation of your code
+
+=A az-monitor
+:mcq Which query language does Log Analytics use?
++ KQL (Kusto Query Language)
+- T-SQL only
+- GraphQL
+- PowerShell
+
+=A az-aks
+:mcq In AKS, which part does Azure manage for you?
++ The control plane
+- Your application code
+- Your Kubernetes manifests
+- Your container images
+
+=A az-devops-svc
+:mcq What is the recommended way for a pipeline to sign in to Azure?
++ Workload identity federation on a service connection
+- A personal password written in the YAML
+- A shared administrator account
+- An access key committed to the repository
+
+=A az-iac-policy
+:mcq How does Azure Policy differ from RBAC?
++ Policy limits what resources may look like; RBAC limits who can do what
+- They are two names for the same thing
+- Policy manages user sign-in
+- RBAC sets which regions are allowed
+
+=A az-ha-dr
+:mcq What do availability zones protect against?
++ The failure of one data centre site within a region
+- The loss of a whole region
+- Bugs in your application
+- Someone deleting the resource group
+
+=A az-search-events
+:mcq Which service gives RDP or SSH access to a VM that has no public IP?
++ Azure Bastion
+- Azure CDN
+- Logic Apps
+- Azure SignalR Service
+
+=A wa-deploy
+:mcq What happens when a web app runs from a deployment package (zip)?
++ The package is mounted read-only, so a new deploy switches over cleanly
+- The app no longer needs an App Service plan
+- The code is compiled on every request
+- App settings are ignored
+
+=A wa-config
+:mcq What is a deployment slot setting?
++ A setting that stays with its slot when slots are swapped
+- A setting that is deleted during a swap
+- A setting shared by every subscription
+- A limit on how many slots exist
+
+=A wa-network
+:mcq Which feature lets an App Service app call resources inside a virtual network?
++ VNet integration
+- A custom domain
+- Deployment Center
+- Built-in authentication
+
+=A wa-scale
+:mcq What is the difference between scaling up and scaling out?
++ Up means a bigger instance; out means more instances
+- Up means more instances; out means a bigger one
+- They mean the same thing
+- Out means moving to another cloud
+
+=A wa-auth-diag
+:mcq What is built-in authentication (Easy Auth)?
++ Sign-in handled by the platform without changing your code
+- A database that needs no password
+- A load testing tool
+- A type of TLS certificate
+
+=A ad-apps
+:mcq What is a service principal?
++ The identity of an application within a particular tenant
+- A human administrator
+- A network security rule
+- A kind of storage account
+
+=A ad-security
+:mcq What does Privileged Identity Management give you?
++ Time-limited, approved activation of admin roles
+- Permanent admin rights for everyone
+- A replacement for multi-factor sign-in
+- Automatic sharing of passwords
+
+=A ad-hybrid
+:mcq Which pair belongs mainly to on-premises Active Directory rather than Entra ID?
++ Kerberos and LDAP
+- OAuth 2.0 and OpenID Connect
+- Microsoft Graph and REST
+- Conditional Access and PIM
+
+=A ad-dotnet
+:mcq What must an ASP.NET Core API validate in an incoming access token?
++ Signature, issuer, audience and expiry
+- The user's password
+- Only that the header is present
+- Only the caller's IP address
+
+=A oai-basics
+:mcq In Azure OpenAI, what does your API request name to choose the model?
++ Your model deployment
+- A GPU number
+- The resource group
+- The subscription id
+
+=A oai-api
+:mcq What should a client do when the model service returns HTTP 429?
++ Wait and retry with backoff, respecting the retry-after header
+- Retry immediately in a tight loop
+- Treat it as a permanent failure
+- Turn off TLS
+
+=A oai-rag
+:mcq What does retrieval-augmented generation add to a model call?
++ Relevant documents, found by search, placed in the prompt
+- Retraining the model on your data for each request
+- A larger model automatically
+- No need for any prompt
+
+=A oai-agents
+:mcq In function calling, who actually runs the function?
++ Your application, using the name and arguments the model returns
+- The model, inside the service
+- The user's browser on its own
+- The database engine
+
+=A oai-safety
+:mcq What is prompt injection?
++ Text in user or retrieved content that tries to override your instructions
+- A way to make responses faster
+- Adding more capacity to a deployment
+- A kind of database index
+
+=A dk-layers-registry
+:mcq Why copy the project file and restore packages before copying the rest of the source?
++ The package layer is reused from cache when only code changes
+- It makes the image larger on purpose
+- Docker rejects any other order
+- It runs the tests in production
+
+=A dk-storage-network
+:mcq Which keeps data after a container is removed and is managed by Docker?
++ A named volume
+- The container's writable layer
+- An environment variable
+- A published port
+
+=A dk-compose
+:mcq How do services in one Compose file reach each other?
++ By service name on the project's network
+- Only through the host's public IP
+- They cannot talk to each other
+- By typing container ids by hand
+
+=A dk-security
+:mcq Which is a good container security practice?
++ Run as a non-root user on a small, scanned base image
+- Run privileged by default
+- Bake secrets into the image
+- Pull the latest tag without checking
+
+=A dk-debug
+:mcq A container exits right after starting. What do you check first?
++ Its logs and exit code
+- The size of the image
+- The container's name
+- The version of the registry
+
+=A k8s-pods
+:mcq What do containers in the same pod share?
++ The network (IP and ports) and any mounted volumes
+- Nothing at all
+- One root filesystem
+- The same image
+
+=A k8s-services
+:mcq Why put a Service in front of pods?
++ Pod IPs change, and a Service gives a stable address and spreads traffic
+- Pods cannot have IP addresses
+- To build the container images
+- To store secrets
+
+=A k8s-ingress
+:mcq What is needed before an Ingress resource does anything?
++ An ingress controller running in the cluster
+- A CronJob
+- A StatefulSet
+- A second namespace
+
+=A k8s-config
+:mcq What is true of Kubernetes Secrets by default?
++ They are only base64 encoded, so protect access and consider encryption at rest
+- They are strongly encrypted everywhere
+- They cannot be mounted into pods
+- Nobody in the cluster can read them
+
+=A k8s-probes
+:mcq What happens when a liveness probe keeps failing?
++ The container is restarted
+- The pod leaves the Service but is never restarted
+- The node is deleted
+- Nothing happens
+
+=A k8s-storage
+:mcq Why use a StatefulSet for a database?
++ Its pods keep stable names and their own persistent volumes
+- It runs one pod on every node
+- It runs a task once and stops
+- It removes the need for storage
+
+=A k8s-rbac-ns
+:mcq What does a RoleBinding do?
++ Gives a role's permissions to a user, group or service account
+- Creates a network rule
+- Chooses which node runs a pod
+- Stores configuration values
+
+=A k8s-netpol
+:mcq With no NetworkPolicy at all, which pods can reach each other?
++ Every pod can reach every other pod
+- Only pods on the same node
+- No pods can communicate
+- Only pods running the same image
+
+=A k8s-helm
+:mcq What is a Helm chart?
++ A package of templated Kubernetes manifests with configurable values
+- A dashboard of cluster metrics
+- A registry for container images
+- A kind of load balancer
+
+=A k8s-jobs
+:mcq Which object runs one pod on every node, for example a log agent?
++ DaemonSet
+- CronJob
+- Deployment
+- Job
+
+=A cd-azdo-yaml
+:mcq How is an Azure Pipelines YAML file structured?
++ Stages contain jobs, and jobs contain steps
+- Steps contain jobs, and jobs contain stages
+- Jobs contain stages, which contain steps
+- Tasks contain stages
+
+=A cd-env-approvals
+:mcq Where is a good place to require approval before production?
++ A check on the production environment
+- A comment in the code
+- The name of the build artifact
+- A note in the README
+
+=A cd-quality
+:mcq What does static application security testing (SAST) do?
++ Examines source code for security flaws without running it
+- Attacks the running application from outside
+- Measures network latency
+- Backs up the repository
+
+=A cd-gha
+:mcq What starts a GitHub Actions workflow?
++ The events listed under `on`, such as push or pull_request
+- The size of the repository
+- The runner's operating system
+- Only a manual click, never anything else
+
+=A cd-gitops
+:mcq What is the core idea of GitOps?
++ Git holds the desired state and an agent keeps the cluster matching it
+- Developers change production by hand
+- Git stores the container images
+- Deployments happen only on a fixed day
+
+=A iac-concepts
+:mcq What does it mean for infrastructure code to be idempotent?
++ Running it again gives the same state without creating duplicates
+- It can only ever run once
+- It deletes everything each time
+- It needs no version control
+
+=A iac-bicep
+:mcq What is Bicep?
++ A simpler language that compiles to ARM templates
+- A container runtime
+- A monitoring service
+- A Git hosting service
+
+=A git-basics
+:mcq Which command safely undoes a commit that others already have?
++ git revert
+- git reset --hard followed by a force push
+- git checkout on the old file only
+- git clean
+
+=A git-branching
+:mcq What defines trunk-based development?
++ Small, short-lived branches merged into main often
+- Long feature branches merged once a year
+- Working without version control
+- A separate repository per developer
+
+=A pkg-versioning
+:mcq In semantic versioning, what does a new major number signal?
++ A breaking change
+- Only a bug fix
+- A rebuild of the same code
+- A documentation change
+
+=A cd-dotnet-pipeline
+:mcq Why build the container image once and promote that same image through environments?
++ What you tested is exactly what you release
+- It makes the pipeline deliberately slow
+- Each environment needs different code
+- A registry can hold only one image
+
+=A ln-linux
+:mcq Which command shows which process is listening on a port?
++ ss -tulpn
+- ls -la
+- chmod 755
+- df -h
+
+=A ln-troubleshoot-net
+:mcq You can reach a server by IP address but not by name. Where is the problem likely to be?
++ DNS
+- The network cable
+- The server's CPU
+- The disk
+
+=A sre-observability
+:mcq Which three signals are usually called the pillars of observability?
++ Metrics, logs and traces
+- CPU, memory and disk
+- Build, test and deploy
+- Alerts, emails and calls
+
+=A sre-incident
+:mcq What makes a postmortem blameless?
++ It looks for causes in the system and fixes them, not someone to punish
+- Nothing is written down
+- It names the person at fault
+- It is held a year later
+
+=A sec-devsecops
+:mcq What does least privilege mean?
++ Each identity gets only the access it needs
+- Everyone is an administrator
+- Only one person may ever deploy
+- No logs are kept
+
+=A ops-config-env
+:mcq Why keep configuration outside the build artifact?
++ The same artifact can run in every environment with different settings
+- It makes the artifact bigger
+- So that secrets can be committed
+- Compilers require it
+
+=A ops-perf
+:mcq Why watch p99 latency and not only the average?
++ The average hides the slow requests that some users really get
+- p99 is always lower than the average
+- The average cannot be calculated
+- p99 measures how many requests arrive
+
+=A ops-cost-compliance
+:mcq When can you trust that a backup works?
++ After a test restore has succeeded
+- When the backup job shows green
+- When the backup file exists
+- When a retention period is set

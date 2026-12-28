@@ -15,7 +15,7 @@
           get: function (r, c) { return vals[id(r, c)]; },
           step: function (t, x, o) {
             o = o || {}; var tint = {}, txt = {}, bd = {};
-            Object.keys(vals).forEach(function (k) { txt[k] = String(vals[k]); tint[k] = 'sage'; });
+            Object.keys(vals).forEach(function (k) { txt[k] = String(vals[k]); if (d.blank == null || txt[k] !== String(d.blank)) tint[k] = 'sage'; }); // a cell reset to blank is not "filled"
             (o.alt || []).forEach(function (p) { tint[id(p[0], p[1])] = 'lilac'; });
             (o.used || []).forEach(function (p) { tint[id(p[0], p[1])] = 'gold'; });
             (o.cur || []).forEach(function (p) { tint[id(p[0], p[1])] = 'terra'; });

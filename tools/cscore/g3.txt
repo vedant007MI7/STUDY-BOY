@@ -66,7 +66,7 @@ PK: one per table, no nulls; unique: many per table, nulls allowed (details vary
 
 =T db-fd | Functional dependencies and closure | The maths of normalisation | functional dependency, armstrong axioms, closure, attribute closure, canonical cover, minimal cover, candidate key finding, trivial dependency, transitive dependency, partial dependency, multivalued dependency
 **FD** X -> Y: if two rows agree on X they agree on Y. **Armstrong's axioms**: reflexivity, augmentation, transitivity. **Attribute closure X+** = all attributes determined by X; X is a **key** if X+ is all attributes. **Canonical (minimal) cover** removes redundant FDs and attributes.
-:code
+:code text
 R(A,B,C,D), F = {A->B, B->C, C->D}
 A+ = {A,B,C,D}  => A is a candidate key
 B+ = {B,C,D}    => not a key
@@ -105,7 +105,7 @@ Number of records per block = floor(block size / record size); used in cost calc
 
 =T db-index | Indexing: dense, sparse, B-tree, B+ tree | Make lookups fast | index, primary index, secondary index, clustered index, non clustered, dense index, sparse index, multilevel index, b tree, b+ tree, order, fanout, leaf node, hash index, covering index, bitmap index, composite index, selectivity
 An **index** is a separate sorted structure mapping keys to rows. **Dense** (entry per record) vs **sparse** (per block). **B+ tree**: balanced, high fanout (so height is tiny: 3 to 4 levels for millions of rows), internal nodes hold only keys, **leaves hold all data pointers and are linked** (great for range scans). **B-tree** stores data in internal nodes too. **Hash index**: O(1) equality only, no ranges. **Clustered** (rows stored in key order, one per table) vs **non-clustered** (pointers). Costs: extra writes and space.
-:code
+:code text
 B+ tree with order (max keys per node) 100: height 3 can index about 100^3 = 1,000,000 keys.
 Lookup cost = height page reads (internal levels) + 1 leaf/data read.
 :end
@@ -148,7 +148,7 @@ Recovery manager (logs): atomicity and durability; concurrency control (locks/MV
 
 =T db-concurrency | Concurrency problems and serializability | Conflicts and schedules | dirty read, non repeatable read, phantom read, lost update, write skew, schedule, serial, serializable, conflict serializable, precedence graph, view serializable, recoverable schedule, cascading rollback, cascadeless, strict schedule, conflicting operations
 Anomalies: **dirty read** (see uncommitted data), **non-repeatable read** (same row changes between reads), **phantom** (new rows appear), **lost update**, **write skew**. A schedule is **conflict serializable** if its **precedence graph** has no cycle (conflicts: two operations on the same item from different transactions where at least one is a write). **Recoverable** schedules prevent commits that depend on aborted data; **cascadeless** avoid cascading aborts; **strict** are simplest to recover.
-:code
+:code text
 T1: R(A) W(A)        T2: R(A) W(A)
 Edges: T1->T2 (R1(A) before W2(A)), and T2->T1 if W2 precedes W1(A) ... a cycle means NOT conflict serializable.
 :end

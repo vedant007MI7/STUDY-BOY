@@ -176,7 +176,7 @@
 
   /* 9.6 N-Queens */
   V.table('dsalab', '9.6', {
-    rows: 4, cols: 4, title: 'N-Queens (4×4) by backtracking', sub: 'Place one queen per row; if no safe column exists, go back and move the previous queen.', noteTitle: 'BACKTRACKING', blank: '·',
+    rows: 4, cols: 4, title: 'N-Queens (4×4) by backtracking', sub: 'Place one queen per row; if no safe column exists, go back and move the previous queen.', noteTitle: 'BACKTRACKING', blank: '·', legend: [['placing', 'terra'], ['removed', 'lilac'], ['queen', 'sage']],
     run: function (t) {
       var n = 4, col = [], placed = 0;
       function safe(r, c) { for (var i = 0; i < r; i++) if (col[i] === c || Math.abs(col[i] - c) === r - i) return false; return true; }

@@ -28,6 +28,8 @@ h1{margin:0;text-align:center;font-size:clamp(20px,4.6vw,34px);letter-spacing:4p
 .card .n{position:absolute;top:5px;left:7px;font-size:10px;color:#6d5fc0}
 .card.sel{border-color:var(--pink);background:#241454;transform:translateY(-3px);box-shadow:0 0 0 2px #000,0 0 18px var(--pink),inset 0 0 14px #ff4fd855}
 .card:nth-child(7):nth-last-child(2){grid-column:2/span 2}.card:nth-child(8):last-child{grid-column:4/span 2}.card:nth-child(7):last-child{grid-column:3/span 2}
+@media(min-width:900px){.grid{grid-template-columns:repeat(10,1fr)}}
+@media(min-width:641px) and (max-width:899px){.card:nth-child(10):last-child{grid-column:3/span 2}}
 .card.sel:before{content:"▶";position:absolute;left:6px;top:50%;color:var(--pink);animation:bl .6s steps(2) infinite}
 .card.sel svg{animation:hop .5s steps(2) infinite}@keyframes hop{50%{transform:translateY(-3px)}}
 .hint{margin-top:14px;text-align:center;font-size:10px;color:#8a82c9;letter-spacing:1px}
@@ -223,7 +225,7 @@ body.immersive{background:var(--paper)!important}
       <h1>SELECT GAME</h1>
       <div class="sub">1-PLAYER · <span class="blink">PRESS A TO START</span></div>
       <div class="grid" id="grid"></div>
-      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-9 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
+      <div class="hint">← ↑ ↓ → MOVE · ENTER / A = PLAY · 1-9, 0 = QUICK PICK · M = MUTE · F = FULL SCREEN · D = DISPLAY · S = SPLIT</div>
       <div class="bar"><span id="stat">…</span><span><button id="bSave">💾 SAVE FILES</button> <button id="bSplit">⧉ SPLIT SCREEN</button> <button id="bDisp">⚙ DISPLAY</button> <button id="bSnd">🔊 SOUND</button> <button id="bOut">⏻ LOCK</button></span></div>
     </div>
     <div id="stage"></div>
@@ -269,8 +271,10 @@ const GAMES=[
   icon:['............','...VVVVVV...','..VV....VV..','.VV..VV..VV.','VVVVVVVVVVVV','V....VV....V','V.VV.VV.VV.V','V....VV....V','V.VV.VV.VV.V','V....VV....V','VVVVVVVVVVVV','............']},
  {id:'devops',t:'DEVOPS',d:'C#, SQL, Azure, K8s, CI/CD A to Z',c:['#2a8fd0','#1c6a9e'],
   icon:['............','..CCCCCCCC..','.C........C.','C..CC..CC..C','C..CC..CC..C','C..........C','.C.CCCCCC.C.','..CC....CC..','.CC..CC..CC.','CC..CCCC..CC','.CC..CC..CC.','............']},
- {id:'cscore',t:'CS CORE',d:'OS, Networks, DBMS, fundamentals',c:['#c4821f','#8f5a0e'],
-  icon:['............','..YYYYYYYY..','.Y........Y.','Y..YY..YY..Y','Y..YY..YY..Y','Y..........Y','Y.YYYYYYYY.Y','Y.Y......Y.Y','Y.Y.YYYY.Y.Y','.Y........Y.','..YYYYYYYY..','............']}
+ {id:'cscore',t:'CS CORE',d:'OS, Networks, DBMS, Compilers, Maths',c:['#c4821f','#8f5a0e'],
+  icon:['............','..YYYYYYYY..','.Y........Y.','Y..YY..YY..Y','Y..YY..YY..Y','Y..........Y','Y.YYYYYYYY.Y','Y.Y......Y.Y','Y.Y.YYYY.Y.Y','.Y........Y.','..YYYYYYYY..','............']},
+ {id:'interview',t:'INTERVIEW ROOM',d:'HR, mock rounds, machine coding',c:['#c0496b','#8e2f4c'],
+  icon:['....PPPP....','...PPPPPP...','...PP..PP...','...PPPPPP...','...PP..PP...','.P.PPPPPP.P.','.P..PPPP..P.','.PP......PP.','..PPPPPPPP..','.....PP.....','.....PP.....','...PPPPPP...']}
 ];
 const $=s=>document.querySelector(s);let sel=0,me=null,summary={},muted=localStorage.getItem('arc-mute')==='1';
 /* sound */
@@ -284,8 +288,9 @@ function render(){const gr=$('#grid');gr.innerHTML='';GAMES.forEach((g,i)=>{cons
 function hi(){document.querySelectorAll('.card').forEach((c,i)=>c.classList.toggle('sel',i===sel))}
 function move(k){let n=sel;
  const L=GAMES.length;if(k==='left')n=(sel+L-1)%L;if(k==='right')n=(sel+1)%L;
- if(k==='up'){n=sel>=3?sel-3:sel}
- if(k==='down'){n=sel+3<L?sel+3:(sel<L-1&&Math.floor(sel/3)<Math.floor((L-1)/3)?L-1:sel)}
+ const C=innerWidth>=900?5:innerWidth>640?3:2;
+ if(k==='up'){n=sel>=C?sel-C:sel}
+ if(k==='down'){n=sel+C<L?sel+C:(sel<L-1&&Math.floor(sel/C)<Math.floor((L-1)/C)?L-1:sel)}
  if(n!==sel){sel=n;sMove();hi()}}
 let busy=false,pushed=false,panes=[];
 const stage=$('#stage');
@@ -348,9 +353,9 @@ $('#pbExit').onclick=()=>closeAll();$('#pbReload').onclick=()=>panes.forEach(p=>
 function key(k){if(!$('#picker').classList.contains('hidden')){if(k==='b')closePicker();return}if(!$('#panel').classList.contains('hidden')){if(k==='b')closeP();return}if(!me||!me.ok)return;if(panes.length||busy){if(k==='b')closeAll();return}if(k==='a')play();else if(k==='b')sBack();else move(k)}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')login();return}
  const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',' ':'a',Escape:'b',Backspace:'b',z:'b',x:'a'}[e.key];
- if(m){e.preventDefault();key(m)}else if(e.key>='1'&&e.key<='9'&&me&&me.ok){sel=+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
+ if(m){e.preventDefault();key(m)}else if(e.key>='0'&&e.key<='9'&&me&&me.ok){sel=e.key==='0'?9:+e.key-1;hi();sMove()}else if(e.key==='m'||e.key==='M')toggleMute()});
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{beep(0);key(b.dataset.k)});
-$('#sta').onclick=()=>key('a');$('#sel').onclick=()=>{if(me&&me.ok){sel=(sel+1)%5;sMove();hi()}};
+$('#sta').onclick=()=>key('a');$('#sel').onclick=()=>{if(me&&me.ok){sel=(sel+1)%GAMES.length;sMove();hi()}};
 function toggleMute(){muted=!muted;localStorage.setItem('arc-mute',muted?'1':'0');$('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';if(!muted)sMove()}
 $('#bSnd').onclick=toggleMute;
 const DK='arcade-disp',D0={size:100,bold:0,bright:100};let cfg={...D0};try{cfg={...D0,...JSON.parse(localStorage.getItem(DK)||'{}')}}catch(e){}
@@ -380,8 +385,9 @@ applyHub();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 $('#bSnd').textContent=muted?'🔇 SOUND OFF':'🔊 SOUND';
 async function api(u,o){const r=await fetch(u,o);return r}
-async function boot(){let r;try{r=await (await api('/api/me')).json()}catch(e){$('#stat').textContent='SERVER OFFLINE';$('#led').classList.add('off');return}
- me=r;if(!r.ok){$('#login').classList.remove('hidden');$('#menu').classList.add('hidden');setTimeout(()=>$('#pw').focus(),1700)}else{$('#login').classList.add('hidden');$('#menu').classList.remove('hidden');await load()}}
+async function boot(n=0){let r;try{const res=await api('/api/me');if(!res.ok)throw new Error(res.status);r=await res.json()}catch(e){$('#led').classList.add('off');
+  if(n<40){$('#stat').textContent='WAKING UP THE SERVER…';await new Promise(f=>setTimeout(f,3000));return boot(n+1)}$('#stat').textContent='SERVER OFFLINE';return}
+ $('#led').classList.remove('off');me=r;if(!r.ok){$('#login').classList.remove('hidden');$('#menu').classList.add('hidden');setTimeout(()=>$('#pw').focus(),1700)}else{$('#login').classList.add('hidden');$('#menu').classList.remove('hidden');await load()}}
 async function load(){try{summary=await (await api('/api/summary')).json()}catch(e){}render();const tot=Object.values(summary).reduce((a,b)=>a+(b.keys||0),0);$('#stat').textContent=`DB CONNECTED · ${tot} SAVED ITEMS`}
 async function login(){const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#pw').value})});if(r.ok){sOk();$('#pw').value='';$('#err').textContent='';await boot()}else{sErr();$('#err').textContent=(await r.json()).error||'ERROR'}}
 $('#go').onclick=login;

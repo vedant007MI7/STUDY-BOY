@@ -309,7 +309,7 @@ class TokenBucket {
     private readonly double cap, rate; private readonly Dictionary<string, (double tokens, double ts)> m = new();
     public TokenBucket(double cap, double rate) { this.cap = cap; this.rate = rate; }
     public bool Allow(string key, double nowSec) {
-        var s = m.TryGetValue(key, out var v) ? v : (cap, nowSec);
+        var s = m.TryGetValue(key, out var v) ? v : (tokens: cap, ts: nowSec);
         double tokens = Math.Min(cap, s.tokens + (nowSec - s.ts) * rate); bool ok = tokens >= 1;
         m[key] = (ok ? tokens - 1 : tokens, nowSec); return ok;
     }

@@ -1,0 +1,335 @@
+=A os-boot
+:mcq What runs first when a PC is switched on?
++ Firmware (BIOS or UEFI), which then loads the bootloader
+- The user's shell
+- The init process
+- The graphics driver
+
+=A os-ipc
+:mcq Which is usually the fastest way for two processes on one machine to share a lot of data?
++ Shared memory
+- Messages copied through the kernel
+- A TCP connection
+- A file on disk
+
+=A os-classic
+:mcq In the bounded-buffer problem, what must a producer do when the buffer is full?
++ Wait until a consumer frees a slot
+- Overwrite the oldest item silently
+- Stop the consumer
+- Keep allocating memory
+
+=A os-io
+:mcq What is the benefit of DMA?
++ A device moves data to memory without the CPU copying each word
+- Interrupts are never needed again
+- Disk data is encrypted
+- The CPU can poll faster
+
+=A os-multicore
+:mcq What separates multiprocessing from multiprogramming?
++ Multiprocessing uses several CPUs; multiprogramming keeps several jobs in memory to share a CPU
+- They are the same thing
+- Multiprogramming needs several CPUs
+- Multiprocessing can run only one process
+
+=A os-linux-practical
+:mcq What does fork() return inside the new child process?
++ 0
+- The child's process id
+- The parent's process id
+- -1
+
+=A os-security
+:mcq What does ASLR do?
++ Randomises memory addresses so exploits are harder
+- Encrypts the hard disk
+- Schedules threads
+- Compresses memory pages
+
+=A os-interview-scenarios
+:mcq A program dereferences a null pointer. What typically happens?
++ The hardware faults and the OS ends it with a segmentation fault
+- The OS quietly allocates memory there
+- The CPU ignores the instruction
+- The whole program is moved to swap
+
+=A os-types
+:mcq Which kind of system must respond within fixed deadlines?
++ Real-time system
+- Batch system
+- Time-sharing system
+- Network operating system
+
+=A os-segmentation
+:mcq Which problem does pure segmentation suffer from?
++ External fragmentation
+- Only internal fragmentation
+- No protection between segments
+- Fixed-size frames
+
+=A os-allocators
+:mcq What is the slab allocator good at?
++ Reusing fixed-size kernel objects without repeated setup
+- Giving user programs stacks of any size
+- Writing pages to swap
+- Ordering disk requests
+
+=A os-priority-inv
+:mcq What is the usual fix for priority inversion?
++ Priority inheritance
+- Removing all locks
+- Shortest job first scheduling
+- A larger time quantum
+
+=A os-signals
+:mcq How does a page fault differ from a timer interrupt?
++ A page fault is raised by the running instruction; the timer interrupt arrives on its own
+- Both are caused by the running instruction
+- A timer interrupt means the program has a bug
+- A page fault comes from the keyboard
+
+=A os-threading-models
+:mcq In the one-to-one threading model, one thread blocks on I/O. What about the others?
++ They can still run
+- The whole process blocks
+- The kernel kills the process
+- They all move into the kernel
+
+=A os-sync-practical
+:mcq When is a spinlock a reasonable choice?
++ When the lock is held very briefly on a multicore machine
+- When the holder will sleep for seconds
+- On one CPU with long critical sections
+- While waiting for a disk read
+
+=A os-virtualization
+:mcq How do containers differ from virtual machines?
++ Containers share the host kernel; each VM runs its own guest OS
+- Each container needs a full guest OS
+- VMs are always lighter than containers
+- There is no difference
+
+=A os-pyq
+:mcq 32-bit addresses, 4 KB pages and 4-byte entries. How large is a single-level page table?
++ 4 MB
+- 4 KB
+- 1 MB
+- 16 MB
+
+=A cn-intro
+:mcq In which topology does every node connect to one central device?
++ Star
+- Ring
+- Bus
+- Full mesh
+
+=A cn-datalink
+:mcq What is the CRC at the end of a frame for?
++ Detecting bit errors from transmission
+- Choosing the IP route
+- Speeding up DNS
+- Proving the sender's identity
+
+=A cn-arp-vlan
+:mcq What does ARP find?
++ The MAC address that goes with an IP address on the local network
+- The IP address of a domain name
+- The route to another country
+- The port a web server uses
+
+=A cn-ipv6-nat
+:mcq What does NAT let the devices in a home do?
++ Share one public IP address
+- Each keep its own permanent public IP
+- Communicate without TCP
+- Resolve domain names
+
+=A cn-icmp
+:mcq How does traceroute discover each hop?
++ It sends packets with increasing TTL and reads the Time Exceeded replies
+- It asks DNS for the route
+- It sends ARP requests to every router
+- It opens a TCP session to each router
+
+=A cn-udp-quic
+:mcq What does QUIC run on top of?
++ UDP
+- TCP
+- ICMP
+- ARP
+
+=A cn-email-ftp
+:mcq Which protocol passes email between mail servers?
++ SMTP
+- POP3
+- IMAP
+- FTP
+
+=A cn-sockets
+:mcq Which call does a TCP server use to take the next waiting client?
++ accept()
+- connect()
+- bind()
+- close()
+
+=A cn-proxy-lb-cdn
+:mcq What does a reverse proxy sit in front of?
++ Servers, receiving requests on their behalf
+- Clients, hiding who is asking
+- Only the database
+- The DNS root servers
+
+=A cn-security
+:mcq How does a stateful firewall differ from a stateless one?
++ It tracks connections; a stateless one judges each packet on its own
+- It ignores ports and addresses
+- It works only on the data link layer
+- It forgets every session
+
+=A cn-wireless
+:mcq Why does Wi-Fi use collision avoidance (CSMA/CA) instead of detection?
++ A radio cannot reliably hear a collision while it is sending
+- Wireless networks never have collisions
+- Detection only works on fibre
+- Avoidance needs no waiting at all
+
+=A cn-scenarios
+:mcq A server answers ping but its website does not open. What is a likely cause?
++ The web service or its port is down or blocked
+- The server's network cable is unplugged
+- The server's IP address does not exist
+- DNS records cannot point to web servers
+
+=A db-er
+:mcq How is a many-to-many relationship normally stored?
++ In a junction table with two foreign keys
+- As a comma-separated column
+- By duplicating one of the tables
+- It cannot be stored
+
+=A db-algebra
+:mcq Which relational algebra operation keeps only the rows that satisfy a condition?
++ Selection
+- Projection
+- Cartesian product
+- Union
+
+=A db-fd
+:mcq If A determines B and B determines C, which must also hold?
++ A determines C
+- C determines A
+- B determines A
+- C determines B
+
+=A db-storage
+:mcq What is the basic unit a database reads from disk?
++ A page (block)
+- A single column value
+- A whole table
+- One byte
+
+=A db-hashing
+:mcq What is a hash index poor at?
++ Range queries
+- Exact-match lookups
+- Equality joins
+- Finding a single key
+
+=A db-query-proc
+:mcq What does a cost-based optimiser rely on to choose a plan?
++ Statistics about the data
+- The alphabetical order of tables
+- The length of the SQL text
+- The name of the user
+
+=A db-concurrency
+:mcq What is a dirty read?
++ Reading data another transaction wrote but has not committed
+- Reading the same row twice
+- Reading from a table with no index
+- Reading from a backup
+
+=A db-recovery
+:mcq What does write-ahead logging require?
++ The log record is on disk before the changed data page is
+- Data pages are written before their log records
+- The log is kept only in memory
+- No log is needed after a commit
+
+=A db-views-triggers
+:mcq When does a trigger run?
++ Automatically, when the data change it is defined on happens
+- Only when a user calls it by name
+- Once a day
+- When the database is backed up
+
+=A db-warehouse
+:mcq Which workload is a star schema designed for?
++ Large analytical queries (OLAP)
+- Many small updates (OLTP)
+- Storing login sessions
+- Queuing messages
+
+=A db-scenarios
+:mcq How do you stop two users silently overwriting each other's edit?
++ Check a version column in the UPDATE (optimistic locking)
+- Add more indexes
+- Select every column each time
+- Stop using transactions
+
+=A co-logic
+:mcq Which gate on its own can build any logic circuit?
++ NAND
+- AND
+- OR
+- XOR
+
+=A co-io-bus
+:mcq How many address lines are needed for 64 KB of byte-addressable memory?
++ 16
+- 8
+- 64
+- 32
+
+=A pf-compile
+:mcq What does the linker do?
++ Joins object files and libraries and resolves references between them
+- Translates source line by line while the program runs
+- Checks the comments
+- Schedules threads
+
+=A pf-oop-core
+:mcq What is the difference between a shallow copy and a deep copy?
++ A shallow copy shares nested objects; a deep copy duplicates them
+- A deep copy shares nested objects
+- A shallow copy copies nothing
+- They always behave the same
+
+=A pf-concurrency-lang
+:mcq For I/O-bound work, what does `await` do compared with a blocking call?
++ It frees the thread while waiting
+- It always starts a new thread
+- It makes the I/O itself faster
+- It blocks every other task
+
+=A se-git-review
+:mcq What helps most to get a good code review?
++ Small, focused changes with a clear description
+- One very large change at the end of the month
+- Reviewing only the file names
+- Approving without reading
+
+=A se-design-principles
+:mcq What does YAGNI advise?
++ Do not build things until they are needed
+- Copy code to avoid dependencies
+- Always write the most general design first
+- Never refactor
+
+=A se-api-design-basics
+:mcq Which status code tells a client it is sending too many requests?
++ 429
+- 401
+- 404
+- 500

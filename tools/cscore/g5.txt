@@ -36,7 +36,7 @@ Static: types checked at compile time (earlier errors, tooling); dynamic: types 
 
 =T pf-bigo | Complexity analysis quick reference | Time and space | big o, big omega, big theta, time complexity, space complexity, amortized, best case, worst case, average case, master theorem, logarithmic, linear, n log n, quadratic, exponential, recurrence
 **Big-O** upper bound, **Omega** lower bound, **Theta** tight bound. Order: O(1) < O(log n) < O(n) < O(n log n) < O(n^2) < O(2^n) < O(n!). **Amortised** cost averages over a sequence (dynamic array append is O(1) amortised). **Master theorem** solves T(n) = aT(n/b) + f(n). Rules: drop constants and lower terms; sequential steps add, nested loops multiply.
-:code
+:code text
 Merge sort: T(n) = 2T(n/2) + O(n)  => O(n log n)
 Binary search: T(n) = T(n/2) + O(1) => O(log n)
 Two nested loops over n: O(n^2); loop that halves n each time: O(log n)

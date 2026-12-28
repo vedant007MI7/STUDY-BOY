@@ -1,4 +1,4 @@
-import json,os,re,sys
+import json,os,re,sys, hashlib
 HERE=os.path.dirname(os.path.abspath(__file__))
 secs=[];T={}
 cur=None;t=None;mode=None;buf=None
@@ -45,6 +45,13 @@ for f in sorted(x for x in os.listdir(HERE) if re.match(r'g\d+\.txt$',x)):
 flush()
 for tt in T.values():
     for m in tt['mcq']: assert len(m['o'])>=3 and m['a']<len(m['o']),(tt['id'],m)
+# mix the option order so the right answer is not always in the same place ("Both", "Neither"... stay last)
+META=re.compile(r'^(both|neither|all of|none of|either)\b',re.I)
+for tt in T.values():
+    for m in tt['mcq']:
+        right=m['o'][m['a']]; assert len(set(m['o']))==len(m['o']),(tt['id'],m)
+        m['o']=sorted((o for o in m['o'] if not META.match(o)),key=lambda o:hashlib.md5((m['q']+'|'+o).encode()).hexdigest())+[o for o in m['o'] if META.match(o)]
+        m['a']=m['o'].index(right)
 gl=[]
 for ln in (open(os.path.join(HERE,'glossary.txt'),encoding='utf8') if os.path.exists(os.path.join(HERE,'glossary.txt')) else []):
     if '|' in ln: a,b=ln.rstrip('\n').split('|',1); gl.append([a.strip(),b.strip()])

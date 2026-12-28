@@ -1,6 +1,6 @@
 # RETRO ARCADE: click-by-click guide
 
-Goal: one URL that opens a retro console. Nine games (your five apps plus ALGO TREE, OOPS, DEVOPS and CS CORE) open **inside the screen**, and your progress saves to a database automatically from any device.
+Goal: one URL that opens a retro console. Ten games (your five apps plus ALGO TREE, OOPS, DEVOPS, CS CORE and INTERVIEW ROOM) open **inside the screen**, and your progress saves to a database automatically from any device.
 
 Do **Part A first** (runs on your PC, 10 minutes). Do **Part B** when you want the live URL (30 minutes, free).
 
@@ -125,14 +125,22 @@ The tree is generated from text files in `tools/algotree/`:
 After editing, run `python tools/algotree/build.py` once (it rewrites `apps/algotree.html`), then commit and push as usual. Or just send me the additions and I will do it.
 
 ## OOPS (7th game)
-Object-oriented concepts from A to Z: 81 topics in 12 sections (foundations, four pillars, class mechanics, relationships, SOLID, JavaScript OOP, design patterns, LLD, smells, concurrency, language comparison, interview bank), runnable JS examples, interview questions, quiz, flashcards, A to Z index and glossary. To edit: change the text files in `tools/oops/` (`c1.txt` ... `c5.txt`, `glossary.txt`) and run `python tools/oops/build.py`, which regenerates `apps/oops.html`. Restart the server after rebuilding. Topic format: `=S Section`, `=T id | Title | summary | keywords`, body text, `:code js ... :end`, `:iq question` + answer, `:mcq question` with `-`/`+` options, `:trap`.
+Object-oriented concepts from A to Z: 99 topics in 13 sections (foundations, four pillars, class mechanics, relationships, SOLID, JavaScript OOP, design patterns, LLD, smells, concurrency, language comparison, interview bank), JavaScript, C++, C#, Java and Python examples (JavaScript ones can be run), interview questions, quiz, flashcards, A to Z index and glossary. To edit: change the text files in `tools/oops/` (`c*.txt`, `d*.txt`, `j1.txt` Java, `p1.txt` Python, `q1.txt` quiz, `glossary.txt`) and run `python tools/oops/build.py`, which regenerates `apps/oops.html`. Restart the server after rebuilding. Topic format: `=S Section`, `=T id | Title | summary | keywords`, body text, `:code js ... :end`, `:iq question` + answer, `:mcq question` with `-`/`+` options, `:trap`.
 
 ### OOPS content files (updated)
-`tools/oops/c*.txt` define topics (`=S Section`, `=T id | Title | summary | keywords`). Later files (`d1.txt` ...) can append to an existing topic with `=A topic-id` followed by extra `:code cpp` / `:code cs` blocks (each ends with `:end`), `:mcq` and `:iq` entries, and can add new topics to an existing section by repeating its `=S` name. Language tab keys: `js`, `cpp`, `cs`. Only JavaScript has a RUN button. After editing run `python tools/oops/build.py` and restart the server.
+`tools/oops/c*.txt` define topics (`=S Section`, `=T id | Title | summary | keywords`). Later files (`d1.txt` ...) can append to an existing topic with `=A topic-id` followed by extra `:code cpp` / `:code cs` blocks (each ends with `:end`), `:mcq` and `:iq` entries, and can add new topics to an existing section by repeating its `=S` name. Language tab keys: `js`, `cpp`, `cs`, `java`, `py`. Only JavaScript has a RUN button. After editing run `python tools/oops/build.py` and restart the server.
 
 ## DEVOPS (8th game)
 Tracks: Backend and APIs, C# and .NET, SQL Server and SSMS, Azure services, Docker, Kubernetes, CI/CD + IaC + Git, Linux/networking/SRE. Each topic has a description, optional example code, interview questions with a SHOW ANSWER button and a quick check; quiz and flashcards work for all tracks or per track.
-Content lives in tools/devops/g1..g7.txt (same DSL as OOPS). Edit, then `cd tools/devops && python3 build.py` and restart the server.
+Content lives in tools/devops/g1..g9.txt and glossary.txt (`term|meaning` per line), same format as OOPS; g9 holds extra quiz questions. The build script mixes the order of quiz options, so write the right answer with `+` in any position. Edit, then `cd tools/devops && python3 build.py` and restart the server.
 
 ## CS CORE (9th game)
-Tracks: Operating Systems, Computer Networks, DBMS Theory, Computer Organization, Programming Fundamentals, Software Engineering and Security. Same format as DEVOPS (topic description, interview questions with SHOW ANSWER, quick check, per-track quiz and flashcards). Content: tools/cscore/g1..g5.txt; rebuild with `cd tools/cscore && python3 build.py`, restart the server.
+Tracks: Operating Systems, Computer Networks, DBMS Theory, Computer Organization, Programming Fundamentals, Software Engineering and Security. Same format as DEVOPS (topic description, interview questions with SHOW ANSWER, quick check, per-track quiz and flashcards). Content: tools/cscore/g1..g9.txt and glossary.txt; rebuild with `cd tools/cscore && python3 build.py`, restart the server.
+
+## INTERVIEW ROOM (10th game)
+- **Question bank:** behavioural and HR questions with what is being tested, how to answer, an example to adapt, and an answer builder (Situation, Task, Action, Result) that saves as you type. **Practise** gives you two minutes to say it aloud.
+- **Mock interview:** HR, behavioural, technical rapid fire, full loop, system design, or your own questions, with a timer and your own rating. Past sessions are under History.
+- **Machine coding:** timed problems with tests that run in your browser, hints, a reference solution and a design checklist.
+- **My questions:** add the questions you were asked so they show up in mocks.
+- **To edit:** `tools/interview/questions.py` (questions), `tools/interview/problems.js` (problems; check them with `node verify.js`), then `python3 tools/interview/build.py` and restart the server. The technical and system design rounds are copied from CS CORE, OOPS, DEVOPS and SYSTEM DESIGN at build time, so rebuild this after changing those.
+

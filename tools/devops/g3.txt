@@ -1,6 +1,6 @@
 =S SQL Server and SSMS
 =T sql-ssms | SSMS and SQL Server architecture | Tools and engine components | ssms, sql server management studio, database engine, ssis, ssrs, ssas, azure data studio, instance, sql agent
-**SSMS** is the GUI to manage SQL Server and Azure SQL: query editor, Object Explorer, execution plans, Activity Monitor, Query Store, jobs (SQL Server **Agent**). An **instance** hosts databases; each database has data files (.mdf/.ndf) and a transaction log (.ldf). Related: **SSIS** (ETL), **SSRS** (reports), **SSAS** (analytics). **Azure Data Studio** is a lighter cross-platform tool.
+**SSMS** is the GUI to manage SQL Server and Azure SQL: query editor, Object Explorer, execution plans, Activity Monitor, Query Store, jobs (SQL Server **Agent**). An **instance** hosts databases; each database has data files (.mdf/.ndf) and a transaction log (.ldf). Related: **SSIS** (ETL), **SSRS** (reports), **SSAS** (analytics). For a lighter cross-platform editor use **VS Code** with the **MSSQL extension**. (**Azure Data Studio**, the older choice, is retired: support ended on 28 February 2026.)
 :iq What files make up a SQL Server database?
 Primary data file (.mdf), optional secondary (.ndf), and the transaction log (.ldf).
 :iq What does SQL Server Agent do?

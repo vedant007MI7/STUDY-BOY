@@ -1,0 +1,2224 @@
+=A oop-what
+:code java
+class Account {
+    private int balance = 0;                 // hidden state
+    void deposit(int x) {
+        if (x <= 0) throw new IllegalArgumentException("bad amount");
+        balance += x;
+    }
+    int getBalance() { return balance; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Account();
+        a.deposit(100);
+        System.out.println(a.getBalance());
+    }
+}
+:end
+
+=A class-object
+:code java
+class Dog {
+    private final String name;
+    Dog(String name) { this.name = name; }
+    String bark() { return name + " says woof"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Dog d1 = new Dog("Rex"), d2 = new Dog("Fido");
+        System.out.println(d1.bark() + " | " + d2.bark());
+        System.out.println(d1.getClass() == d2.getClass());   // true: one class, shared methods
+    }
+}
+:end
+
+=A constructor
+:code java
+class Point {
+    final int x, y;
+    Point() { this(0, 0); }                          // constructor chaining
+    Point(int x, int y) { this.x = x; this.y = y; }
+    Point(Point o) { this(o.x, o.y); }               // copy constructor (by convention)
+    @Override public String toString() { return "Point(" + x + ", " + y + ")"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Point p = new Point(2, 3);
+        System.out.println(new Point() + " " + p + " " + new Point(p));
+    }
+}
+:end
+
+=A this-keyword
+:code java
+import java.util.function.Supplier;
+
+class Counter {
+    private int n = 0;
+    Counter inc() { this.n++; return this; }
+    Runnable later() { return () -> System.out.println("lambda keeps this: " + this.n); }
+    int value() { return n; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Counter c = new Counter().inc().inc();
+        c.later().run();
+        Supplier<Counter> f = c::inc;     // a method reference stays bound to c (unlike JS)
+        System.out.println(f.get().value());
+    }
+}
+:end
+
+=A static-members
+:code java
+class IdGen {
+    private static int next = 1;                 // one copy for the whole class
+    static int next() { return next++; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(IdGen.next() + " " + IdGen.next());
+    }
+}
+:end
+
+=A access-modifiers
+:code java
+class Safe {
+    private final int code = 1234;           // this class only
+    String hint = "package-private";         // same package (no keyword)
+    boolean check(int x) { return x == code; }
+    // protected: package + subclasses;  public: everyone
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Safe s = new Safe();
+        System.out.println(s.check(1234) + " " + s.hint);
+        // System.out.println(s.code);       // does not compile: code is private
+    }
+}
+:end
+
+=A object-memory
+:code java
+class Box {
+    int n;
+    Box(int n) { this.n = n; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Box a = new Box(1);
+        Box b = a;                       // two references, one object on the heap
+        b.n = 99;
+        System.out.println(a.n + " " + (a == b));
+        Box c = new Box(a.n);            // a separate copy
+        c.n = 5;
+        System.out.println(a.n + " " + c.n);
+    }
+}
+:end
+
+=A immutability
+:code java
+final class Money {                                  // or: record Money(int amt, String cur) {}
+    private final int amt;
+    private final String cur;
+    Money(int amt, String cur) { this.amt = amt; this.cur = cur; }
+    Money add(Money o) { return new Money(amt + o.amt, cur); }   // returns a new object
+    @Override public String toString() { return amt + " " + cur; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Money m = new Money(5, "INR").add(new Money(7, "INR"));
+        System.out.println(m);
+    }
+}
+:end
+
+=A encapsulation
+:code java
+class BankAccount {
+    private long balance = 0;
+    void deposit(long x) {
+        if (x <= 0) throw new IllegalArgumentException("positive only");
+        balance += x;
+    }
+    void withdraw(long x) {
+        if (x > balance) throw new IllegalStateException("insufficient");
+        balance -= x;
+    }
+    long getBalance() { return balance; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        BankAccount acc = new BankAccount();
+        acc.deposit(100);
+        acc.withdraw(30);
+        System.out.println(acc.getBalance());
+    }
+}
+:end
+
+=A abstraction
+:code java
+interface Notifier { void send(String msg); }
+
+class Email implements Notifier {
+    public void send(String m) { System.out.println("EMAIL: " + m); }
+}
+class Sms implements Notifier {
+    public void send(String m) { System.out.println("SMS: " + m); }
+}
+
+public class Main {
+    static void alertUser(Notifier n, String msg) { n.send(msg); }   // knows only the abstraction
+    public static void main(String[] args) {
+        alertUser(new Email(), "hi");
+        alertUser(new Sms(), "hi");
+    }
+}
+:end
+
+=A inheritance
+:code java
+class Animal {
+    protected final String name;
+    Animal(String name) { this.name = name; }
+    String speak() { return name + " makes a sound"; }
+}
+
+class Dog extends Animal {
+    Dog(String name) { super(name); }
+    @Override String speak() { return super.speak() + ": woof"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Animal x = new Dog("x");
+        System.out.println(new Dog("Rex").speak() + " " + (x instanceof Dog));
+    }
+}
+:end
+
+=A polymorphism
+:code java
+abstract class Shape { abstract double area(); }
+
+class Circle extends Shape {
+    private final double r;
+    Circle(double r) { this.r = r; }
+    @Override double area() { return Math.round(Math.PI * r * r * 100) / 100.0; }
+}
+class Rect extends Shape {
+    private final double w, h;
+    Rect(double w, double h) { this.w = w; this.h = h; }
+    @Override double area() { return w * h; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape[] shapes = { new Circle(1), new Rect(2, 3) };
+        for (Shape s : shapes) System.out.println(s.getClass().getSimpleName() + " " + s.area());
+    }
+}
+:end
+
+=A abstract-interface
+:code java
+abstract class Report {                        // shared code + a hole to fill (template method)
+    String render() { return header() + body(); }
+    protected String header() { return "[REPORT] "; }
+    protected abstract String body();
+}
+interface Exportable {                         // a capability; a class may have many
+    default String format() { return "csv"; }
+}
+class Sales extends Report implements Exportable {
+    @Override protected String body() { return "sales 42"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Sales s = new Sales();
+        System.out.println(s.render());
+        System.out.println(s.format());
+        // new Report();                       // does not compile: Report is abstract
+    }
+}
+:end
+
+=A method-overriding
+:code java
+class Base {
+    String hello() { return "base"; }
+    String run() { return hello(); }
+}
+class Child extends Base {
+    @Override String hello() { return "child"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Base b = new Child();
+        System.out.println(b.run());    // child: the real object decides (dynamic dispatch)
+    }
+}
+:end
+
+=A final-sealed
+:code java
+import java.util.List;
+
+final class Token {}                          // cannot be extended
+sealed interface Shape permits Sq, Circ {}    // Java 17: only these two may implement it
+record Sq(int side) implements Shape {}
+record Circ(int r) implements Shape {}
+
+public class Main {
+    public static void main(String[] args) {
+        final int limit = 1;                  // cannot be reassigned
+        List<Integer> frozen = List.of(1, 2);
+        try { frozen.add(3); }
+        catch (UnsupportedOperationException e) { System.out.println("read-only list"); }
+        System.out.println(limit);
+        Shape s = new Sq(2);
+        System.out.println(s);
+    }
+}
+:end
+
+=A getters-setters
+:code java
+class Temp {
+    private double c = 0;
+    double getF() { return c * 9 / 5 + 32; }          // computed on read
+    void setC(double v) {
+        if (v < -273.15) throw new IllegalArgumentException("below absolute zero");
+        c = v;                                         // validated on write
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Temp t = new Temp();
+        t.setC(100);
+        System.out.println(t.getF());
+    }
+}
+:end
+
+=A nested-inner
+:code java
+import java.util.function.IntSupplier;
+
+public class Main {
+    static class Node { int value; }          // static nested: no link to a Main object
+
+    static IntSupplier makeCounter() {
+        return new IntSupplier() {             // anonymous inner class
+            private int n = 0;
+            @Override public int getAsInt() { return ++n; }
+        };
+    }
+
+    public static void main(String[] args) {
+        IntSupplier c = makeCounter();
+        c.getAsInt();
+        System.out.println(c.getAsInt());
+    }
+}
+:end
+
+=A generics
+:code java
+class Box<T> {
+    private final T value;
+    Box(T value) { this.value = value; }
+    T get() { return value; }
+}
+
+public class Main {
+    static <T extends Comparable<T>> T max(T a, T b) {       // bounded type parameter
+        return a.compareTo(b) >= 0 ? a : b;
+    }
+    public static void main(String[] args) {
+        Box<Integer> b = new Box<>(5);
+        System.out.println(b.get());
+        System.out.println(max("apple", "pear"));
+        // Box<Integer> bad = new Box<>("x");                // does not compile
+    }
+}
+:end
+
+=A enums
+:code java
+enum Status {
+    ACTIVE(true), BLOCKED(false);
+
+    private final boolean canLogin;
+    Status(boolean canLogin) { this.canLogin = canLogin; }
+    boolean canLogin() { return canLogin; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Status.ACTIVE.canLogin() + " " + Status.BLOCKED.name());
+    }
+}
+:end
+
+=A method-chaining
+:code java
+class Query {
+    private final StringBuilder sql = new StringBuilder();
+    Query select(String cols) { sql.append("SELECT ").append(cols); return this; }
+    Query from(String table) { sql.append(" FROM ").append(table); return this; }
+    @Override public String toString() { return sql.toString(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Query().select("*").from("users"));
+    }
+}
+:end
+
+=A equality-hash
+:code java
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+class P {
+    final int x, y;
+    P(int x, int y) { this.x = x; this.y = y; }
+    @Override public boolean equals(Object o) {
+        return o instanceof P p && p.x == x && p.y == y;
+    }
+    @Override public int hashCode() { return Objects.hash(x, y); }   // must agree with equals
+}
+
+public class Main {
+    public static void main(String[] args) {
+        P a = new P(1, 2), b = new P(1, 2);
+        System.out.println((a == b) + " " + a.equals(b));
+        Map<P, String> m = new HashMap<>();
+        m.put(a, "found");
+        System.out.println(m.get(b));
+    }
+}
+:end
+
+=A copying-cloning
+:code java
+class Node {
+    int v;
+    Node(int v) { this.v = v; }
+}
+class Holder {
+    final Node n;
+    Holder(Node n) { this.n = n; }
+    Holder shallow() { return new Holder(n); }                 // shares the Node
+    Holder deep()    { return new Holder(new Node(n.v)); }     // copies the Node too
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Holder a = new Holder(new Node(1));
+        Holder s = a.shallow(), d = a.deep();
+        a.n.v = 2;
+        System.out.println(s.n.v + " " + d.n.v);
+    }
+}
+:end
+
+=A destructor-gc
+:code java
+class Res implements AutoCloseable {
+    Res() { System.out.println("open"); }
+    @Override public void close() { System.out.println("close"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        // no destructors in Java: try-with-resources closes for you, before the catch runs
+        try (Res r = new Res()) {
+            throw new RuntimeException("boom");
+        } catch (RuntimeException e) {
+            System.out.println("handled");
+        }
+    }
+}
+:end
+
+=A operator-overloading
+:code java
+// Java has no user-defined operator overloading (+ works only for numbers and String)
+class V {
+    final int n;
+    V(int n) { this.n = n; }
+    V plus(V o) { return new V(n + o.n); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new V(2).plus(new V(3)).n);
+    }
+}
+:end
+
+=A multiple-inheritance
+:code java
+// one superclass only, but many interfaces; default methods share behaviour
+interface Named { String name(); }
+interface Flyer extends Named { default String fly() { return name() + " flies"; } }
+interface Swimmer extends Named { default String swim() { return name() + " swims"; } }
+
+record Duck(String name) implements Flyer, Swimmer {}
+
+public class Main {
+    public static void main(String[] args) {
+        Duck d = new Duck("Donald");
+        System.out.println(d.fly() + " / " + d.swim());
+    }
+}
+:end
+
+=A mixins-traits
+:code java
+interface JsonSerializable {
+    int v();
+    default String serialize() { return "{\"v\":" + v() + "}"; }
+}
+interface ComparesByValue {
+    int v();
+    default int compare(ComparesByValue o) { return v() - o.v(); }
+}
+
+record Smart(int v) implements JsonSerializable, ComparesByValue {}
+
+public class Main {
+    public static void main(String[] args) {
+        Smart x = new Smart(3), y = new Smart(9);
+        System.out.println(x.compare(y) + " " + x.serialize());
+    }
+}
+:end
+
+=A exceptions-oop
+:code java
+class InsufficientFunds extends RuntimeException {
+    final int need;
+    InsufficientFunds(int need) {
+        super("need " + need + " more");
+        this.need = need;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        try {
+            throw new InsufficientFunds(30);
+        } catch (InsufficientFunds e) {
+            System.out.println(e.getClass().getSimpleName() + " " + e.need);
+        }
+    }
+}
+:end
+
+=A assoc-agg-comp
+:code java
+class Engine {}
+
+class Car {
+    private final Engine engine = new Engine();      // composition: the car creates and owns it
+    Engine engine() { return engine; }
+}
+class Driver {
+    final Car car;                                    // association: the car is passed in
+    Driver(Car car) { this.car = car; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Driver(new Car()).car.engine() != null);
+    }
+}
+:end
+
+=A composition-over-inheritance
+:code java
+interface FlyBehaviour { String fly(String name); }
+interface SwimBehaviour { String swim(String name); }
+
+class Duck {
+    private final String name;
+    private final FlyBehaviour flyer;          // has-a, not is-a
+    private final SwimBehaviour swimmer;
+    Duck(String name, FlyBehaviour flyer, SwimBehaviour swimmer) {
+        this.name = name; this.flyer = flyer; this.swimmer = swimmer;
+    }
+    String fly() { return flyer.fly(name); }
+    String swim() { return swimmer.swim(name); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Duck d = new Duck("Donald", n -> n + " flies", n -> n + " swims");
+        System.out.println(d.fly() + " " + d.swim());
+    }
+}
+:end
+
+=A dependency-injection
+:code java
+interface Repo { void save(String user); }
+interface Mailer { void send(String message); }
+
+class UserService {
+    private final Repo repo;
+    private final Mailer mailer;
+    UserService(Repo repo, Mailer mailer) {       // dependencies come in from outside
+        this.repo = repo; this.mailer = mailer;
+    }
+    String signup(String user) {
+        repo.save(user);
+        mailer.send("welcome " + user);
+        return "ok";
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Repo fakeRepo = u -> System.out.println("saved " + u);       // easy to fake in a test
+        Mailer fakeMail = m -> System.out.println("mail " + m);
+        System.out.println(new UserService(fakeRepo, fakeMail).signup("asha"));
+    }
+}
+:end
+
+=A srp
+:code java
+import java.util.List;
+
+record Item(String name, int price) {}
+
+class Invoice {                                   // only knows its own maths
+    private final List<Item> items;
+    Invoice(List<Item> items) { this.items = items; }
+    int total() { return items.stream().mapToInt(Item::price).sum(); }
+}
+class InvoicePrinter {                            // formatting split out
+    String print(Invoice inv) { return "TOTAL " + inv.total(); }
+}
+class InvoiceRepo {                               // persistence split out
+    void save(Invoice inv) { System.out.println("saved " + inv.total()); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Invoice inv = new Invoice(List.of(new Item("a", 10), new Item("b", 5)));
+        System.out.println(new InvoicePrinter().print(inv));
+        new InvoiceRepo().save(inv);
+    }
+}
+:end
+
+=A ocp
+:code java
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.DoubleUnaryOperator;
+
+class Pricing {
+    private final Map<String, DoubleUnaryOperator> rules = new HashMap<>();
+    Pricing() {
+        rules.put("none", p -> p);
+        rules.put("student", p -> p * 0.9);
+        rules.put("festive", p -> p * 0.8);
+    }
+    void register(String kind, DoubleUnaryOperator rule) { rules.put(kind, rule); }    // extend here
+    double price(double p, String kind) { return rules.get(kind).applyAsDouble(p); }   // never edited
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Pricing pricing = new Pricing();
+        pricing.register("vip", p -> p * 0.7);
+        System.out.println(pricing.price(100, "vip"));
+    }
+}
+:end
+
+=A lsp
+:code java
+class Rect {
+    protected int w, h;
+    Rect(int w, int h) { this.w = w; this.h = h; }
+    void setW(int w) { this.w = w; }
+    void setH(int h) { this.h = h; }
+    int area() { return w * h; }
+}
+class Square extends Rect {
+    Square(int side) { super(side, side); }
+    @Override void setW(int w) { this.w = this.h = w; }
+    @Override void setH(int h) { this.w = this.h = h; }
+}
+
+public class Main {
+    static int grow(Rect r) { r.setW(5); r.setH(4); return r.area(); }
+    public static void main(String[] args) {
+        // 20 vs 16: a Square cannot stand in for a Rect
+        System.out.println(grow(new Rect(1, 1)) + " " + grow(new Square(1)));
+    }
+}
+:end
+
+=A isp
+:code java
+interface Workable { String work(); }
+interface Feedable { String eat(); }
+
+class Human implements Workable, Feedable {
+    public String work() { return "human works"; }
+    public String eat() { return "human eats"; }
+}
+class Robot implements Workable {                 // not forced to implement eat()
+    public String work() { return "robot works"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Human().work() + " " + new Robot().work());
+    }
+}
+:end
+
+=A dip
+:code java
+interface OrderRepo { void save(int order); }
+
+class OrderService {                                        // depends on the interface only
+    private final OrderRepo repo;
+    OrderService(OrderRepo repo) { this.repo = repo; }
+    String place(int order) { repo.save(order); return "placed"; }
+}
+class MemRepo implements OrderRepo {
+    public void save(int o) { System.out.println("mem " + o); }
+}
+class DbRepo implements OrderRepo {
+    public void save(int o) { System.out.println("db " + o); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        String a = new OrderService(new MemRepo()).place(1);
+        String b = new OrderService(new DbRepo()).place(2);
+        System.out.println(a + " " + b);
+    }
+}
+:end
+
+=A js-factory-closure
+:code java
+import java.util.function.IntSupplier;
+
+public class Main {
+    static IntSupplier makeCounter() {
+        int[] n = {0};                    // captured locals must be effectively final: use a holder
+        return () -> ++n[0];              // n is reachable only through the lambda
+    }
+    public static void main(String[] args) {
+        IntSupplier inc = makeCounter();
+        inc.getAsInt();
+        System.out.println(inc.getAsInt());
+    }
+}
+:end
+
+=A js-duck-instanceof
+:code java
+// Java is nominally typed: a class must declare the interface it implements
+interface Quacker { String quack(); }
+record Duck() implements Quacker { public String quack() { return "Quack"; } }
+record Robot() implements Quacker { public String quack() { return "beep-quack"; } }
+
+public class Main {
+    static String makeItQuack(Object d) {
+        return d instanceof Quacker q ? q.quack() : "cannot";
+    }
+    public static void main(String[] args) {
+        System.out.println(makeItQuack(new Duck()) + " " + makeItQuack(new Robot()) + " " + makeItQuack("x"));
+    }
+}
+:end
+
+=A js-symbols-protocols
+:code java
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+class Range implements Iterable<Integer> {          // implementing Iterable enables for-each
+    private final int a, b;
+    Range(int a, int b) { this.a = a; this.b = b; }
+    @Override public Iterator<Integer> iterator() {
+        return new Iterator<>() {
+            private int i = a;
+            public boolean hasNext() { return i <= b; }
+            public Integer next() {
+                if (!hasNext()) throw new NoSuchElementException();
+                return i++;
+            }
+        };
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> out = new ArrayList<>();
+        for (int x : new Range(1, 5)) out.add(x);
+        System.out.println(out);
+    }
+}
+:end
+
+=A pat-singleton
+:code java
+enum Config {                     // simplest safe singleton in Java
+    INSTANCE;
+    final String env = "prod";
+}
+class Lazy {                      // classic double-checked locking
+    private static volatile Lazy instance;
+    private Lazy() {}
+    static Lazy getInstance() {
+        if (instance == null) {
+            synchronized (Lazy.class) {
+                if (instance == null) instance = new Lazy();
+            }
+        }
+        return instance;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Config.INSTANCE.env + " " + (Lazy.getInstance() == Lazy.getInstance()));
+    }
+}
+:end
+
+=A pat-factory
+:code java
+interface Shape { String draw(); }
+class Circle implements Shape { public String draw() { return "circle"; } }
+class Square implements Shape { public String draw() { return "square"; } }
+
+class ShapeFactory {
+    static Shape create(String type) {
+        return switch (type) {
+            case "circle" -> new Circle();
+            case "square" -> new Square();
+            default -> throw new IllegalArgumentException("unknown");
+        };
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(ShapeFactory.create("square").draw());
+    }
+}
+:end
+
+=A pat-abstract-factory
+:code java
+interface UI { String button(); String checkbox(); }          // one factory per family
+
+class WinUI implements UI {
+    public String button() { return "WinButton"; }
+    public String checkbox() { return "WinCheckbox"; }
+}
+class MacUI implements UI {
+    public String button() { return "MacButton"; }
+    public String checkbox() { return "MacCheckbox"; }
+}
+
+public class Main {
+    static String render(UI ui) { return ui.button() + "+" + ui.checkbox(); }
+    public static void main(String[] args) {
+        System.out.println(render(new WinUI()) + " " + render(new MacUI()));
+    }
+}
+:end
+
+=A pat-builder
+:code java
+import java.util.ArrayList;
+import java.util.List;
+
+class Pizza {
+    private final String size;
+    private final List<String> toppings;
+    private Pizza(Builder b) { size = b.size; toppings = List.copyOf(b.toppings); }
+    @Override public String toString() { return "Pizza " + size + " " + toppings; }
+
+    static class Builder {
+        private String size = "M";
+        private final List<String> toppings = new ArrayList<>();
+        Builder size(String s) { size = s; return this; }
+        Builder add(String t) { toppings.add(t); return this; }
+        Pizza build() {
+            if (toppings.isEmpty()) throw new IllegalStateException("need a topping");
+            return new Pizza(this);
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Pizza.Builder().size("L").add("olives").add("corn").build());
+    }
+}
+:end
+
+=A pat-prototype
+:code java
+class Gear {
+    String weapon;
+    Gear(String weapon) { this.weapon = weapon; }
+    Gear copy() { return new Gear(weapon); }
+}
+class Orc {
+    final int hp;
+    final Gear gear;
+    Orc(int hp, Gear gear) { this.hp = hp; this.gear = gear; }
+    Orc copy() { return new Orc(hp, gear.copy()); }           // deep copy
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Orc template = new Orc(100, new Gear("axe"));
+        Orc o1 = template.copy();
+        o1.gear.weapon = "club";
+        System.out.println(o1.gear.weapon + " " + template.gear.weapon);
+    }
+}
+:end
+
+=A pat-adapter
+:code java
+interface Printer { String print(String message); }          // what our code expects
+
+class OldPrinter { String printText(String t) { return "OLD:" + t; } }
+
+class PrinterAdapter implements Printer {
+    private final OldPrinter old;
+    PrinterAdapter(OldPrinter old) { this.old = old; }
+    public String print(String message) { return old.printText(message); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Printer p = new PrinterAdapter(new OldPrinter());
+        System.out.println(p.print("hello"));
+    }
+}
+:end
+
+=A pat-decorator
+:code java
+interface Coffee { int cost(); String desc(); }
+
+class Plain implements Coffee {
+    public int cost() { return 50; }
+    public String desc() { return "coffee"; }
+}
+abstract class AddOn implements Coffee {                  // same type as what it wraps
+    protected final Coffee base;
+    AddOn(Coffee base) { this.base = base; }
+}
+class Milk extends AddOn {
+    Milk(Coffee c) { super(c); }
+    public int cost() { return base.cost() + 10; }
+    public String desc() { return base.desc() + "+milk"; }
+}
+class Sugar extends AddOn {
+    Sugar(Coffee c) { super(c); }
+    public int cost() { return base.cost() + 5; }
+    public String desc() { return base.desc() + "+sugar"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Coffee c = new Sugar(new Milk(new Plain()));
+        System.out.println(c.cost() + " " + c.desc());
+    }
+}
+:end
+
+=A pat-facade
+:code java
+class Payment { String pay() { return "paid"; } }
+class Seats { String hold() { return "held"; } }
+class Mail { String send() { return "mailed"; } }
+
+class BookingFacade {                               // one simple call over three subsystems
+    private final Payment payment = new Payment();
+    private final Seats seats = new Seats();
+    private final Mail mail = new Mail();
+    String book() { return String.join(",", seats.hold(), payment.pay(), mail.send()); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new BookingFacade().book());
+    }
+}
+:end
+
+=A pat-proxy
+:code java
+import java.util.Map;
+
+interface Data { String read(String key); }
+
+class RealData implements Data {
+    private final Map<String, String> values = Map.of("secret", "xyz", "public", "hi");
+    public String read(String key) { return values.get(key); }
+}
+class GuardedData implements Data {                   // same interface, adds a check
+    private final Data real;
+    GuardedData(Data real) { this.real = real; }
+    public String read(String key) {
+        if (key.equals("secret")) throw new SecurityException("denied");
+        return real.read(key);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Data d = new GuardedData(new RealData());
+        System.out.println(d.read("public"));
+        try { d.read("secret"); }
+        catch (SecurityException e) { System.out.println(e.getMessage()); }
+    }
+}
+:end
+
+=A pat-composite
+:code java
+import java.util.ArrayList;
+import java.util.List;
+
+interface Node { int size(); }                                  // files and folders look alike
+
+record FileNode(String name, int size) implements Node {}
+
+class Folder implements Node {
+    private final List<Node> children = new ArrayList<>();
+    Folder add(Node n) { children.add(n); return this; }
+    public int size() { return children.stream().mapToInt(Node::size).sum(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Folder root = new Folder().add(new FileNode("a", 10)).add(new Folder().add(new FileNode("b", 5)));
+        System.out.println(root.size());
+    }
+}
+:end
+
+=A pat-bridge
+:code java
+interface Color { String fill(); }                    // one hierarchy: how it is painted
+
+abstract class Shape {                                // the other: what is drawn
+    protected final Color color;
+    Shape(Color color) { this.color = color; }
+    abstract String draw();
+}
+class Circle extends Shape {
+    Circle(Color c) { super(c); }
+    String draw() { return color.fill() + " circle"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Color blue = () -> "blue";
+        System.out.println(new Circle(blue).draw());
+    }
+}
+:end
+
+=A pat-flyweight
+:code java
+import java.util.HashMap;
+import java.util.Map;
+
+record Glyph(char ch, String shape) {}                // shared, immutable part
+
+class GlyphFactory {
+    private final Map<Character, Glyph> cache = new HashMap<>();
+    Glyph get(char ch) { return cache.computeIfAbsent(ch, c -> new Glyph(c, "shape-" + c)); }
+    int size() { return cache.size(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        GlyphFactory f = new GlyphFactory();
+        boolean same = f.get('a') == f.get('a');
+        System.out.println(same + " " + f.size());
+    }
+}
+:end
+
+=A pat-strategy
+:code java
+interface PayStrategy { String pay(double amount); }
+
+class Checkout {
+    private final PayStrategy strategy;
+    Checkout(PayStrategy strategy) { this.strategy = strategy; }
+    String pay(double amount) { return strategy.pay(amount); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        PayStrategy upi = a -> "upi " + a;
+        PayStrategy card = a -> "card " + a * 1.02;
+        System.out.println(new Checkout(upi).pay(100) + " " + new Checkout(card).pay(100));
+    }
+}
+:end
+
+=A pat-observer
+:code java
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+
+class Subject<T> {
+    private final Set<Consumer<T>> subscribers = new LinkedHashSet<>();
+    Runnable subscribe(Consumer<T> f) {                       // returns an "unsubscribe"
+        subscribers.add(f);
+        return () -> subscribers.remove(f);
+    }
+    void publish(T value) { new ArrayList<>(subscribers).forEach(f -> f.accept(value)); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Subject<Integer> s = new Subject<>();
+        Runnable off = s.subscribe(v -> System.out.println("got " + v));
+        s.publish(1);
+        off.run();
+        s.publish(2);
+    }
+}
+:end
+
+=A pat-command
+:code java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+class Light { boolean on; }
+
+interface Command { void exec(); void undo(); }
+
+class TurnOn implements Command {
+    private final Light light;
+    TurnOn(Light light) { this.light = light; }
+    public void exec() { light.on = true; }
+    public void undo() { light.on = false; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Light l = new Light();
+        Deque<Command> history = new ArrayDeque<>();
+        Command c = new TurnOn(l);
+        c.exec();
+        history.push(c);
+        System.out.println(l.on);
+        history.pop().undo();
+        System.out.println(l.on);
+    }
+}
+:end
+
+=A pat-state
+:code java
+interface State {
+    String insert(Machine m);
+    String press(Machine m);
+}
+class Idle implements State {
+    public String insert(Machine m) { m.state = new Ready(); return "coin in"; }
+    public String press(Machine m) { return "insert coin first"; }
+}
+class Ready implements State {
+    public String insert(Machine m) { return "already paid"; }
+    public String press(Machine m) { m.state = new Idle(); return "dispensed"; }
+}
+class Machine {
+    State state = new Idle();
+    String insert() { return state.insert(this); }      // behaviour follows the current state
+    String press() { return state.press(this); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Machine m = new Machine();
+        System.out.println(m.press() + " " + m.insert() + " " + m.press());
+    }
+}
+:end
+
+=A pat-template
+:code java
+abstract class Meal {
+    final String make() { return String.join(" > ", prep(), cook(), "serve"); }  // fixed skeleton
+    String prep() { return "wash"; }                                              // may override
+    abstract String cook();                                                       // must supply
+}
+class Pasta extends Meal {
+    String cook() { return "boil"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Pasta().make());
+    }
+}
+:end
+
+=A pat-iterator
+:code java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.List;
+
+class Tree implements Iterable<Integer> {
+    final int v;
+    final Tree left, right;
+    Tree(int v) { this(v, null, null); }
+    Tree(int v, Tree left, Tree right) { this.v = v; this.left = left; this.right = right; }
+
+    private static void pushLeft(Tree t, Deque<Tree> stack) {
+        for (; t != null; t = t.left) stack.push(t);
+    }
+    @Override public Iterator<Integer> iterator() {          // in-order, without recursion
+        Deque<Tree> stack = new ArrayDeque<>();
+        pushLeft(this, stack);
+        return new Iterator<>() {
+            public boolean hasNext() { return !stack.isEmpty(); }
+            public Integer next() {
+                Tree t = stack.pop();
+                pushLeft(t.right, stack);
+                return t.v;
+            }
+        };
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> out = new ArrayList<>();
+        for (int x : new Tree(2, new Tree(1), new Tree(3))) out.add(x);
+        System.out.println(out);
+    }
+}
+:end
+
+=A pat-chain
+:code java
+record Request(String user, int n) {}
+
+interface Handler { String handle(Request r); }        // return null to pass it on
+
+public class Main {
+    static String run(Request r, Handler... chain) {
+        for (Handler h : chain) {
+            String result = h.handle(r);
+            if (result != null) return result;
+        }
+        return "unhandled";
+    }
+    public static void main(String[] args) {
+        Handler auth = r -> r.user() != null ? null : "denied";
+        Handler rate = r -> r.n() > 3 ? "slow down" : null;
+        Handler app = r -> "ok " + r.user();
+        System.out.println(run(new Request("x", 1), auth, rate, app) + " " + run(new Request(null, 1), auth, rate, app));
+    }
+}
+:end
+
+=A pat-mediator
+:code java
+import java.util.ArrayList;
+import java.util.List;
+
+class ChatRoom {                                   // users talk through the room, not to each other
+    private final List<User> users = new ArrayList<>();
+    void join(User u) { users.add(u); }
+    void say(User from, String message) {
+        for (User u : users) if (u != from) u.hear(from.name(), message);
+    }
+}
+record User(String name) {
+    void hear(String from, String message) { System.out.println(name + " heard " + from + ": " + message); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        ChatRoom room = new ChatRoom();
+        User a = new User("A"), b = new User("B");
+        room.join(a);
+        room.join(b);
+        room.say(a, "hi");
+    }
+}
+:end
+
+=A pat-visitor
+:code java
+interface Visitor<R> { R num(int v); R add(Expr a, Expr b); }
+interface Expr { <R> R accept(Visitor<R> visitor); }
+
+record Num(int v) implements Expr {
+    public <R> R accept(Visitor<R> x) { return x.num(v); }
+}
+record Add(Expr a, Expr b) implements Expr {
+    public <R> R accept(Visitor<R> x) { return x.add(a, b); }
+}
+class Eval implements Visitor<Integer> {                 // a new operation = a new visitor
+    public Integer num(int v) { return v; }
+    public Integer add(Expr a, Expr b) { return a.accept(this) + b.accept(this); }
+}
+class Show implements Visitor<String> {
+    public String num(int v) { return String.valueOf(v); }
+    public String add(Expr a, Expr b) { return "(" + a.accept(this) + "+" + b.accept(this) + ")"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Expr tree = new Add(new Num(1), new Add(new Num(2), new Num(3)));
+        System.out.println(tree.accept(new Eval()) + " " + tree.accept(new Show()));
+    }
+}
+:end
+
+=A pat-memento
+:code java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+class Editor {
+    record Memento(String text) {}                      // opaque snapshot
+    private final StringBuilder text = new StringBuilder();
+    void type(String s) { text.append(s); }
+    Memento save() { return new Memento(text.toString()); }
+    void restore(Memento m) { text.setLength(0); text.append(m.text()); }
+    String text() { return text.toString(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Editor e = new Editor();
+        Deque<Editor.Memento> history = new ArrayDeque<>();
+        e.type("abc");
+        history.push(e.save());
+        e.type("def");
+        e.restore(history.pop());
+        System.out.println(e.text());
+    }
+}
+:end
+
+=A pat-others
+:code java
+interface Logger {
+    void log(String message);
+    Logger NONE = message -> {};          // null object: does nothing, so no null checks
+}
+class Service {
+    private final Logger logger;
+    Service() { this(Logger.NONE); }
+    Service(Logger logger) { this.logger = logger; }
+    String run() { logger.log("run"); return "done"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Service().run());
+    }
+}
+:end
+
+=A lld-parking
+:code java
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+class Slot {
+    final int id;
+    final String type;
+    boolean taken;
+    Slot(int id, String type) { this.id = id; this.type = type; }
+}
+record Ticket(int id, String plate, int slot, long at) {}
+
+class Lot {
+    private final List<Slot> slots;
+    private final Map<Integer, Ticket> tickets = new HashMap<>();
+    private int nextId = 1;
+    Lot(List<Slot> slots) { this.slots = slots; }
+
+    Ticket park(String plate, String type) {
+        Slot s = slots.stream().filter(x -> !x.taken && x.type.equals(type)).findFirst()
+                      .orElseThrow(() -> new IllegalStateException("full"));
+        s.taken = true;
+        Ticket t = new Ticket(nextId++, plate, s.id, System.currentTimeMillis());
+        tickets.put(t.id(), t);
+        return t;
+    }
+    String leave(int ticketId) {
+        Ticket t = tickets.remove(ticketId);
+        for (Slot s : slots) if (s.id == t.slot()) s.taken = false;
+        return "fee 20";
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Lot lot = new Lot(List.of(new Slot(1, "car"), new Slot(2, "car")));
+        Ticket t = lot.park("KA01", "car");
+        System.out.println(t.slot() + " " + lot.leave(t.id()));
+    }
+}
+:end
+
+=A lld-tictactoe-chess
+:code java
+import java.util.HashSet;
+import java.util.Set;
+
+class Game {
+    private final int n;
+    private final int[][] rows, cols;               // counts per player: O(1) win check
+    private final int[] diag = new int[2], anti = new int[2];
+    private final Set<Integer> taken = new HashSet<>();
+    private int turn = 0;
+
+    Game(int n) { this.n = n; rows = new int[2][n]; cols = new int[2][n]; }
+
+    String play(int i, int j) {
+        if (!taken.add(i * n + j)) throw new IllegalStateException("taken");
+        int p = turn;
+        // single | on purpose: every counter must be updated
+        boolean win = (++rows[p][i] == n) | (++cols[p][j] == n)
+                    | (i == j && ++diag[p] == n) | (i + j == n - 1 && ++anti[p] == n);
+        turn ^= 1;
+        return win ? "player " + p + " wins" : "continue";
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Game g = new Game(3);
+        g.play(0, 0); g.play(1, 0); g.play(0, 1); g.play(1, 1);
+        System.out.println(g.play(0, 2));
+    }
+}
+:end
+
+=A lldc-parking
+:code java
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+class Slot {
+    final int id;
+    final String type;
+    boolean free = true;
+    Slot(int id, String type) { this.id = id; this.type = type; }
+}
+record Ticket(int id, String plate, int slot, long in) {}
+
+interface Allocator { Optional<Slot> pick(List<Slot> slots, String type); }     // strategy
+interface Pricing { int fee(double minutes); }                                   // strategy
+
+class FirstFree implements Allocator {
+    public Optional<Slot> pick(List<Slot> slots, String type) {
+        return slots.stream().filter(s -> s.free && s.type.equals(type)).findFirst();
+    }
+}
+class Hourly implements Pricing {
+    private final int rate;
+    Hourly(int rate) { this.rate = rate; }
+    public int fee(double minutes) { return (int) Math.max(1, Math.ceil(minutes / 60)) * rate; }
+}
+
+class ParkingLot {
+    private final List<Slot> slots;
+    private final Allocator allocator;
+    private final Pricing pricing;
+    private final Map<Integer, Ticket> tickets = new HashMap<>();
+    private int nextId = 1;
+
+    ParkingLot(List<Slot> slots, Allocator allocator, Pricing pricing) {
+        this.slots = slots; this.allocator = allocator; this.pricing = pricing;
+    }
+    synchronized Ticket park(String plate, String type, long now) {
+        Slot s = allocator.pick(slots, type)
+                          .orElseThrow(() -> new IllegalStateException("no free " + type + " slot"));
+        s.free = false;
+        Ticket t = new Ticket(nextId++, plate, s.id, now);
+        tickets.put(t.id(), t);
+        return t;
+    }
+    synchronized int unpark(int id, long now) {
+        Ticket t = tickets.remove(id);
+        if (t == null) throw new IllegalArgumentException("bad ticket");
+        for (Slot s : slots) if (s.id == t.slot()) s.free = true;
+        return pricing.fee((now - t.in()) / 60000.0);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        ParkingLot lot = new ParkingLot(
+            List.of(new Slot(1, "car"), new Slot(2, "car"), new Slot(3, "bike")),
+            new FirstFree(), new Hourly(20));
+        Ticket t = lot.park("KA01", "car", 0);
+        System.out.println("ticket " + t.id() + " slot " + t.slot() + " fee " + lot.unpark(t.id(), 90 * 60000));
+        try { lot.park("A", "truck", 0); }
+        catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+    }
+}
+:end
+
+=A lldc-vending
+:code java
+import java.util.HashMap;
+import java.util.Map;
+
+interface State {
+    String insert(Machine m, int coin);
+    String select(Machine m, String code);
+    String cancel(Machine m);
+}
+class Item {
+    final String name;
+    final int price;
+    int qty;
+    Item(String name, int price, int qty) { this.name = name; this.price = price; this.qty = qty; }
+}
+class Idle implements State {
+    public String insert(Machine m, int c) { m.balance += c; m.state = new HasMoney(); return "inserted " + c; }
+    public String select(Machine m, String code) { return "insert money first"; }
+    public String cancel(Machine m) { return "nothing to refund"; }
+}
+class HasMoney implements State {
+    public String insert(Machine m, int c) { m.balance += c; return "balance " + m.balance; }
+    public String select(Machine m, String code) {
+        Item it = m.items.get(code);
+        if (it == null || it.qty == 0) return "sold out";
+        if (m.balance < it.price) return "need " + (it.price - m.balance) + " more";
+        it.qty--;
+        int change = m.balance - it.price;
+        m.balance = 0;
+        m.state = new Idle();
+        return "dispensed " + it.name + (change > 0 ? ", change " + change : "");
+    }
+    public String cancel(Machine m) {
+        int b = m.balance;
+        m.balance = 0;
+        m.state = new Idle();
+        return "refund " + b;
+    }
+}
+class Machine {
+    int balance;
+    State state = new Idle();
+    final Map<String, Item> items = new HashMap<>();
+    Machine() {
+        items.put("A1", new Item("Chips", 20, 1));
+        items.put("B1", new Item("Cola", 35, 5));
+    }
+    String insert(int c) { return state.insert(this, c); }
+    String select(String code) { return state.select(this, code); }
+    String cancel() { return state.cancel(this); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Machine m = new Machine();
+        System.out.println(String.join(" | ",
+            m.select("A1"), m.insert(10), m.select("A1"), m.insert(15),
+            m.select("A1"), m.insert(50), m.select("A1")));
+    }
+}
+:end
+
+=A lldc-lru
+:code java
+import java.util.HashMap;
+import java.util.Map;
+
+class LRU {
+    private static class Node {
+        final int key;
+        String value;
+        Node prev, next;
+        Node(int key, String value) { this.key = key; this.value = value; }
+    }
+    private final int capacity;
+    private final Map<Integer, Node> map = new HashMap<>();
+    private final Node head = new Node(0, null), tail = new Node(0, null);    // sentinels
+
+    LRU(int capacity) { this.capacity = capacity; head.next = tail; tail.prev = head; }
+
+    private void unlink(Node x) { x.prev.next = x.next; x.next.prev = x.prev; }
+    private void toFront(Node x) {
+        x.next = head.next; x.prev = head;
+        head.next.prev = x; head.next = x;
+    }
+    String get(int key) {
+        Node x = map.get(key);
+        if (x == null) return "-1";
+        unlink(x); toFront(x);
+        return x.value;
+    }
+    void put(int key, String value) {
+        Node x = map.get(key);
+        if (x != null) { x.value = value; unlink(x); toFront(x); return; }
+        if (map.size() == capacity) {
+            Node last = tail.prev;
+            unlink(last);
+            map.remove(last.key);
+        }
+        x = new Node(key, value);
+        map.put(key, x);
+        toFront(x);
+    }
+}
+// shortcut in real code: a LinkedHashMap in access order with removeEldestEntry
+
+public class Main {
+    public static void main(String[] args) {
+        LRU c = new LRU(2);
+        c.put(1, "a"); c.put(2, "b"); c.get(1); c.put(3, "c");
+        System.out.println(c.get(2) + " " + c.get(1) + " " + c.get(3));
+    }
+}
+:end
+
+=A lldc-ratelimiter
+:code java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.LongSupplier;
+
+class TokenBucket {
+    private final double capacity, perSecond;
+    private final LongSupplier clock;                    // injected, so tests control time
+    private final Map<String, double[]> buckets = new HashMap<>();    // {tokens, lastSeen}
+
+    TokenBucket(double capacity, double perSecond, LongSupplier clock) {
+        this.capacity = capacity; this.perSecond = perSecond; this.clock = clock;
+    }
+    synchronized boolean allow(String key) {
+        long now = clock.getAsLong();
+        double[] s = buckets.computeIfAbsent(key, k -> new double[]{capacity, now});
+        s[0] = Math.min(capacity, s[0] + (now - s[1]) / 1000.0 * perSecond);
+        s[1] = now;
+        if (s[0] < 1) return false;
+        s[0] -= 1;
+        return true;
+    }
+}
+class SlidingLog {
+    private final int limit;
+    private final long windowMs;
+    private final LongSupplier clock;
+    private final Map<String, Deque<Long>> logs = new HashMap<>();
+
+    SlidingLog(int limit, long windowMs, LongSupplier clock) {
+        this.limit = limit; this.windowMs = windowMs; this.clock = clock;
+    }
+    synchronized boolean allow(String key) {
+        long now = clock.getAsLong();
+        Deque<Long> q = logs.computeIfAbsent(key, k -> new ArrayDeque<>());
+        while (!q.isEmpty() && now - q.peekFirst() >= windowMs) q.pollFirst();
+        if (q.size() >= limit) return false;
+        q.addLast(now);
+        return true;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        long[] time = {0};
+        LongSupplier clock = () -> time[0];
+        TokenBucket tb = new TokenBucket(2, 1, clock);
+        SlidingLog sl = new SlidingLog(2, 1000, clock);
+        List<Boolean> a = new ArrayList<>(), b = new ArrayList<>();
+        for (int i = 0; i < 3; i++) a.add(tb.allow("u"));
+        for (int i = 0; i < 3; i++) b.add(sl.allow("u"));
+        System.out.println(a + " " + b);
+        time[0] = 1100;
+        System.out.println(tb.allow("u") + " " + sl.allow("u"));
+    }
+}
+:end
+
+=A lldc-splitwise
+:code java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+
+interface Split { Map<String, Double> shares(double amount, List<String> users); }     // strategy
+
+record Balance(String user, double amount) {}
+
+class Ledger {
+    private final Map<String, Double> net = new LinkedHashMap<>();    // + is owed, - owes
+
+    void add(String payer, double amount, List<String> users, Split split) {
+        net.merge(payer, amount, Double::sum);
+        split.shares(amount, users).forEach((u, share) -> net.merge(u, -share, Double::sum));
+    }
+    List<String> settle() {                    // greedy: biggest debtor pays biggest creditor
+        PriorityQueue<Balance> creditors = new PriorityQueue<>((a, b) -> Double.compare(b.amount(), a.amount()));
+        PriorityQueue<Balance> debtors = new PriorityQueue<>((a, b) -> Double.compare(b.amount(), a.amount()));
+        net.forEach((u, v) -> {
+            if (v > 0.005) creditors.add(new Balance(u, v));
+            else if (v < -0.005) debtors.add(new Balance(u, -v));
+        });
+        List<String> out = new ArrayList<>();
+        while (!creditors.isEmpty() && !debtors.isEmpty()) {
+            Balance c = creditors.poll(), d = debtors.poll();
+            double x = Math.min(c.amount(), d.amount());
+            out.add(String.format("%s pays %s %.2f", d.user(), c.user(), x));
+            if (c.amount() - x > 0.005) creditors.add(new Balance(c.user(), c.amount() - x));
+            if (d.amount() - x > 0.005) debtors.add(new Balance(d.user(), d.amount() - x));
+        }
+        return out;
+    }
+}
+
+public class Main {
+    static final Split EQUAL = (amount, users) -> {
+        Map<String, Double> m = new LinkedHashMap<>();
+        users.forEach(u -> m.put(u, amount / users.size()));
+        return m;
+    };
+    static Split percent(Map<String, Integer> pct) {
+        return (amount, users) -> {
+            Map<String, Double> m = new LinkedHashMap<>();
+            users.forEach(u -> m.put(u, amount * pct.get(u) / 100));
+            return m;
+        };
+    }
+    public static void main(String[] args) {
+        Ledger ledger = new Ledger();
+        List<String> all = List.of("A", "B", "C");
+        ledger.add("A", 300, all, EQUAL);
+        ledger.add("B", 90, all, percent(Map.of("A", 50, "B", 30, "C", 20)));
+        System.out.println(ledger.settle());
+    }
+}
+:end
+
+=A lldc-elevator
+:code java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+
+class Elevator {
+    int floor = 0, dir = 0;                          // dir: 1 up, -1 down, 0 idle
+    final TreeSet<Integer> up = new TreeSet<>(), down = new TreeSet<>();
+
+    void add(int f) { if (f > floor) up.add(f); else if (f < floor) down.add(f); }
+
+    int cost(int f) {                                // lower is better
+        if (dir == 0) return Math.abs(f - floor);
+        if (dir == 1 && f >= floor) return f - floor;
+        if (dir == -1 && f <= floor) return floor - f;
+        return 100 + Math.abs(f - floor);            // has to turn around first
+    }
+    void step() {
+        if (dir == 0) dir = !up.isEmpty() ? 1 : !down.isEmpty() ? -1 : 0;
+        if (dir == 1) {
+            if (up.ceiling(floor) == null) { dir = down.isEmpty() ? 0 : -1; return; }
+            floor++;
+            up.remove(floor);
+        } else if (dir == -1) {
+            if (down.floor(floor) == null) { dir = up.isEmpty() ? 0 : 1; return; }
+            floor--;
+            down.remove(floor);
+        }
+    }
+}
+class Controller {
+    final List<Elevator> lifts = new ArrayList<>();
+    Controller(int n) { for (int i = 0; i < n; i++) lifts.add(new Elevator()); }
+    int request(int f) {
+        int best = 0;
+        for (int i = 1; i < lifts.size(); i++)
+            if (lifts.get(i).cost(f) < lifts.get(best).cost(f)) best = i;
+        lifts.get(best).add(f);
+        return best;
+    }
+    void tick() { lifts.forEach(Elevator::step); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Controller c = new Controller(2);
+        System.out.println("assigned to " + c.request(3) + " " + c.request(1));
+        for (int i = 0; i < 6; i++) c.tick();
+        System.out.println(c.lifts.get(0).floor + " " + c.lifts.get(1).floor);
+    }
+}
+:end
+
+=A lldc-bookmyshow
+:code java
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+enum Status { AVAILABLE, LOCKED, BOOKED }
+
+class Seat {
+    Status status = Status.AVAILABLE;
+    String by;
+    long until;
+}
+class Show {
+    private static final long TTL = 5000;
+    private final Map<String, Seat> seats = new LinkedHashMap<>();
+    Show(String... ids) { for (String id : ids) seats.put(id, new Seat()); }
+
+    private void expire(long now) {                        // abandoned locks free themselves
+        for (Seat s : seats.values())
+            if (s.status == Status.LOCKED && s.until <= now) { s.status = Status.AVAILABLE; s.by = null; }
+    }
+    synchronized boolean lock(List<String> ids, String user, long now) {
+        expire(now);
+        for (String id : ids) if (seats.get(id).status != Status.AVAILABLE) return false;   // all or nothing
+        for (String id : ids) {
+            Seat s = seats.get(id);
+            s.status = Status.LOCKED; s.by = user; s.until = now + TTL;
+        }
+        return true;
+    }
+    synchronized boolean confirm(List<String> ids, String user, long now) {
+        expire(now);
+        for (String id : ids) {
+            Seat s = seats.get(id);
+            if (s.status != Status.LOCKED || !user.equals(s.by)) return false;
+        }
+        ids.forEach(id -> seats.get(id).status = Status.BOOKED);
+        return true;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Show show = new Show("A1", "A2", "A3");
+        System.out.println(show.lock(List.of("A1", "A2"), "u1", 0) + " "
+            + show.lock(List.of("A2", "A3"), "u2", 100) + " "
+            + show.confirm(List.of("A1", "A2"), "u1", 200));
+        System.out.println(show.lock(List.of("A3"), "u2", 300));
+    }
+}
+:end
+
+=A lldc-library
+:code java
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+record Book(String isbn, String title) {}
+class Copy {
+    final String id;
+    final Book book;
+    boolean out;
+    Copy(String id, Book book) { this.id = id; this.book = book; }
+}
+record Loan(String member, int due) {}
+
+class Library {
+    private static final int LIMIT = 2, FINE_PER_DAY = 5;
+    private final List<Copy> copies = new ArrayList<>();
+    private final Map<String, Loan> loans = new HashMap<>();
+    private final Map<String, Integer> counts = new HashMap<>();
+
+    void add(Copy c) { copies.add(c); }
+
+    String borrow(String member, String isbn, int day) {
+        if (counts.getOrDefault(member, 0) >= LIMIT) throw new IllegalStateException("limit reached");
+        Copy c = copies.stream().filter(x -> x.book.isbn().equals(isbn) && !x.out).findFirst()
+                       .orElseThrow(() -> new IllegalStateException("no copy available"));
+        c.out = true;
+        loans.put(c.id, new Loan(member, day + 14));
+        counts.merge(member, 1, Integer::sum);
+        return c.id;
+    }
+    int giveBack(String copyId, int day) {
+        Loan loan = loans.remove(copyId);
+        for (Copy c : copies) if (c.id.equals(copyId)) c.out = false;
+        counts.merge(loan.member(), -1, Integer::sum);
+        return Math.max(0, day - loan.due()) * FINE_PER_DAY;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Library lib = new Library();
+        Book b = new Book("111", "Clean Code");
+        lib.add(new Copy("c1", b));
+        lib.add(new Copy("c2", b));
+        String id = lib.borrow("asha", "111", 0);
+        System.out.println(id + " fine " + lib.giveBack(id, 20));
+    }
+}
+:end
+
+=A testing-oop
+:code java
+import java.util.function.LongSupplier;
+
+class Session {
+    private final LongSupplier clock;          // injected: a test can set the time
+    private final long start;
+    Session(LongSupplier clock) { this.clock = clock; this.start = clock.getAsLong(); }
+    boolean expired() { return clock.getAsLong() - start > 500; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        long[] time = {1000};
+        Session s = new Session(() -> time[0]);
+        time[0] = 1600;
+        System.out.println(s.expired());
+    }
+}
+:end
+
+=A concurrency-oop
+:code java
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+class Counter {
+    private int n = 0;
+    synchronized void inc() { n++; }        // n++ is three steps: guard them
+    synchronized int get() { return n; }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Counter c = new Counter();
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        for (int i = 0; i < 1000; i++) pool.submit(c::inc);
+        pool.shutdown();
+        pool.awaitTermination(5, TimeUnit.SECONDS);
+        System.out.println(c.get());        // always 1000; without synchronized it may be less
+    }
+}
+:end
+
+=A s2-concurrent
+:code java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
+
+class BlockingQueue<T> {                     // real code: java.util.concurrent.ArrayBlockingQueue
+    private final Queue<T> items = new ArrayDeque<>();
+    private final int capacity;
+    BlockingQueue(int capacity) { this.capacity = capacity; }
+
+    synchronized void put(T x) throws InterruptedException {
+        while (items.size() == capacity) wait();       // full: producer waits
+        items.add(x);
+        notifyAll();
+    }
+    synchronized T take() throws InterruptedException {
+        while (items.isEmpty()) wait();                // empty: consumer waits
+        T x = items.remove();
+        notifyAll();
+        return x;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        BlockingQueue<Integer> q = new BlockingQueue<>(2);
+        List<Integer> out = new ArrayList<>();
+        Thread producer = new Thread(() -> {
+            try { for (int i = 1; i <= 5; i++) q.put(i); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        });
+        Thread consumer = new Thread(() -> {
+            try { for (int i = 0; i < 5; i++) out.add(q.take()); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        });
+        producer.start();
+        consumer.start();
+        producer.join();
+        consumer.join();
+        System.out.println(out);
+    }
+}
+:end
+
+=A s2-ddd
+:code java
+import java.util.ArrayList;
+import java.util.List;
+
+record Money(long cents) {                                     // value object
+    Money plus(Money other) { return new Money(cents + other.cents); }
+}
+record Line(String sku, Money price, int qty) {}
+record OrderPlaced(int orderId, long total) {}                 // domain event
+
+class Order {                                                  // aggregate root
+    private final int id;
+    private final List<Line> lines = new ArrayList<>();
+    private final List<OrderPlaced> events = new ArrayList<>();
+    private boolean placed;
+    Order(int id) { this.id = id; }
+
+    void add(String sku, Money price, int qty) {
+        if (placed) throw new IllegalStateException("order is locked");
+        if (qty <= 0) throw new IllegalArgumentException("qty must be positive");
+        lines.add(new Line(sku, price, qty));
+    }
+    Money total() {
+        return lines.stream().map(l -> new Money(l.price().cents() * l.qty()))
+                    .reduce(new Money(0), Money::plus);
+    }
+    void place() {
+        if (lines.isEmpty()) throw new IllegalStateException("empty order");
+        placed = true;
+        events.add(new OrderPlaced(id, total().cents()));
+    }
+    List<OrderPlaced> pullEvents() {
+        List<OrderPlaced> out = List.copyOf(events);
+        events.clear();
+        return out;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Order o = new Order(42);
+        o.add("pen", new Money(500), 2);
+        o.place();
+        System.out.println(o.total().cents() + " " + o.pullEvents());
+        try { o.add("x", new Money(1), 1); }
+        catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+    }
+}
+:end
+
+=A s2-clean
+:code java
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+record User(int id, String email) {}                             // domain
+
+interface UserRepo {                                             // port: what the use case needs
+    void save(User u);
+    Optional<User> byEmail(String email);
+}
+interface Mailer { void send(String to, String message); }
+
+class RegisterUser {                                             // use case: depends on ports only
+    private final UserRepo repo;
+    private final Mailer mailer;
+    RegisterUser(UserRepo repo, Mailer mailer) { this.repo = repo; this.mailer = mailer; }
+
+    boolean run(String email) {
+        if (repo.byEmail(email).isPresent()) throw new IllegalStateException("already registered");
+        User u = new User((int) (System.currentTimeMillis() % 1000), email);
+        repo.save(u);
+        mailer.send(email, "welcome");
+        return u.id() >= 0;
+    }
+}
+class MemRepo implements UserRepo {                              // adapter
+    private final Map<String, User> users = new HashMap<>();
+    public void save(User u) { users.put(u.email(), u); }
+    public Optional<User> byEmail(String email) { return Optional.ofNullable(users.get(email)); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Mailer mailer = (to, msg) -> System.out.println("mail to " + to + " : " + msg);
+        RegisterUser register = new RegisterUser(new MemRepo(), mailer);
+        System.out.println(register.run("a@x.com"));
+        try { register.run("a@x.com"); }
+        catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+    }
+}
+:end
+
+=A s2-refactor
+:code java
+import java.util.List;
+
+interface Employee { double pay(); }                      // AFTER: one class per case
+
+record Salaried(double salary) implements Employee {
+    public double pay() { return salary / 12; }
+}
+record Hourly(double rate, double hours) implements Employee {
+    public double pay() { return rate * hours; }
+}
+record Commission(double base, double sales) implements Employee {
+    public double pay() { return base + sales * 0.05; }
+}
+
+public class Main {
+    static double payBefore(String type, double a, double b) {          // BEFORE
+        return switch (type) {
+            case "salaried" -> a / 12;
+            case "hourly" -> a * b;
+            case "commission" -> a + b * 0.05;
+            default -> throw new IllegalArgumentException("unknown");
+        };
+    }
+    public static void main(String[] args) {
+        List<Employee> staff = List.of(new Salaried(120000), new Hourly(500, 8), new Commission(1000, 20000));
+        System.out.println(staff.stream().map(Employee::pay).toList());
+        System.out.println(payBefore("hourly", 500, 8));
+    }
+}
+:end
+
+=A s2-api
+:code java
+import java.util.ArrayList;
+import java.util.List;
+
+final class Email {                                    // validated once, then always valid
+    private final String value;
+    Email(String v) {
+        if (!v.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new IllegalArgumentException("invalid email: " + v);
+        value = v.toLowerCase();
+    }
+    @Override public String toString() { return value; }
+    @Override public boolean equals(Object o) { return o instanceof Email e && e.value.equals(value); }
+    @Override public int hashCode() { return value.hashCode(); }
+}
+class Group {
+    private final List<Email> members = new ArrayList<>();
+    void add(Email e) { members.add(e); }
+    List<Email> list() { return List.copyOf(members); }        // defensive, read-only copy
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Group g = new Group();
+        g.add(new Email("A@x.com"));
+        try { g.list().add(new Email("hack@x.com")); }
+        catch (UnsupportedOperationException e) { /* callers cannot change our list */ }
+        System.out.println(g.list().get(0) + " " + g.list().size());
+        try { new Email("nope"); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+    }
+}
+:end
+
+=A s2-events
+:code java
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+record OrderPlaced(int id) {}
+
+class Bus<E> {
+    private final Map<String, List<Consumer<E>>> handlers = new HashMap<>();
+    void on(String topic, Consumer<E> f) { handlers.computeIfAbsent(topic, t -> new ArrayList<>()).add(f); }
+    void emit(String topic, E event) { handlers.getOrDefault(topic, List.of()).forEach(f -> f.accept(event)); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Set<Integer> seen = new HashSet<>();
+        List<String> log = new ArrayList<>();
+        Bus<OrderPlaced> bus = new Bus<>();
+        bus.on("OrderPlaced", e -> {                          // idempotent consumer
+            if (seen.add(e.id())) log.add("email for " + e.id());
+        });
+        bus.emit("OrderPlaced", new OrderPlaced(1));
+        bus.emit("OrderPlaced", new OrderPlaced(1));
+        bus.emit("OrderPlaced", new OrderPlaced(2));
+        System.out.println(log);
+    }
+}
+:end
+
+=A friend-protected
+:code java
+// Java has no friend. A nested class may read its outer class's private members;
+// with no modifier a member is package-private: visible only inside the same package.
+class Secret {
+    private final int code = 1234;
+    static class Auditor {                        // the trusted "friend"
+        void audit(Secret s) { System.out.println(s.code); }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new Secret.Auditor().audit(new Secret());
+    }
+}
+:end
