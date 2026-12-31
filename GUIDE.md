@@ -65,7 +65,7 @@ The corner pill in each game shows **● SAVED** when the database has your late
 
 ---
 ## Daily use and updating
-- **First visit after idle:** Render's free plan sleeps after about 15 minutes. A "Connecting to server" screen shows while it wakes (about a minute), then the console opens by itself. Progress is not lost. After a new deploy, open the app once while it is awake so this screen is installed on that device.
+- **First visit after idle:** Render's free plan sleeps after about 15 minutes, so the first load can take 30-60 seconds. Progress is not lost.
 - **Change an app:** replace the file in `apps/` (keep the same file name), then in VS Code Source Control: **Commit** → **Sync Changes**. Render redeploys automatically and your progress stays.
 - **Backup:** menu → **💾 SAVE FILES → DOWNLOAD BACKUP**. Do this now and then.
 - **See an app in its original look:** add `?plain=1` to the address, e.g. `/app/jslab?plain=1`.
