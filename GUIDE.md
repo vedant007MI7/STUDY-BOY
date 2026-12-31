@@ -65,7 +65,8 @@ The corner pill in each game shows **● SAVED** when the database has your late
 
 ---
 ## Daily use and updating
-- **First visit after idle:** Render's free plan sleeps after about 15 minutes, so the first load can take 30-60 seconds. Progress is not lost.
+- **First visit after idle:** Render's free plan sleeps after about 15 minutes. Opening the app then shows the Study-Boy console with Render's own start screen inside it, and the app opens by itself. Progress is not lost. **FULL SCREEN** on the console shows Render's page on its own.
+- **This comes from `public/sw.js`.** A device gets a new version of it only when it opens the app while the server is awake, so open the app once on each device right after deploying. A browser that has never opened the app shows Render's plain page the first time (now and then a 502: refresh once or twice, a few seconds apart).
 - **Change an app:** replace the file in `apps/` (keep the same file name), then in VS Code Source Control: **Commit** → **Sync Changes**. Render redeploys automatically and your progress stays.
 - **Backup:** menu → **💾 SAVE FILES → DOWNLOAD BACKUP**. Do this now and then.
 - **See an app in its original look:** add `?plain=1` to the address, e.g. `/app/jslab?plain=1`.
