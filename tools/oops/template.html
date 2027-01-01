@@ -99,6 +99,7 @@ const HUES=['#d23a56','#e0a21b','#1d9e5a','#2f6fb5','#7a4fc4','#e07a1b','#2bb59a
 const T=D.T,ORDER=D.secs.flatMap(s=>s.t);
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let CL='js';let learned=new Set(lsGet('learned',[]));const saveL=()=>lsSet('learned',[...learned]);
+let qa=lsGet('qa',{});const saveQ=()=>lsSet('qa',qa); // picked answers: {topic:{question:option}}, '' = cleared for a retake
 /* markdown-lite */
 function inl(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')}
 function md(t){const L=t.split('\n');let o='',ul=false,tb=null;
@@ -137,21 +138,32 @@ function runCode(code,out){
 function pageTopic(id){
   const t=T[id];if(!t)return pageHome();const i=ORDER.indexOf(id),prev=ORDER[i-1],next=ORDER[i+1];
   let h=`<div class="crumbs"><a href="#/">🧱 OOPS</a><i>›</i><span class="c">${esc(D.secs[t.sec].n)}</span></div><h1>${esc(t.n)}</h1><p class="mut" style="margin-top:-4px">${esc(t.s)}</p>
-  <div style="margin:6px 0 12px"><button id="lk" class="${learned.has(id)?'pri':''}">${learned.has(id)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div><div class="body">${md(t.body)}</div>`;
+  <div style="margin:6px 0 12px"><button id="lk" class="lk ${learned.has(id)?'pri':''}">${learned.has(id)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div><div class="body">${md(t.body)}</div>`;
   const LN={js:'JavaScript',cpp:'C++',cs:'C#',java:'Java',py:'Python'},langs=Object.keys(t.codes||{});
   if(langs.length){CL=langs.includes(CL)?CL:langs[0];
     h+=`<h2>CODE</h2><div class="chips" id="lt">${langs.map(l=>`<button data-l="${l}" class="${l===CL?'on':''}">${LN[l]||l}</button>`).join('')}<span style="margin-left:10px"></span>${CL==='js'?'<button id="run" class="pri" style="font-size:12px">▶ RUN</button> ':''}<button id="cp" style="font-size:12px">COPY</button></div><pre id="code" style="margin-top:8px">${esc(t.codes[CL])}</pre>${CL==='js'?'<div class="out" id="out">Press RUN to see the output.</div>':'<div class="mut" style="font-size:12.5px;margin-top:6px">'+(CL==='cpp'?'Compile: g++ -std=c++17 file.cpp && ./a.out':CL==='cs'?'Run with .NET 6+ (dotnet run) or paste into an online C# compiler.':CL==='java'?'Save as Main.java, then: javac Main.java && java Main (Java 17+)':CL==='py'?'Save as main.py, then: python3 main.py':'')+'</div>'}`}
   if(t.trap)h+=`<h2>⚠ WATCH OUT</h2><div class="box warn body">${md(t.trap)}</div>`;
   if(t.iq.length)h+=`<h2>INTERVIEW QUESTIONS</h2>`+t.iq.map(q=>`<div class="ex"><div class="q">${esc(q[0])}</div><div class="a body">${md(q[1])}</div></div>`).join('');
-  if(t.mcq.length)h+=`<h2>QUICK CHECK</h2>`+t.mcq.map((m,k)=>`<div class="box" data-m="${k}" style="margin:8px 0"><b>${esc(m.q)}</b>`+m.o.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')+`</div>`).join('');
+  if(t.mcq.length)h+=`<h2>QUICK CHECK</h2>`+t.mcq.map((m,k)=>`<div class="box" data-m="${k}" style="margin:8px 0"><b>${esc(m.q)}</b>`+m.o.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')+`</div>`).join('')+`<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-height:34px"><span class="mut" id="qstat" role="status"></span><button id="retake" style="display:none">↻ RETAKE QUESTIONS</button></div>`;
+  h+=`<div style="margin:18px 0 0"><button class="lk ${learned.has(id)?'pri':''}">${learned.has(id)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div>`;
   h+=`<div style="margin:22px 0;display:flex;justify-content:space-between;gap:10px">${prev?`<a class="btn" href="#/t/${prev}">⟵ ${esc(T[prev].n)}</a>`:'<span></span>'}${next?`<a class="btn" href="#/t/${next}">${esc(T[next].n)} ⟶</a>`:''}</div>`;
   $('#main').innerHTML=h;
-  $('#lk').onclick=()=>{learned.has(id)?learned.delete(id):learned.add(id);saveL();pageTopic(id);renderSide();markSide({t:'t',id})};
+  const paintL=()=>{const on=learned.has(id);$$('#main .lk').forEach(b=>{b.classList.toggle('pri',on);b.textContent=on?'✓ LEARNED':'☐ MARK AS LEARNED'});renderSide();markSide({t:'t',id})};
+  $$('#main .lk').forEach(b=>b.onclick=()=>{learned.has(id)?learned.delete(id):learned.add(id);saveL();paintL()});
   const cp=$('#cp');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(t.codes[CL]).then(()=>{cp.textContent='COPIED';setTimeout(()=>cp.textContent='COPY',1200)})};
   $$('#lt button[data-l]').forEach(b=>b.onclick=()=>{CL=b.dataset.l;pageTopic(id)});
   const rn=$('#run');if(rn)rn.onclick=()=>runCode(t.codes.js,$('#out'));
   $$('.ex>.q').forEach(q=>q.onclick=()=>q.parentElement.classList.toggle('open'));
-  $$('[data-m]').forEach(b=>{const m=t.mcq[+b.dataset.m];$$('.opt',b).forEach(o=>o.onclick=()=>{const j=+o.dataset.j;$$('.opt',b).forEach(x=>x.disabled=true);$$('.opt',b)[m.a].classList.add('ok');if(j!==m.a)o.classList.add('bad')})});
+  const picks=()=>Object.prototype.hasOwnProperty.call(qa,id)&&qa[id]||{};
+  const paintQ=()=>{let done=0,right=0;
+    $$('#main [data-m]').forEach(b=>{const m=t.mcq[+b.dataset.m],j=m.o.indexOf(picks()[m.q]);if(j>=0){done++;if(j===m.a)right++}
+      $$('.opt',b).forEach((o,k)=>{o.disabled=j>=0;o.classList.toggle('ok',j>=0&&k===m.a);o.classList.toggle('bad',k===j&&j!==m.a)})});
+    const s=$('#qstat');if(s)s.textContent=!done?'':done<t.mcq.length?`${done} of ${t.mcq.length} answered`:`All answered: ${right} of ${t.mcq.length} correct`;
+    const r=$('#retake');if(r)r.style.display=done?'':'none'};
+  $$('#main [data-m]').forEach(b=>{const m=t.mcq[+b.dataset.m];$$('.opt',b).forEach(o=>o.onclick=()=>{qa[id]={...picks(),[m.q]:m.o[+o.dataset.j]};saveQ();paintQ();
+    if(!learned.has(id)&&t.mcq.every(x=>x.o.includes(picks()[x.q]))){learned.add(id);saveL();paintL()}})});
+  const rt=$('#retake');if(rt)rt.onclick=()=>{qa[id]=Object.fromEntries(t.mcq.map(m=>[m.q,'']));saveQ();paintQ()};
+  paintQ();
 }
 function pageAZ(){
   const items=[];ORDER.forEach(id=>items.push({n:T[id].n,id,s:T[id].s}));

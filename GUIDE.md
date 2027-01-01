@@ -113,7 +113,7 @@ Open ALGO TREE from the console (press **5**). It answers: "which algorithm does
 1. **Walk the tree.** Start at the big green START HERE bubble and click the card that matches the main thing in your problem (Array, String, Graph, "What does the question ask for?", "Use the constraints"...). Keep clicking the clue that matches until you reach a coloured pill: that is the algorithm. Click a card to go deeper, use the crumbs at the top to go back.
 2. **Or search.** Paste the problem statement (or just its name) in the box on the start page and press FIND THE ALGORITHM. You get the best matching algorithms, the path in the tree, and (if the title is in your bank) which sub-topic it is filed under.
 3. **On an algorithm page** you get: when to use it, the core idea, complexity, what to watch out for, a JavaScript template (for the common ones), every way to reach it in the tree, and the real problems from your 3,161-problem bank for that topic. Click a problem to open it in CODE ARENA (it opens next to ALGO TREE in split screen).
-4. **MARK AS LEARNED** on an algorithm page ticks it off; the bar in the left column counts your progress and syncs across devices like everything else.
+4. **MARK AS LEARNED** (top and bottom of an algorithm page) ticks it off; the bar in the left column counts your progress and syncs across devices like everything else.
 
 ### Editing or extending the tree later
 
@@ -124,6 +124,12 @@ The tree is generated from text files in `tools/algotree/`:
 - `code.txt`: JavaScript templates (`@@algorithm-id` then the code)
 
 After editing, run `python tools/algotree/build.py` once (it rewrites `apps/algotree.html`), then commit and push as usual. Or just send me the additions and I will do it.
+
+## Topic pages in OOPS, DEVOPS and CS CORE
+
+- **MARK AS LEARNED** is at the top and the bottom of every topic. Press either one again to un-mark.
+- **QUICK CHECK** answers are saved and sync across devices. **RETAKE QUESTIONS** clears that page's answers so you can try again (the topic stays learned).
+- Answering the last question on a page marks the topic as learned, even if an answer was wrong.
 
 ## OOPS (7th game)
 Object-oriented concepts from A to Z: 99 topics in 13 sections (foundations, four pillars, class mechanics, relationships, SOLID, JavaScript OOP, design patterns, LLD, smells, concurrency, language comparison, interview bank), JavaScript, C++, C#, Java and Python examples (JavaScript ones can be run), interview questions, quiz, flashcards, A to Z index and glossary. To edit: change the text files in `tools/oops/` (`c*.txt`, `d*.txt`, `j1.txt` Java, `p1.txt` Python, `q1.txt` quiz, `glossary.txt`) and run `python tools/oops/build.py`, which regenerates `apps/oops.html`. Restart the server after rebuilding. Topic format: `=S Section`, `=T id | Title | summary | keywords`, body text, `:code js ... :end`, `:iq question` + answer, `:mcq question` with `-`/`+` options, `:trap`.

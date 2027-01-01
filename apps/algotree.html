@@ -196,7 +196,7 @@ function pageAlgo(a){
   let h='';
   if(paths[0])h+=crumbsFor(paths[0][paths[0].length-1]).replace('</div>',`<i>›</i><span class="c"><b>${esc(L.n)}</b></span></div>`);
   h+=`<h1>${esc(L.n)}</h1><div style="margin-bottom:10px">${leafSecs(a).map(s=>`<span class="pill">${esc(s+'. '+secName(s))}</span>`).join('')}
-   <button id="kn" class="${known.has(a)?'pri':''}">${known.has(a)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div>
+   <button id="kn" class="lk ${known.has(a)?'pri':''}">${known.has(a)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div>
   <div class="grid2">
    <div class="box use"><h3>🎯 USE IT WHEN THE PROBLEM SAYS</h3>${esc(L.use)}</div>
    <div class="box idea"><h3>💡 CORE IDEA</h3>${esc(L.idea)}</div>
@@ -213,8 +213,10 @@ function pageAlgo(a){
    <div class="chips" id="dch">${['all','Easy','Medium','Hard','other'].map(x=>`<button data-d="${x}" class="${PFILTER.d===x?'on':''}">${x.toUpperCase()}</button>`).join('')}<button id="showall">${PFILTER.all?'SHOW FEWER':'SHOW ALL'}</button></div><div class="plist" id="plist"></div>`;
   const rel=relatedFor(a);
   if(rel.length)h+=`<h2>RELATED ALGORITHMS</h2><div>`+rel.map(r=>`<a class="pill" href="#/a/${r}">${esc(LEAVES[r].n)}</a>`).join('')+`</div>`;
+  h+=`<div style="margin:22px 0"><button class="lk ${known.has(a)?'pri':''}">${known.has(a)?'✓ LEARNED':'☐ MARK AS LEARNED'}</button></div>`;
   $('#main').innerHTML=h;
-  $('#kn').onclick=()=>{known.has(a)?known.delete(a):known.add(a);saveKnown();pageAlgo(a);renderSide();markSide({t:'a',id:a})};
+  $$('#main .lk').forEach(b=>b.onclick=()=>{known.has(a)?known.delete(a):known.add(a);saveKnown();const on=known.has(a);
+    $$('#main .lk').forEach(x=>{x.classList.toggle('pri',on);x.textContent=on?'✓ LEARNED':'☐ MARK AS LEARNED'});renderSide();markSide({t:'a',id:a})});
   const cp=$('#cp');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(L.code).then(()=>{cp.textContent='COPIED'; setTimeout(()=>cp.textContent='COPY',1200)})};
   $$('#dch button[data-d]').forEach(b=>b.onclick=()=>{PFILTER.d=b.dataset.d;pageAlgo(a)});
   $('#showall').onclick=()=>{PFILTER.all=!PFILTER.all;pageAlgo(a)};
